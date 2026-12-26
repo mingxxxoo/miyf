@@ -35,6 +35,18 @@
     font-size: 26px;
   }
 
+  &__search {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    padding: 0 32px;
+    height: 90px;
+    border-radius: 46px;
+    background: #edf3e7;
+    border: 2px solid #ccdbc8;
+    font-size: 26px;
+  }
+
   &__picks {
     display: flex;
     flex-direction: column;
@@ -184,35 +196,6 @@
     }
   }
 
-  &__stepper {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    height: 92px;
-    padding: 0 14px;
-    border-radius: 18px;
-    background: #faf7f1;
-  }
-
-  &__step-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 76px;
-    height: 76px;
-    border-radius: 16px;
-    background: #fff;
-    color: $ck-primary-d18;
-    font-size: 38px;
-    font-weight: 700;
-  }
-
-  &__step-num {
-    font-size: 36px;
-    font-weight: 800;
-    color: $ck-ink;
-  }
-
   &__chips {
     display: flex;
     gap: 14px;
@@ -244,8 +227,13 @@
     gap: 12px;
   }
 
-  &__plan-item {
+  &__plan > picker {
     flex: 1;
+    min-width: 0;
+  }
+
+  &__plan-item {
+    gap: 10px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -302,7 +290,7 @@
     justify-content: center;
     height: 104px;
     border-radius: 24px;
-    background: linear-gradient(140deg, #5fcfae, #18a885);
+    background: $ck-primary-deep;
     color: #fff;
     font-size: 32px;
     font-weight: 800;

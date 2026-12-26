@@ -2,19 +2,24 @@ package cn.miyf.kitchen.controller.personal;
 
 import cn.miyf.auth.security.MiyfPermission;
 import cn.miyf.common.ApiResult;
+import cn.miyf.kitchen.bean.dto.KitchenIngredientDto;
 import cn.miyf.kitchen.bean.dto.KitchenSaveDto;
+import cn.miyf.kitchen.bean.vo.KitchenIngredientVo;
 import cn.miyf.kitchen.bean.vo.KitchenInviteVo;
 import cn.miyf.kitchen.bean.vo.KitchenVo;
 import cn.miyf.kitchen.security.KitchenPersonalPopedom;
 import cn.miyf.kitchen.service.InviteApplicationService;
 import cn.miyf.kitchen.service.KitchenApplicationService;
+import cn.miyf.kitchen.service.KitchenIngredientService;
 import cn.miyf.oss.bean.vo.UploadedFileVo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -22,6 +27,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
 
 /**
  * 厨师厨房与邀请。
@@ -39,6 +46,38 @@ public class KitchenController {
 
     private final KitchenApplicationService kitchenApplicationService;
     private final InviteApplicationService inviteApplicationService;
+    private final KitchenIngredientService ingredientService;
+
+    /** 查询本厨房的原料，供建菜和备菜使用。 */
+    @MiyfPermission(code = "kitchen:user:profile:view")
+    @GetMapping("/ingredients")
+    public ApiResult<List<KitchenIngredientVo>> ingredients() {
+        return ApiResult.ok(ingredientService.list());
+    }
+
+    /** 新增本厨房的基础原料。 */
+    @MiyfPermission(code = "kitchen:user:profile:update")
+    @PostMapping("/ingredients")
+    public ApiResult<Void> addIngredient(@Valid @RequestBody KitchenIngredientDto item) {
+        ingredientService.save(null, item);
+        return ApiResult.ok();
+    }
+
+    /** 更新本厨房的原料默认值。 */
+    @MiyfPermission(code = "kitchen:user:profile:update")
+    @PutMapping("/ingredients/{id}")
+    public ApiResult<Void> updateIngredient(@PathVariable("id") Long id, @Valid @RequestBody KitchenIngredientDto item) {
+        ingredientService.save(id, item);
+        return ApiResult.ok();
+    }
+
+    /** 从当前厨房的原料库移除一项。 */
+    @MiyfPermission(code = "kitchen:user:profile:update")
+    @DeleteMapping("/ingredients/{id}")
+    public ApiResult<Void> deleteIngredient(@PathVariable("id") Long id) {
+        ingredientService.delete(id);
+        return ApiResult.ok();
+    }
 
     /**
      * 当前厨师厨房。

@@ -42,10 +42,14 @@ export default function ChefStatsPage() {
         <ServiceSwitcher compact activeKey='chef' />
       </View>
 
+      <View className='chef-page__hero'>
+        <Text className='chef-page__title'>厨房周报</Text>
+        <Text className='chef-page__sub'>近七天的预约趋势和人气菜品</Text>
+      </View>
       {loading && !stats ? (
         <Loading />
       ) : !stats ? (
-        <EmptyState title='暂无统计' description='有预约后会显示趋势' />
+        <EmptyState title='暂时无法读取周报' actionText='重试' onAction={() => void load()} />
       ) : (
         <>
           <View className='chef-page__sum-strip'>
@@ -57,9 +61,9 @@ export default function ChefStatsPage() {
               <Text className='chef-page__sum-num'>{stats.weekOrders}</Text>
               <Text className='chef-page__sum-label'>近 7 日</Text>
             </View>
-            <View className='chef-page__sum-cell' style={{ background: '#EBF3FB' }}>
+            <View className='chef-page__sum-cell' style={{ background: '#ffe3d4' }} onClick={() => Taro.navigateTo({url: '/pages/chef/orders?status=PENDING'})}>
               <Text className='chef-page__sum-num'>{stats.pendingOrders}</Text>
-              <Text className='chef-page__sum-label'>待确认</Text>
+              <Text className='chef-page__sum-label'>待确认 ›</Text>
             </View>
           </View>
 
@@ -78,20 +82,22 @@ export default function ChefStatsPage() {
             <Text className='chef-page__sec-title'>近 7 日预约</Text>
           </View>
           <View className='chef-page__card chef-page__stats-card'>
+            {stats.reservationTrend.length === 0 ? <Text className='ck-muted'>近 7 日暂无预约</Text> : (
             <View className='chef-page__trend'>
               {stats.reservationTrend.map((p) => (
                 <View key={p.date} className='chef-page__trend-col'>
+                  <Text className='chef-page__trend-count'>{p.count}</Text>
                   <View
                     className='chef-page__trend-bar'
                     style={{
-                      height: `${Math.max(8, Math.round((p.count / maxTrend) * 100))}px`
+                      height: `${p.count > 0 ? Math.max(8, Math.round((p.count / maxTrend) * 160)) : 0}rpx`
                     }}
                   />
-                  <Text className='chef-page__trend-count'>{p.count}</Text>
-                  <Text className='chef-page__trend-day'>{p.date}</Text>
+                  <Text className='chef-page__trend-day'>{p.date.slice(-5).replace('-', '/')}</Text>
                 </View>
               ))}
             </View>
+            )}
           </View>
 
           <View className='chef-page__sec-row'>

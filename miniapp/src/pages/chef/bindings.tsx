@@ -1,16 +1,10 @@
-import { View, Text, Button } from '@tarojs/components'
-import Taro, { useDidShow } from '@tarojs/taro'
-import { useState } from 'react'
-import {
-  approveBinding,
-  fetchChefBindings,
-  rejectBinding,
-  unbindBinding,
-  type BindingVo
-} from '@/api/kitchen'
+import {Button, Text, View} from '@tarojs/components'
+import Taro, {useDidShow} from '@tarojs/taro'
+import {useState} from 'react'
+import {approveBinding, type BindingVo, fetchChefBindings, rejectBinding, unbindBinding} from '@/api/kitchen'
 import EmptyState from '@/components/EmptyState'
 import ServiceSwitcher from '@/components/ServiceSwitcher'
-import { useChefWorkbench } from '@/hooks/useChefWorkbench'
+import {useChefWorkbench} from '@/hooks/useChefWorkbench'
 import './chef.scss'
 
 const STATUS_TEXT: Record<string, string> = {
@@ -23,6 +17,9 @@ const STATUS_TEXT: Record<string, string> = {
 export default function ChefBindingsPage() {
   useChefWorkbench()
   const [list, setList] = useState<BindingVo[]>([])
+  const [pendingOnly, setPendingOnly] = useState(false)
+  const pending = list.filter(item => item.status === 'PENDING')
+  const visible = pendingOnly ? pending : list
 
   const load = async () => {
     const page = await fetchChefBindings()
@@ -56,12 +53,18 @@ export default function ChefBindingsPage() {
         <Text className='chef-page__title'>食客申请</Text>
         <Text className='chef-page__sub'>通过后对方即可浏览你的菜单并预约</Text>
       </View>
-      {list.length === 0 ? (
+      <View className='chef-page__filter'>
+        <Text className={!pendingOnly ? 'chef-page__tab chef-page__tab--on' : 'chef-page__tab'} onClick={() => setPendingOnly(false)}>全部 {list.length}</Text>
+        <Text className={pendingOnly ? 'chef-page__tab chef-page__tab--on' : 'chef-page__tab'} onClick={() => setPendingOnly(true)}>待确认 {pending.length}</Text>
+      </View>
+      {pendingOnly && !pending.length ? (
+        <EmptyState title='没有待确认的申请' actionText='查看全部' onAction={() => setPendingOnly(false)} />
+      ) : list.length === 0 ? (
         <View className='chef-page__empty'>
           <EmptyState title='还没有申请' description='把邀请码发给食客后，申请会出现在这里' />
         </View>
       ) : (
-        list.map((b) => (
+        visible.map((b) => (
           <View key={b.id} className='chef-page__card'>
             <Text className='chef-dish__name'>{b.dinerNickname || '食客'}</Text>
             <Text className='chef-dish__desc'>{STATUS_TEXT[b.status] || b.status}</Text>

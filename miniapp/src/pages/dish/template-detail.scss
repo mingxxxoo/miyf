@@ -2,7 +2,7 @@
   box-sizing: border-box;
   min-height: 100vh;
   padding: 0 0 calc(200px + env(safe-area-inset-bottom));
-  background: $ck-bg;
+  background: #f6f6ef;
 
   &--loading {
     display: flex;
@@ -18,9 +18,10 @@
 
   &__hero {
     position: relative;
-    height: 460px;
+    height: 500px;
+    border-radius: 0 0 52px 52px;
     overflow: hidden;
-    background: linear-gradient(150deg, #fff4e6, #ffe0c2);
+    background: linear-gradient(150deg, #daeacb, #28543e);
   }
 
   &__cover {
@@ -41,15 +42,15 @@
     left: 0;
     right: 0;
     bottom: 0;
-    height: 260px;
-    background: linear-gradient(180deg, rgba(20, 12, 4, 0), rgba(20, 12, 4, 0.72));
+    height: 85%;
+    background: linear-gradient(180deg, transparent, rgba(8, 28, 21, .85));
   }
 
   &__hero-copy {
     position: absolute;
     left: 32px;
     right: 32px;
-    bottom: 30px;
+    bottom: 68px;
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -302,7 +303,7 @@
   &__step-body {
     flex: 1;
     min-width: 0;
-    padding-bottom: 28px;
+    padding-bottom: 44px;
   }
 
   &__step-head {
@@ -327,10 +328,10 @@
 
   &__step-desc {
     display: block;
-    margin-top: 10px;
+    margin-top: 16px;
     color: #5d544b;
     font-size: 28px;
-    line-height: 1.6;
+    line-height: 1.75;
     white-space: pre-wrap;
   }
 
@@ -441,7 +442,7 @@
 
     &--main {
       flex: 1.4;
-      background: linear-gradient(140deg, #ffa34c, #f07b1f);
+      background: $ck-primary-deep;
       color: #fff;
       box-shadow: 0 12px 26px rgba(240, 123, 31, 0.34);
     }

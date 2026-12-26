@@ -14,7 +14,7 @@
     height: 100%;
 
     &--grad {
-      background: linear-gradient(135deg, #ff9a3e, #f07b1f);
+      background: linear-gradient(135deg, #275f46, #103e31);
     }
   }
 
@@ -118,6 +118,35 @@
     background: rgba(0, 0, 0, 0.35);
     text-align: center;
   }
+
+  &--kitchen &__avatar-wrap { overflow: visible; }
+
+  &__camera {
+    position: absolute;
+    right: -6px;
+    bottom: -6px;
+    display: flex;
+    padding: 7px;
+    border: 4px solid #184634;
+    border-radius: 50%;
+    background: #def2b9;
+  }
+
+  &--kitchen &__name-row {
+    flex-wrap: nowrap;
+    min-height: 64px;
+  }
+
+  &--kitchen &__role {
+    flex-shrink: 0;
+    border: none;
+    background: #def2b9;
+    color: #123f32;
+    font-size: 22px;
+  }
+
+  &--kitchen &__stat:active { background: rgba(255,255,255,.25); }
+  &--kitchen &__stat-label { font-size: 24px; opacity: .95; }
 
   &__info {
     flex: 1;

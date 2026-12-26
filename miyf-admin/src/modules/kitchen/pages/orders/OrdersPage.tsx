@@ -1,16 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Button, Space, Tabs, message } from 'antd';
-import { useNavigate } from 'react-router-dom';
+import {useCallback, useEffect, useRef, useState} from 'react';
+import {Button, message, Space, Tabs} from 'antd';
+import {useNavigate} from 'react-router-dom';
 import PageTable from '@/components/PageTable';
-import {
-  EmptyState,
-  PageHeader,
-  PageToolbar,
-  StatusBadge,
-} from '@/ui';
-import { notifyError, orderApi } from '@/api';
-import type { Order, OrderStatus } from '@/types';
-import { ORDER_STATUS } from '@/constants/status';
+import {EmptyState, PageHeader, PageToolbar, StatusBadge,} from '@/ui';
+import {notifyError, orderApi} from '@/api';
+import type {Order, OrderStatus} from '@/types';
+import {ORDER_STATUS} from '@/constants/status';
 
 type StatusTab = 'ALL' | OrderStatus;
 
@@ -23,8 +18,11 @@ export default function OrdersPage() {
   const [pageSize, setPageSize] = useState(10);
   const [statusTab, setStatusTab] = useState<StatusTab>('ALL');
   const [actingId, setActingId] = useState<string | null>(null);
+  const requestId = useRef(0);
+  const [revision, setRevision] = useState(0);
 
   const fetchData = useCallback(async () => {
+    const id = ++requestId.current;
     setLoading(true);
     try {
       const res = await orderApi.page({
@@ -32,27 +30,31 @@ export default function OrdersPage() {
         pageSize,
         status: statusTab === 'ALL' ? undefined : statusTab,
       });
+      if (id !== requestId.current) return;
       setData(res.records ?? []);
       setTotal(res.total ?? 0);
     } catch (err) {
+      if (id !== requestId.current) return;
       setData([]);
       setTotal(0);
       notifyError(err, '加载预约失败');
     } finally {
-      setLoading(false);
+      if (id === requestId.current) setLoading(false);
     }
   }, [page, pageSize, statusTab]);
 
   useEffect(() => {
     void fetchData();
-  }, [fetchData]);
+    return () => { requestId.current++; };
+  }, [fetchData, revision]);
 
   const quickConfirm = async (row: Order) => {
     setActingId(row.id);
     try {
       await orderApi.updateStatus(row.id, 'CONFIRMED');
       message.success(`已确认 ${row.orderNo}`);
-      void fetchData();
+      // 确认期间可能已切换分页或状态，按最新筛选条件刷新。
+      setRevision((value) => value + 1);
     } catch (err) {
       notifyError(err, '确认失败');
     } finally {

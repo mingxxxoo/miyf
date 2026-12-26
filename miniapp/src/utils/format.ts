@@ -1,3 +1,9 @@
+export const DIFFICULTY_LABEL: Record<string, string> = {
+  EASY: '简单',
+  MEDIUM: '中等',
+  HARD: '困难'
+}
+
 /** 秒转易读时长；不足 1 分钟按 1 分钟展示 */
 export function formatDuration(seconds?: number | null): string {
   if (!seconds || seconds <= 0) return '未估时'

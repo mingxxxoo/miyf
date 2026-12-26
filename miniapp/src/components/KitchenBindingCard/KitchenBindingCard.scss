@@ -1,12 +1,11 @@
 .kitchen-binding-card {
   position: relative;
-  border-radius: 22px;
+  border-radius: 28px;
   overflow: hidden;
-  min-height: 184px;
-  color: #fff;
+  color: #153f31;
   margin-bottom: 28px;
-  box-shadow: 0 8px 22px rgba(80, 50, 10, 0.08);
-  background: linear-gradient(90deg, #f07b1f, #ff9a3e 55%, #c47a3a);
+  background: #fff;
+  &--cover { color: #fff; }
 
   &__cover {
     position: absolute;
@@ -20,9 +19,9 @@
     inset: 0;
     background: linear-gradient(
       90deg,
-      rgba(240, 123, 31, 0.88) 0%,
-      rgba(240, 123, 31, 0.55) 55%,
-      rgba(43, 38, 34, 0.35) 100%
+      rgba(15, 61, 44, .94) 0%,
+      rgba(15, 61, 44, .6) 55%,
+      rgba(15, 61, 44, .28) 100%
     );
   }
 
@@ -33,15 +32,15 @@
     display: flex;
     align-items: center;
     gap: 20px;
-    min-height: 184px;
+    min-height: 144px;
     box-sizing: border-box;
   }
 
   &__ico {
     width: 80px;
     height: 80px;
-    border-radius: 18px;
-    background: rgba(255, 255, 255, 0.22);
+    border-radius: 26px;
+    background: #e3efdd;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -65,17 +64,17 @@
   &__status {
     display: block;
     margin-top: 6px;
-    font-size: 22px;
+    font-size: 24px;
     opacity: 0.9;
   }
 
   &__go {
     flex-shrink: 0;
-    font-size: 22px;
+    font-size: 24px;
     font-weight: 600;
-    padding: 12px 22px;
+    padding: 18px 26px;
     border-radius: 99px;
-    background: rgba(255, 255, 255, 0.95);
+    background: #f0f4ed;
     color: $ck-primary-deep;
   }
 }

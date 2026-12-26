@@ -1,11 +1,11 @@
-import { View, Text, Textarea, Button, Image } from '@tarojs/components'
-import Taro, { useRouter } from '@tarojs/taro'
-import { useState } from 'react'
+import {Button, Image, Text, Textarea, View} from '@tarojs/components'
+import Taro, {useRouter} from '@tarojs/taro'
+import {useState} from 'react'
 import StarRating from '@/components/StarRating'
-import { createComment } from '@/api/comment'
-import { getToken, clearToken } from '@/api/request'
-import { useUserStore } from '@/stores/userStore'
-import { markCommented } from '@/utils/commented'
+import {createComment} from '@/api/comment'
+import {clearToken, getToken} from '@/api/request'
+import {useUserStore} from '@/stores/userStore'
+import {markCommented} from '@/utils/commented'
 import './create.scss'
 
 const BASE_URL = process.env.TARO_APP_API_BASE || 'https://www.miyf.cn'
@@ -138,7 +138,7 @@ export default function CommentCreatePage() {
       </View>
 
       <View className='comment-create__card ck-card'>
-        <Text className='comment-create__label'>整体感受</Text>
+        <Text className='comment-create__label'>整体感受 · {['点星星打分', '不满意', '还需改进', '一般', '很满意', '非常满意'][rating]}</Text>
         <StarRating value={rating} size='lg' onChange={setRating} />
       </View>
 

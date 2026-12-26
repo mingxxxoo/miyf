@@ -1,6 +1,7 @@
 import {Button, ScrollView, Text, View} from '@tarojs/components'
-import Taro, {useDidShow} from '@tarojs/taro'
-import {useMemo, useState} from 'react'
+import Taro, {useDidShow, useRouter} from '@tarojs/taro'
+import {useMemo, useRef, useState} from 'react'
+import Loading from '@/components/Loading'
 import {type ChefOrder, fetchChefOrders, updateChefOrderStatus} from '@/api/kitchen'
 import ChefRecentOrderCard from '@/components/ChefRecentOrderCard'
 import EmptyState from '@/components/EmptyState'
@@ -28,7 +29,12 @@ const NEXT: Record<string, { status: string; label: string }> = {
 
 export default function ChefOrdersPage() {
   useChefWorkbench()
-  const [tab, setTab] = useState('ALL')
+  const {status} = useRouter().params
+  const [tab, setTab] = useState(TABS.find(t => t.key === status)?.key || 'ALL')
+  const selected = useRef(tab)
+  const requestId = useRef(0)
+  const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
   const [list, setList] = useState<ChefOrder[]>([])
   const [allForSum, setAllForSum] = useState<ChefOrder[]>([])
   const [actingId, setActingId] = useState<string | null>(null)
@@ -40,24 +46,30 @@ export default function ChefOrdersPage() {
     return { pending, preparing, ready }
   }, [allForSum])
 
-  const load = async (status = tab) => {
-    const [page, allPage] = await Promise.all([
-      fetchChefOrders(status === 'ALL' ? undefined : status),
-      status === 'ALL' ? Promise.resolve(null) : fetchChefOrders().catch(() => null)
-    ])
-    setList(page.records || [])
-    if (status === 'ALL') {
-      setAllForSum(page.records || [])
-    } else if (allPage) {
-      setAllForSum(allPage.records || [])
+  const load = async () => {
+    const filter = selected.current
+    const id = ++requestId.current
+    setLoading(true)
+    setFailed(false)
+    try {
+      const [page, allPage] = await Promise.all([
+        fetchChefOrders(filter === 'ALL' ? undefined : filter),
+        filter === 'ALL' ? null : fetchChefOrders().catch(() => null)
+      ])
+      if (id !== requestId.current) return
+      setList(page.records || [])
+      if (filter === 'ALL') setAllForSum(page.records || [])
+      else if (allPage) setAllForSum(allPage.records || [])
+    } catch {
+      if (id === requestId.current) setFailed(true)
+    } finally {
+      if (id === requestId.current) setLoading(false)
     }
   }
 
   useDidShow(() => {
     void prefetchChefWxSubscribeConfig()
-    void load().catch(() => {
-      Taro.showToast({ title: '请先创建厨房', icon: 'none' })
-    })
+    void load()
   })
 
   const enableNotify = () => {
@@ -70,10 +82,9 @@ export default function ChefOrdersPage() {
   }
 
   const switchTab = (key: string) => {
+    selected.current = key
     setTab(key)
-    void load(key).catch(() => {
-      Taro.showToast({ title: '加载失败', icon: 'none' })
-    })
+    void load()
   }
 
   const advance = async (order: ChefOrder) => {
@@ -134,15 +145,15 @@ export default function ChefOrdersPage() {
       </View>
 
       <View className='chef-page__sum-strip'>
-        <View className='chef-page__sum-cell chef-page__sum-cell--warn'>
+        <View className='chef-page__sum-cell chef-page__sum-cell--warn' onClick={() => switchTab('PENDING')}>
           <Text className='chef-page__sum-num'>{sums.pending}</Text>
           <Text className='chef-page__sum-label'>待确认</Text>
         </View>
-        <View className='chef-page__sum-cell chef-page__sum-cell--cook'>
+        <View className='chef-page__sum-cell chef-page__sum-cell--cook' onClick={() => switchTab('PREPARING')}>
           <Text className='chef-page__sum-num'>{sums.preparing}</Text>
           <Text className='chef-page__sum-label'>备餐中</Text>
         </View>
-        <View className='chef-page__sum-cell chef-page__sum-cell--ok'>
+        <View className='chef-page__sum-cell chef-page__sum-cell--ok' onClick={() => switchTab('READY')}>
           <Text className='chef-page__sum-num'>{sums.ready}</Text>
           <Text className='chef-page__sum-label'>待取餐</Text>
         </View>
@@ -162,7 +173,9 @@ export default function ChefOrdersPage() {
         </View>
       </ScrollView>
 
-      {list.length === 0 ? (
+      {loading ? <Loading text='正在读取预约…' /> : failed ? (
+        <EmptyState title='预约加载失败' actionText='重试' onAction={() => void load()} />
+      ) : list.length === 0 ? (
         <View className='chef-page__empty'>
           <EmptyState title='暂无预约' description='食客下单后会出现在这里' />
         </View>

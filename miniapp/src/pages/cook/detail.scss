@@ -2,7 +2,7 @@
   box-sizing: border-box;
   min-height: 100vh;
   padding: 0 0 calc(40px + env(safe-area-inset-bottom));
-  background: $ck-bg;
+  background: #f6f6ef;
 
   &--with-actions {
     padding-bottom: calc(180px + env(safe-area-inset-bottom));
@@ -22,6 +22,7 @@
 
   &__hero {
     position: relative;
+    border-radius: 0 0 52px 52px;
     height: 420px;
     overflow: hidden;
     background: linear-gradient(150deg, #e7f7f0, #c8eee1);
@@ -53,7 +54,7 @@
     position: absolute;
     left: 32px;
     right: 32px;
-    bottom: 28px;
+    bottom: 66px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -282,9 +283,9 @@
 
   &__step {
     display: flex;
-    gap: 18px;
-    padding: 16px;
-    margin-bottom: 12px;
+    gap: 22px;
+    padding: 28px 24px;
+    margin-bottom: 24px;
     border-radius: 20px;
     background: #fffdf9;
     border: 2px solid $ck-border;
@@ -361,10 +362,10 @@
 
   &__step-desc {
     display: block;
-    margin-top: 8px;
+    margin-top: 16px;
     color: #5d544b;
-    font-size: 27px;
-    line-height: 1.6;
+    font-size: 28px;
+    line-height: 1.75;
     white-space: pre-wrap;
   }
 
@@ -439,7 +440,7 @@
 
     &--main {
       flex: 1;
-      background: linear-gradient(140deg, #5fcfae, #18a885);
+      background: $ck-primary-deep;
       color: #fff;
       box-shadow: 0 12px 26px rgba(24, 168, 133, 0.32);
     }

@@ -2,9 +2,7 @@
   box-sizing: border-box;
   min-height: 100vh;
   padding: 24px 28px calc(180px + env(safe-area-inset-bottom));
-  background:
-    radial-gradient(circle at 92% 0%, rgba($ck-secondary, 0.14), transparent 40%),
-    $ck-bg;
+  background: #f6f6ef;
 
   &__hero {
     display: flex;
@@ -12,9 +10,8 @@
     justify-content: space-between;
     gap: 20px;
     padding: 32px;
-    border-radius: 28px;
-    background: linear-gradient(135deg, #5fcfae 0%, #18a885 70%, #0c8a68 100%);
-    box-shadow: 0 18px 40px rgba(24, 168, 133, 0.26);
+    border-radius: 12px 48px 48px 12px;
+    background: radial-gradient(circle at 94% 4%, #32684e 0 22%, transparent 22.5%), #113e30;
     color: #fff;
   }
 
@@ -54,6 +51,11 @@
   }
 
   &__tabs {
+    position: sticky;
+    top: 0;
+    background: #f6f6ef;
+    padding: 16px 0;
+    z-index: 4;
     display: flex;
     gap: 12px;
     margin-top: 22px;
@@ -107,7 +109,7 @@
     width: 142px;
     height: 128px;
     border-radius: 32px;
-    background: linear-gradient(140deg, #5fcfae, #18a885);
+    background: $ck-primary-deep;
     box-shadow: 0 16px 32px rgba(24, 168, 133, 0.38);
     color: #fff;
   }
@@ -258,7 +260,7 @@
     height: 72px;
     padding: 0 30px;
     border-radius: 999px;
-    background: linear-gradient(140deg, #5fcfae, #18a885);
+    background: $ck-primary-deep;
     color: #fff;
     font-size: 26px;
     font-weight: 800;

@@ -175,7 +175,7 @@ export async function rotateInvite(): Promise<InviteVo> {
 }
 
 export async function fetchMyBinding(): Promise<BindingVo | null> {
-  return get<BindingVo | null>('/api/bindings/mine', undefined, { showError: false }).catch(() => null)
+  return get<BindingVo | null>('/api/bindings/mine', undefined, { showError: false })
 }
 
 export async function applyBinding(payload: { code?: string; token?: string }) {
@@ -207,11 +207,11 @@ export async function fetchChefDishes(): Promise<PageResult<ChefDish>> {
 }
 
 export async function createChefDish(payload: ChefDishSavePayload) {
-  return post<ChefDish>('/api/chef/dishes', payload).then(mapChefDish)
+  return post<ChefDish>('/api/chef/dishes', {...payload}).then(mapChefDish)
 }
 
 export async function updateChefDish(id: string, payload: ChefDishSavePayload) {
-  return put<ChefDish>(`/api/chef/dishes/${asId(id)}`, payload).then(mapChefDish)
+  return put<ChefDish>(`/api/chef/dishes/${asId(id)}`, {...payload}).then(mapChefDish)
 }
 
 export async function submitChefDish(id: string) {
@@ -282,7 +282,8 @@ export async function fetchChefOrders(status?: string): Promise<PageResult<ChefO
   })
   return {
     ...page,
-    records: (page.records || []).map(mapChefOrder)
+    records: (page.records || page.list || []).map(mapChefOrder),
+    list: page.list?.map(mapChefOrder)
   }
 }
 
@@ -419,15 +420,15 @@ export interface ChefRecipe {
   cookMinutes?: number
   servings?: number
   tips?: string
-  ingredients?: { name: string; amount?: string }[]
-  seasonings?: { name: string; amount?: string }[]
+  ingredients?: { name: string; amount?: string; processing?: string }[]
+  seasonings?: { name: string; amount?: string; processing?: string }[]
   steps?: { step: number; title?: string; description?: string }[]
 }
 
 export async function fetchChefRecipe(dishId: string): Promise<ChefRecipe | null> {
   const raw = await get<ChefRecipe | null>(`/api/chef/dishes/${asId(dishId)}/recipe`, undefined, {
     showError: false
-  }).catch(() => null)
+  })
   if (!raw) return null
   return {
     ...raw,
@@ -445,8 +446,8 @@ export async function saveChefRecipe(
     cookMinutes?: number
     servings?: number
     tips?: string
-    ingredients?: { name: string; amount: string }[]
-    seasonings?: { name: string; amount: string }[]
+    ingredients?: { name: string; amount: string; processing?: string }[]
+    seasonings?: { name: string; amount: string; processing?: string }[]
     steps?: { step: number; title?: string; description: string }[]
   }
 ) {

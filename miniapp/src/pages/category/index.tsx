@@ -1,21 +1,21 @@
 import {Input, ScrollView, Text, View} from '@tarojs/components'
-import Taro, {useDidShow, usePullDownRefresh, useReachBottom} from '@tarojs/taro'
+import Taro, {useDidHide, useDidShow, usePullDownRefresh, useReachBottom} from '@tarojs/taro'
 import {useEffect, useRef, useState} from 'react'
 import DishCard from '@/components/DishCard'
 import EmptyState from '@/components/EmptyState'
 import Loading from '@/components/Loading'
 import ServiceSwitcher, {DraftOrderBar} from '@/components/ServiceSwitcher'
-import {fetchCategories} from '@/api/category'
+import {CATEGORY_KEY, fetchCategories} from '@/api/category'
 import {fetchDishes} from '@/api/dish'
 import {fetchMyBinding} from '@/api/kitchen'
 import {useAuthGuard} from '@/hooks/useAuthGuard'
 import {useDraftDishActions} from '@/hooks/useDraftDishActions'
+import MiniIcon from '@/components/MiniIcon'
 import {PRODUCT_META, useProductStore} from '@/stores/productStore'
 import {useUserStore} from '@/stores/userStore'
 import type {Category, Dish} from '@/types'
 import './index.scss'
 
-const CATEGORY_KEY = 'miyf_kitchen_category_id'
 const ALL = 'all'
 const SEARCH_DEBOUNCE_MS = 400
 const PAGE_SIZE = 20
@@ -25,7 +25,7 @@ export default function CategoryPage() {
   const setProduct = useProductStore((s) => s.setProduct)
   const isLoggedIn = useUserStore((s) => s.isLoggedIn)
   const user = useUserStore((s) => s.user)
-  const { draftQtyMap, addToDraft, decDraft } = useDraftDishActions()
+  const { selectedIds, toggleDish } = useDraftDishActions()
   const [activeId, setActiveId] = useState(ALL)
   const [categories, setCategories] = useState<Category[]>([])
   const [dishes, setDishes] = useState<Dish[]>([])
@@ -47,6 +47,9 @@ export default function CategoryPage() {
   const pageRef = useRef(1)
   const totalRef = useRef(0)
   const loadingMoreRef = useRef(false)
+  const requestId = useRef(0)
+  const waitingForAuth = useRef(false)
+  const [compact, setCompact] = useState(false)
 
   activeIdRef.current = activeId
   keywordRef.current = keyword
@@ -54,19 +57,33 @@ export default function CategoryPage() {
   totalRef.current = total
   loadingMoreRef.current = loadingMore
 
-  useDidShow(() => {
+  const showMenu = () => {
     setProduct('kitchen')
     Taro.setNavigationBarTitle({ title: PRODUCT_META.kitchen.brand })
+    waitingForAuth.current = bootstrapping
     if (bootstrapping) return
     const preferred = Taro.getStorageSync(CATEGORY_KEY) as string
     if (preferred) {
       setActiveId(preferred)
       Taro.removeStorageSync(CATEGORY_KEY)
-      void loadData(preferred, keywordRef.current, 1, false)
+      // 从首页进入指定分类时，清掉上次搜索，避免新分类被旧关键词过滤。
+      setSearchInput('')
+      setKeyword('')
+      void loadData(preferred, '', 1, false)
     } else {
       void loadData(activeIdRef.current, keywordRef.current, 1, false)
     }
+  }
+
+  useDidShow(showMenu)
+  useDidHide(() => {
+    waitingForAuth.current = false
+    setSearchInput(keywordRef.current)
+    if (debounceRef.current) clearTimeout(debounceRef.current)
   })
+  useEffect(() => {
+    if (waitingForAuth.current && !bootstrapping) showMenu()
+  }, [bootstrapping])
 
   usePullDownRefresh(async () => {
     try {
@@ -94,6 +111,9 @@ export default function CategoryPage() {
     pageNo: number,
     append: boolean
   ) => {
+    if (append && loadingMoreRef.current) return
+    const id = ++requestId.current
+    loadingMoreRef.current = append
     if (!isLoggedIn) {
       setNeedJoin(false)
       setDishes([])
@@ -108,7 +128,6 @@ export default function CategoryPage() {
       return
     }
     if (append) {
-      if (loadingMoreRef.current) return
       setLoadingMore(true)
     } else {
       setLoading(true)
@@ -116,6 +135,7 @@ export default function CategoryPage() {
     }
     try {
       const binding = await fetchMyBinding()
+      if (id !== requestId.current) return
       if (!binding || binding.status !== 'BOUND') {
         setNeedJoin(true)
         setPending(binding?.status === 'PENDING')
@@ -132,22 +152,24 @@ export default function CategoryPage() {
       setRejected(false)
       setRejectReason('')
       setKitchenName(binding.kitchenName || '')
-      if (!append) {
-        const cats = await fetchCategories().catch(() => [] as Category[])
-        setCategories(cats)
-      }
-      const result = await fetchDishes({
-        categoryId: categoryId === ALL ? undefined : categoryId,
-        keyword: kw.trim() || undefined,
-        page: pageNo,
-        rows: PAGE_SIZE
-      })
+      const [cats, result] = await Promise.all([
+        append ? null : fetchCategories().catch(() => [] as Category[]),
+        fetchDishes({
+          categoryId: categoryId === ALL ? undefined : categoryId,
+          keyword: kw.trim() || undefined,
+          page: pageNo,
+          rows: PAGE_SIZE
+        })
+      ])
+      if (id !== requestId.current) return
+      if (cats) setCategories(cats)
       const records = result.records || []
       const nextTotal = result.total ?? records.length
       setTotal(nextTotal)
       setPage(pageNo)
       setDishes((prev) => (append ? [...prev, ...records] : records))
     } catch {
+      if (id !== requestId.current) return
       if (!append) {
         setDishes([])
         setTotal(0)
@@ -156,8 +178,10 @@ export default function CategoryPage() {
         Taro.showToast({ title: '加载更多失败', icon: 'none' })
       }
     } finally {
-      setLoading(false)
-      setLoadingMore(false)
+      if (id === requestId.current) {
+        setLoading(false)
+        setLoadingMore(false)
+      }
     }
   }
 
@@ -168,8 +192,10 @@ export default function CategoryPage() {
   }
 
   const handleSelect = (id: string) => {
+    if (debounceRef.current) clearTimeout(debounceRef.current)
     setActiveId(id)
-    void loadData(id, keyword, 1, false)
+    setKeyword(searchInput)
+    void loadData(id, searchInput, 1, false)
   }
 
   const applyKeyword = (value: string) => {
@@ -197,7 +223,7 @@ export default function CategoryPage() {
     return <Loading fullscreen text='整理菜品柜…' />
   }
 
-  if (loading && dishes.length === 0 && !loadError && !needJoin) {
+  if (loading && dishes.length === 0 && !categories.length && !keyword && !loadError && !needJoin) {
     return <Loading fullscreen text='整理菜品柜…' />
   }
 
@@ -251,44 +277,51 @@ export default function CategoryPage() {
     <View className='category-page'>
       <View className='category-page__nav'>
         <ServiceSwitcher compact className='category-page__switch' />
-      </View>
-
-      <ScrollView scrollX className='category-page__tabs' enhanced showScrollbar={false}>
-        {tabs.map((cat) => (
-          <View
-            key={cat.id}
-            className={`category-page__tab ck-pressable ${
-              activeId === cat.id ? 'category-page__tab--active' : ''
-            }`}
-            onClick={() => handleSelect(cat.id)}
-          >
-            <Text>{cat.name}</Text>
-          </View>
-        ))}
-      </ScrollView>
-
-      <View className='category-page__toolbar'>
-        <Input
-          className='category-page__search'
-          type='text'
-          confirmType='search'
-          placeholder='搜菜名 / 口味'
-          value={searchInput}
-          onInput={(e) => onSearchInput(e.detail.value)}
-          onConfirm={onSearchConfirm}
-        />
-        <View className='category-page__count-chip'>
-          <Text>
-            在售 <Text className='category-page__count-n'>{total}</Text>
-          </Text>
+        <View className='category-page__heading'>
+          <Text>厨房菜单</Text>
+          <Text className='category-page__count-n'>{loading ? '更新中' : `共 ${total} 道菜`}</Text>
         </View>
       </View>
 
+      <View className='category-page__filters'>
+        <View className='category-page__toolbar'>
+          <View className='category-page__search'>
+            <MiniIcon name='search' tone='pine' size='sm' />
+            <Input
+              className='category-page__query'
+              type='text'
+              confirmType='search'
+              placeholder='搜菜名或口味'
+              value={searchInput}
+              onInput={(e) => onSearchInput(e.detail.value)}
+              onConfirm={onSearchConfirm}
+            />
+          </View>
+          {searchInput && <Text className='category-page__clear' onClick={() => {
+            if (debounceRef.current) clearTimeout(debounceRef.current)
+            setSearchInput('')
+            applyKeyword('')
+          }}>清空</Text>}
+          <View className='category-page__count-chip ck-pressable' onClick={() => setCompact(!compact)}>
+            <MiniIcon name={compact ? 'image' : 'category'} size='sm' tone='pine' />
+            <Text>{compact ? '大图' : '双列'}</Text>
+          </View>
+        </View>
+        <ScrollView scrollX className='category-page__tabs' enhanced showScrollbar={false}>
+          {tabs.map((cat) => (
+            <View
+              key={cat.id}
+              className={`category-page__tab ck-pressable ${activeId === cat.id ? 'category-page__tab--active' : ''}`}
+              onClick={() => handleSelect(cat.id)}
+            >
+              <Text>{cat.name}</Text>
+            </View>
+          ))}
+        </ScrollView>
+      </View>
+
       <View className='category-page__content'>
-        {loading && dishes.length > 0 && (
-          <Text className='category-page__hint'>刷新中…</Text>
-        )}
-        {loadError ? (
+        {loading ? <Loading text='正在找菜…' /> : loadError ? (
           <EmptyState
             icon='dish'
             title='加载失败'
@@ -307,20 +340,19 @@ export default function CategoryPage() {
             }
           />
         ) : (
-          <View className='category-page__list'>
+          <View className={compact ? 'category-page__grid' : 'category-page__list'}>
             {dishes.map((dish) => (
               <DishCard
                 key={dish.id}
                 dish={dish}
-                variant='cover'
-                quantity={draftQtyMap[dish.id] || 0}
-                onAdd={addToDraft}
-                onDec={decDraft}
+                variant={compact ? 'grid' : 'cover'}
+                selected={selectedIds.has(dish.id)}
+                onToggle={toggleDish}
               />
             ))}
           </View>
         )}
-        {hasMore && (
+        {!loading && hasMore && (
           <View
             className='category-page__more ck-pressable'
             onClick={() => void loadMore()}

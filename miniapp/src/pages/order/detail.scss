@@ -2,9 +2,23 @@
   padding: 32px;
   padding-bottom: 160px;
   min-height: 100vh;
+  box-sizing: border-box;
+  background: #f6f6ef;
 
   &__header {
-    margin-bottom: 24px;
+    margin-bottom: 0;
+    background: #e4efdf;
+    border-radius: 36px 36px 0 0;
+    border-bottom: 2px dashed #94ab98;
+    box-shadow: none;
+  }
+
+  &__meal {
+    display: block;
+    font-size: 34px;
+    font-weight: 700;
+    color: #153f31;
+    margin-bottom: 22px;
   }
 
   &__row {
@@ -15,7 +29,11 @@
   }
 
   &__no {
-    font-size: 32px;
+    font-size: 26px;
+    color: $ck-primary-deep;
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
     font-weight: 600;
   }
 
@@ -38,7 +56,11 @@
     font-weight: 500;
   }
 
-  &__items,
+  &__items {
+    border-radius: 0 0 36px 36px;
+    margin-bottom: 24px;
+  }
+
   &__note {
     margin-bottom: 24px;
   }

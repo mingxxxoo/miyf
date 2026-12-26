@@ -29,7 +29,7 @@ export default function ServiceTile({
         <MiniIcon
           name={icon}
           size='md'
-          tone={variant === 'health' ? 'mint' : variant === 'chef' ? 'primary' : 'default'}
+          tone={variant === 'health' ? 'mint' : variant === 'chef' ? 'clay' : 'default'}
         />
       </View>
       <Text className='service-tile__title'>{title}</Text>

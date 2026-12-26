@@ -1,26 +1,43 @@
 .order-page {
   padding: 32px;
   min-height: 100vh;
-  background: $ck-bg;
+  background: #f6f6ef;
+  box-sizing: border-box;
 
-  &__switch {
-    margin-bottom: 24px;
+  &__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
   }
+
+  &__busy { pointer-events: none; }
 
   &__hero {
     margin-bottom: 20px;
-    border-radius: 22px;
-    padding: 28px;
-    background:
-      radial-gradient(120% 80% at 100% 0%, rgba(255, 179, 107, 0.28), transparent 55%),
-      linear-gradient(160deg, #fff8ef, #fff1e2 60%, #ffe8c8);
-    border: 1px solid #f3d9b8;
+    border-radius: 36px;
+    padding: 30px;
+    background: radial-gradient(circle at 93% 0, #ffc96f 0 7%, #fff7e5 7.4% 13%, #306850 13.4% 18%, transparent 18.4%), #123f32;
+  }
+
+  &__jump {
+    display: inline-block;
+    padding: 16px 20px;
+    color: #124a39;
+    background: #e3ecde;
+    font-size: 24px;
+    font-weight: 600;
+    border-radius: 40px;
   }
 
   &__hero-kicker {
     display: block;
-    font-size: 22px;
-    color: $ck-primary-deep;
+    max-width: 70%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 24px;
+    color: #ddf1c1;
     font-weight: 600;
     letter-spacing: 0.4px;
   }
@@ -30,72 +47,34 @@
     font-size: 40px;
     font-weight: 700;
     margin-top: 8px;
-    color: $ck-ink;
+    color: white;
   }
 
   &__hero-sub {
     display: block;
     font-size: 24px;
-    color: $ck-muted;
+    color: #d1e2d6;
     margin-top: 10px;
     line-height: 1.55;
   }
 
-  &__ord-meta {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    margin-top: 24px;
-  }
-
-  &__om {
-    background: rgba(255, 255, 255, 0.72);
-    border-radius: 16px;
-    padding: 16px 20px;
-  }
-
-  &__om-label {
-    display: block;
-    font-size: 20px;
-    color: $ck-faint;
-  }
-
-  &__om-val {
-    display: block;
-    font-size: 26px;
-    margin-top: 6px;
-    color: $ck-ink;
-    font-weight: 600;
-  }
-
-  &__cta {
-    margin-bottom: 40px;
-    text-align: center;
-  }
-
-  &__cta-title {
-    display: block;
-    font-size: 30px;
-    font-weight: 600;
-    margin-bottom: 8px;
-  }
-
-  &__cta-desc {
-    display: block;
-    font-size: $ck-font-caption;
-    color: $ck-muted;
-    margin-bottom: 24px;
-  }
-
   &__cta-btn {
     width: 100%;
+    margin-top: 28px;
+    background: #def2b9;
+    color: #123f32;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 86px;
+    border-radius: 48px;
+    &::after { border: none; }
   }
 
   &__draft {
-    margin-bottom: 32px;
+    margin-bottom: 20px;
     background: #fff;
     border: 1px solid $ck-line;
-    border-radius: 22px;
+    border-radius: 32px;
     overflow: hidden;
     box-shadow: 0 8px 24px rgba(80, 50, 10, 0.05);
   }
@@ -104,7 +83,7 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 28px 28px 16px;
+    padding: 18px 28px 8px;
   }
 
   &__draft-title {
@@ -115,10 +94,13 @@
     color: $ck-ink;
   }
 
-  &__draft-chip {
+  &__more {
+    display: flex;
+    align-items: center;
+    gap: 4px;
     flex-shrink: 0;
-    font-size: 20px;
-    padding: 6px 14px;
+    font-size: 24px;
+    padding: 14px 18px;
     border-radius: 99px;
     background: $ck-ko-soft;
     color: $ck-primary-deep;
@@ -127,7 +109,8 @@
 
   &__draft-clear {
     flex-shrink: 0;
-    font-size: 22px;
+    padding: 18px 6px;
+    font-size: 24px;
     color: $ck-red;
   }
 
@@ -138,64 +121,64 @@
   &__meal-pick {
     display: flex;
     gap: 12px;
-    margin-bottom: 20px;
+    margin: 26px 0 16px;
   }
 
   &__meal-chip {
     flex: 1;
     text-align: center;
-    font-size: 22px;
-    padding: 22px 0 18px;
-    border-radius: 16px;
-    background: #fff;
-    border: 2px solid $ck-line;
-    color: $ck-muted;
+    font-size: 24px;
+    padding: 20px 0;
+    border-radius: 40px;
+    background: #245240;
+    border: 2px solid #55816b;
+    color: #f2f8ee;
     font-weight: 500;
 
     &--on {
-      background: $ck-ko-soft;
-      border-color: $ck-primary;
+      background: #def2b9;
+      border-color: #def2b9;
       color: $ck-primary-deep;
       font-weight: 700;
-      box-shadow: 0 6px 16px rgba(240, 123, 31, 0.12);
     }
   }
 
   &__custom-row {
     display: flex;
     gap: 12px;
-    padding: 8px 32px 16px;
+
+    > picker {
+      flex: 1;
+      min-width: 0;
+    }
+
   }
 
   &__picker {
-    background: $ck-ko-softer;
-    border: 1px solid $ck-border;
-    border-radius: $ck-radius-sm;
-    padding: 16px 20px;
-    font-size: 24px;
-    color: $ck-text;
-
-    &--sm {
-      flex: 1;
-      text-align: center;
-      padding: 14px 8px;
-      font-size: 22px;
-      color: $ck-muted;
-    }
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 88px;
+    border-radius: 20px;
+    background: #f6f8ef;
+    color: #143f31;
+    font-size: 26px;
+    font-weight: 600;
   }
 
   &__submit-row {
     display: flex;
     align-items: center;
     gap: 20px;
-    padding: 0 32px 28px;
+    padding: 16px 28px 28px;
   }
 
   &__note-input {
     flex: 1;
     min-width: 0;
     font-size: 24px;
-    color: $ck-faint;
+    color: $ck-ink;
     background: $ck-ko-softer;
     border: 1px solid $ck-border;
     border-radius: 24px;
@@ -204,8 +187,11 @@
 
   &__submit-btn {
     flex-shrink: 0;
-    width: 192px;
-    height: 72px;
+    width: 206px;
+    height: 88px;
+    margin: 0;
+    padding: 0;
+    &::after { border: none; }
     display: flex;
     align-items: center;
     justify-content: center;
@@ -213,7 +199,7 @@
     font-size: 26px;
     font-weight: 700;
     color: #fff;
-    background: linear-gradient(135deg, $ck-primary, $ck-primary-deep);
+    background: #154739;
   }
 
   &__subscribe-hint {
@@ -269,16 +255,10 @@
     display: flex;
     align-items: center;
     gap: 16px;
-    margin: 0 32px 24px;
-    padding: 20px 24px;
-    background: #fff;
-    border: 1px solid #f3d9b8;
-    border-radius: 18px;
-    box-shadow: $ck-shadow-card;
-  }
-
-  &__ai-entry-ico {
-    flex-shrink: 0;
+    margin-bottom: 32px;
+    padding: 24px 28px;
+    background: #e6efde;
+    border-radius: 24px;
   }
 
   &__ai-entry-txt {

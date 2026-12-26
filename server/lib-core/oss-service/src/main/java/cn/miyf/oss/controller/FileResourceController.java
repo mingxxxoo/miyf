@@ -18,8 +18,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.context.request.WebRequest;
 
-import java.io.InputStream;
 import java.time.Duration;
 import java.time.Instant;
 
@@ -45,12 +45,13 @@ public class FileResourceController {
     /**
      * 按文件 ID 读取内容。
      * 优先校验 URL 上的 exp/sig；签名通过则放行，否则走主体权限与 Redis 临时授权。
-     * 签名访问使用 private 短缓存，避免将带签响应当作长期公开缓存。
+     * 签名访问使用 private 短缓存。鉴权成功后验证客户端缓存，命中时无需打开文件流。
      *
      * @param fileId 文件 ID
      * @param exp    签名过期 unix 秒（可选）
      * @param sig    HMAC 签名（可选）
-     * @return 文件流
+     * @param request 用于验证条件请求的上下文
+     * @return 文件流或 304 缓存响应
      * @history 1.00 2026-09-09 XieMingJie Created.
      */
     @Operation(summary = "按文件 ID 读取")
@@ -58,24 +59,29 @@ public class FileResourceController {
     public ResponseEntity<InputStreamResource> read(
             @PathVariable("fileId") Long fileId,
             @RequestParam(value = "exp", required = false) Long exp,
-            @RequestParam(value = "sig", required = false) String sig) {
+            @RequestParam(value = "sig", required = false) String sig,
+            WebRequest request) {
         boolean signed = fileAccessSigner.verify(fileId, exp, sig);
-        fileResourceApplicationService.assertReadable(fileId, signed);
-        SysResourceIndexEntity meta = fileResourceApplicationService.requireMeta(fileId);
-        InputStream stream = fileResourceApplicationService.open(fileId);
+        SysResourceIndexEntity meta = fileResourceApplicationService.requireReadableMeta(fileId, signed);
+        CacheControl cacheControl = resolveCacheControl(meta, signed, exp);
+        // 上传分配新的文件 ID，弱 ETag 标识该 ID 对应的文件内容。
+        String etag = "W/\"file-" + fileId + "\"";
+        if (request.checkNotModified(etag)) {
+            return ResponseEntity.status(304).cacheControl(cacheControl).eTag(etag).build();
+        }
         MediaType mediaType = MediaType.APPLICATION_OCTET_STREAM;
         if (StringUtils.hasText(meta.getMimeType())) {
             mediaType = MediaType.parseMediaType(meta.getMimeType());
         }
-        CacheControl cacheControl = resolveCacheControl(meta, signed, exp);
         ResponseEntity.BodyBuilder builder = ResponseEntity.ok()
                 .contentType(mediaType)
                 .cacheControl(cacheControl)
+                .eTag(etag)
                 .header(HttpHeaders.CONTENT_DISPOSITION, "inline");
         if (meta.getFileSize() != null && meta.getFileSize() >= 0) {
             builder.contentLength(meta.getFileSize());
         }
-        return builder.body(new InputStreamResource(stream));
+        return builder.body(new InputStreamResource(fileResourceApplicationService.openIndexedFile(meta)));
     }
 
     /**

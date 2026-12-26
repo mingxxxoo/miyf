@@ -28,10 +28,12 @@ export default function CookPoolPage() {
   const [claimingId, setClaimingId] = useState<string | null>(null)
   const scopeRef = useRef<CookingTaskScope>('pool')
   const requestIdRef = useRef(0)
+  const [failed, setFailed] = useState(false)
 
   const load = async (reset: boolean, scope: CookingTaskScope = scopeRef.current) => {
     if (!reset && (loadingMore || loading)) return
     const requestId = ++requestIdRef.current
+    setFailed(false)
     const nextPage = reset ? 1 : page + 1
     if (reset) {
       setLoading(true)
@@ -46,7 +48,9 @@ export default function CookPoolPage() {
       setTotal(result.total)
       setPage(nextPage)
     } catch {
-      if (reset && requestId === requestIdRef.current) setList([])
+      if (requestId !== requestIdRef.current) return
+      if (reset) setFailed(true)
+      else Taro.showToast({ title: '加载失败，请再次上拉', icon: 'none' })
     } finally {
       if (requestId === requestIdRef.current) {
         setLoading(false)
@@ -95,10 +99,7 @@ export default function CookPoolPage() {
     Taro.showLoading({ title: '领取中…', mask: true })
     try {
       await claimCookingTask(task.id)
-      Taro.showToast({ title: '领取成功，开始做菜吧', icon: 'success' })
-      setTimeout(() => {
-        Taro.navigateTo({ url: `/pages/cook/detail?id=${task.id}` })
-      }, 300)
+      openDetail(task)
     } catch (err) {
       const message = err instanceof Error ? err.message : '领取失败'
       Taro.showToast({ title: message, icon: 'none' })
@@ -134,7 +135,9 @@ export default function CookPoolPage() {
         ))}
       </View>
 
-      {loading && list.length === 0 ? (
+      {failed ? (
+        <EmptyState title='任务加载失败' actionText='重新加载' onAction={() => void load(true)} />
+      ) : loading && list.length === 0 ? (
         <Loading text='正在读取任务…' />
       ) : list.length === 0 ? (
         <EmptyState
@@ -169,7 +172,6 @@ export default function CookPoolPage() {
 
                 <View className='cook-card__meta'>
                   <Text className='cook-card__meta-item'>{stepCount} 步</Text>
-                  <Text className='cook-card__meta-item'>{task.servings || 1} 人份</Text>
                   {task.scheduledStartTime ? (
                     <Text className='cook-card__meta-item'>
                       计划 {formatTaskTime(task.scheduledStartTime)}

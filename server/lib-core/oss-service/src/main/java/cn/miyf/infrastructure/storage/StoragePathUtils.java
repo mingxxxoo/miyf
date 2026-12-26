@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
  */
 public final class StoragePathUtils {
 
-    private static final DateTimeFormatter YEAR_MONTH = DateTimeFormatter.ofPattern("yyyy/MM");
+    private static final DateTimeFormatter STORAGE_DATE = DateTimeFormatter.ofPattern("yyyy/MM/dd");
     private static final Pattern APP_CODE = Pattern.compile("^[a-z][a-z0-9_-]{0,62}$");
 
     private StoragePathUtils() {
@@ -38,7 +38,8 @@ public final class StoragePathUtils {
     }
 
     /**
-     * 生成相对存储路径：{@code {namespace}/{appCode}/yyyy/MM/{fileId}}（不含后缀，后缀由存储层按 MIME 追加）。
+     * 为新文件生成按日分目录的路径，避免同一应用整月的文件集中在一个目录。
+     * 格式为 {@code {namespace}/{appCode}/yyyy/MM/dd/{fileId}}，后缀由存储层按 MIME 追加。
      *
      * @param namespace 命名空间，如 miyf
      * @param appCode   应用编码，如 kitchen / health
@@ -49,7 +50,7 @@ public final class StoragePathUtils {
     public static String buildStoragePath(String namespace, String appCode, long fileId) {
         String ns = (namespace == null || namespace.isBlank()) ? "miyf" : namespace.trim().toLowerCase(Locale.ROOT);
         String app = requireAppCode(appCode);
-        return ns + "/" + app + "/" + YEAR_MONTH.format(LocalDate.now()) + "/" + fileId;
+        return ns + "/" + app + "/" + STORAGE_DATE.format(LocalDate.now()) + "/" + fileId;
     }
 
     /**

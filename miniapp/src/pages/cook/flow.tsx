@@ -601,16 +601,13 @@ export default function CookFlowPage() {
             <Text className='cook-flow__dish'>{task.dishSnapshot?.name || '未命名菜品'}</Text>
             <View className='cook-flow__badges'>
               <Text className={`cook-flow__badge cook-flow__badge--${meta.tone}`}>{meta.label}</Text>
-              {task.servings ? (
-                <Text className='cook-flow__badge'>{task.servings} 人份</Text>
-              ) : null}
             </View>
           </View>
-          <View className='cook-flow__progress'>
+          <View className='cook-flow__progress' onClick={() => Taro.pageScrollTo({selector: '#all-steps', duration: 220})}>
             <Text className='cook-flow__progress-num'>
               {doneCount}/{steps.length}
             </Text>
-            <Text className='cook-flow__progress-label'>已完成</Text>
+            <Text className='cook-flow__progress-label'>已完成 · 查看 ↓</Text>
           </View>
         </View>
         <View className='cook-flow__progress-bar'>
@@ -761,8 +758,11 @@ export default function CookFlowPage() {
         </View>
       )}
 
-      <View className='cook-flow__list'>
-        <Text className='cook-flow__list-title'>全部步骤</Text>
+      <View id='all-steps' className='cook-flow__list'>
+        <View className='cook-flow__list-head'>
+          <Text className='cook-flow__list-title'>全部步骤</Text>
+          <Text onClick={() => Taro.pageScrollTo({scrollTop: 0, duration: 220})}>回到顶部 ↑</Text>
+        </View>
         {steps.map((step) => {
           const remaining = stepRemaining(step, serverNow)
           const elapsed = stepElapsed(step, serverNow)

@@ -1,11 +1,12 @@
 import {Image, Text, View} from '@tarojs/components'
 import Taro, {useDidShow, useRouter} from '@tarojs/taro'
 import {useState} from 'react'
+import IngredientChecklist from '@/components/IngredientChecklist'
 import {archiveDishTemplate, deleteDishTemplate, fetchDishTemplateDetail, publishDishTemplate} from '@/api/dishTemplate'
 import Loading from '@/components/Loading'
 import MiniIcon from '@/components/MiniIcon'
 import type {DishTemplate, DishTemplateStatus} from '@/types'
-import {formatDuration, timerTypeLabel} from '@/utils/format'
+import {DIFFICULTY_LABEL, formatDuration, timerTypeLabel} from '@/utils/format'
 import './template-detail.scss'
 
 const STATUS_META: Record<DishTemplateStatus, { label: string; hint: string }> = {
@@ -13,12 +14,6 @@ const STATUS_META: Record<DishTemplateStatus, { label: string; hint: string }> =
   pre_created: { label: '预创建', hint: '已提前备好，随时可开做' },
   published: { label: '已发布', hint: '组织成员都可以选它开做' },
   archived: { label: '已归档', hint: '不再出现在菜品库' }
-}
-
-const DIFFICULTY_LABEL: Record<string, string> = {
-  EASY: '简单',
-  MEDIUM: '中等',
-  HARD: '困难'
 }
 
 export default function DishTemplateDetailPage() {
@@ -179,10 +174,6 @@ export default function DishTemplateDetailPage() {
           <Text className='tpl-detail__meta-label'>预计用时</Text>
         </View>
         <View className='tpl-detail__meta-item'>
-          <Text className='tpl-detail__meta-num'>{detail.servings || 1}</Text>
-          <Text className='tpl-detail__meta-label'>人份</Text>
-        </View>
-        <View className='tpl-detail__meta-item'>
           <Text className='tpl-detail__meta-num'>{detail.usageCount}</Text>
           <Text className='tpl-detail__meta-label'>做过次数</Text>
         </View>
@@ -216,28 +207,7 @@ export default function DishTemplateDetailPage() {
         {detail.ingredients.length === 0 ? (
           <Text className='tpl-detail__empty-text'>还没有填写原材料</Text>
         ) : (
-          <View className='tpl-detail__materials'>
-            {detail.ingredients.map((item, index) => (
-              <View key={`${item.name}-${index}`} className='tpl-detail__material'>
-                <View className='tpl-detail__material-main'>
-                  <Text className='tpl-detail__material-name'>{item.name}</Text>
-                  {item.required === false ? (
-                    <Text className='tpl-detail__material-optional'>可选</Text>
-                  ) : null}
-                  <Text className='tpl-detail__material-amount'>
-                    {[item.amount, item.unit].filter(Boolean).join(' ') || '适量'}
-                  </Text>
-                </View>
-                {item.processing ? (
-                  <Text className='tpl-detail__material-sub'>处理：{item.processing}</Text>
-                ) : null}
-                {item.substitute ? (
-                  <Text className='tpl-detail__material-sub'>可用 {item.substitute} 代替</Text>
-                ) : null}
-                {item.note ? <Text className='tpl-detail__material-sub'>{item.note}</Text> : null}
-              </View>
-            ))}
-          </View>
+          <IngredientChecklist key={JSON.stringify(detail.ingredients)} items={detail.ingredients} kitchenId={detail.kitchenId} />
         )}
       </View>
 

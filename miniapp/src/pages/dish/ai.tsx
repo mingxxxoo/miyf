@@ -48,8 +48,16 @@ export default function DishAiPage() {
     }
   }
 
-  const switchMode = (next: Mode) => {
+  const switchMode = async (next: Mode) => {
     if (mode === next || loading) return
+    if (result) {
+      const {confirm} = await Taro.showModal({
+        title: '切换建菜方式？',
+        content: '切换会清除当前识别结果。',
+        confirmText: '切换'
+      })
+      if (!confirm) return
+    }
     setMode(next)
     setResult(null)
   }
@@ -170,7 +178,7 @@ export default function DishAiPage() {
             className='dai-textarea dai-textarea--short'
             value={imageText}
             maxlength={200}
-            placeholder='如：家常做法、两人份、少辣'
+            placeholder='如：家常做法、少油、微辣'
             onInput={(e) => setImageText(e.detail.value)}
           />
         </View>
@@ -239,9 +247,6 @@ export default function DishAiPage() {
             <Text className='dai-result__meta-item'>
               {formatDuration(result.dish.estimatedTotalSeconds)}
             </Text>
-            {result.dish.servings ? (
-              <Text className='dai-result__meta-item'>{result.dish.servings} 人份</Text>
-            ) : null}
           </View>
 
           {result.uncertainFields.length > 0 ? (

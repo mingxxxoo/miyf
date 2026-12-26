@@ -7,6 +7,7 @@ export default defineAppConfig({
     'pages/chef/index',
     'pages/chef/kitchen',
     'pages/chef/categories',
+    'pages/chef/ingredients',
     'pages/chef/dishes',
     'pages/chef/recipes',
     'pages/chef/invite',
@@ -38,9 +39,9 @@ export default defineAppConfig({
     backgroundColor: '#FFFDF8'
   },
   tabBar: {
-    color: '#B5AC9F',
-    selectedColor: '#F07B1F',
-    backgroundColor: '#FFFFFF',
+    color: '#626B65',
+    selectedColor: '#A14327',
+    backgroundColor: '#FFFDF8',
     borderStyle: 'white',
     list: [
       {
@@ -51,7 +52,7 @@ export default defineAppConfig({
       },
       {
         pagePath: 'pages/category/index',
-        text: '菜品',
+        text: '菜单',
         iconPath: 'assets/tabbar/dish.png',
         selectedIconPath: 'assets/tabbar/dish-active.png'
       },

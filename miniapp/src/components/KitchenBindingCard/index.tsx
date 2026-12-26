@@ -5,7 +5,7 @@ import './KitchenBindingCard.scss'
 export interface KitchenBindingCardProps {
   kitchenName?: string
   statusText: string
-  /** 厨房封面（后端）；无则橙色渐变底 */
+  /** 无封面时使用浅色信息卡。 */
   coverUrl?: string
   actionLabel: string
   onAction: () => void
@@ -22,14 +22,14 @@ export default function KitchenBindingCard({
   onClick
 }: KitchenBindingCardProps) {
   return (
-    <View className='kitchen-binding-card ck-pressable' onClick={onClick}>
+    <View className={`kitchen-binding-card ck-pressable${coverUrl ? ' kitchen-binding-card--cover' : ''}`} onClick={onClick}>
       {coverUrl ? (
         <Image className='kitchen-binding-card__cover' src={coverUrl} mode='aspectFill' lazyLoad />
       ) : null}
-      <View className='kitchen-binding-card__shade' />
+      {coverUrl && <View className='kitchen-binding-card__shade' />}
       <View className='kitchen-binding-card__inner'>
         <View className='kitchen-binding-card__ico'>
-          <MiniIcon name='kitchen' size='md' tone='primary' />
+          <MiniIcon name='kitchen' size='md' tone='pine' />
         </View>
         <View className='kitchen-binding-card__body'>
           <Text className='kitchen-binding-card__name'>{kitchenName}</Text>

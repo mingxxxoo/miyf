@@ -11,7 +11,7 @@ export interface ChefWorkbenchHeroProps {
   greet: string
   kitchenName: string
   statusText: string
-  /** 厨房封面绝对 URL；无则橙色渐变 */
+  /** 无厨房封面时显示默认渐变。 */
   coverUrl?: string
   stats: ChefWorkbenchStat[]
 }

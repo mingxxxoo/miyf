@@ -1,7 +1,25 @@
 .category-page {
   min-height: 100vh;
   padding-bottom: $ck-page-pad-draft;
-  background: $ck-bg;
+  background: #f6f6ef;
+
+  &__heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 24px 0 12px;
+    font-size: 46px;
+    font-weight: 700;
+    color: #143e31;
+  }
+
+  &__filters {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: #f6f6ef;
+    padding-bottom: 12px;
+  }
 
   &__nav {
     padding: 16px 32px 4px;
@@ -13,34 +31,26 @@
 
   &__tabs {
     white-space: nowrap;
-    padding: 4px 28px 12px;
-    border-bottom: 1px solid $ck-line;
+    box-sizing: border-box;
+    padding: 12px 32px 4px;
   }
 
   &__tab {
     display: inline-flex;
     align-items: center;
-    padding: 18px 24px 20px;
-    margin-right: 4px;
+    padding: 14px 28px;
+    margin-right: 14px;
+    background: #e7eae2;
+    border-radius: 60px;
     font-size: 26px;
-    color: $ck-faint;
+    color: #485950;
     font-weight: 500;
     position: relative;
 
     &--active {
-      color: $ck-ink;
+      color: white;
+      background: $ck-primary-deep;
       font-weight: 700;
-
-      &::after {
-        content: '';
-        position: absolute;
-        left: 24px;
-        right: 24px;
-        bottom: 0;
-        height: 6px;
-        border-radius: 99px;
-        background: linear-gradient(90deg, $ck-primary, $ck-primary-deep);
-      }
     }
   }
 
@@ -48,14 +58,18 @@
     display: flex;
     align-items: center;
     gap: 16px;
-    margin: 20px 32px 8px;
+    margin: 12px 32px;
   }
 
   &__search {
+    display: flex;
+    align-items: center;
+    gap: 12px;
     flex: 1;
-    height: 72px;
+    height: 84px;
+    min-width: 0;
     padding: 0 24px;
-    border-radius: 16px;
+    border-radius: 42px;
     background: #fff;
     border: 1px solid $ck-line;
     font-size: 24px;
@@ -63,16 +77,26 @@
     box-sizing: border-box;
   }
 
-  &__count-chip {
+  &__query {
+    flex: 1;
+    min-width: 0;
+    height: 80px;
+  }
+
+  &__count-chip, &__clear {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     flex-shrink: 0;
-    font-size: 22px;
-    color: $ck-muted;
-    padding: 14px 20px;
-    border-radius: 14px;
-    background: $ck-ko-softer;
+    font-size: 26px;
+    color: $ck-primary-deep;
+    padding: 20px;
+    border-radius: 42px;
+    background: $ck-ko-soft;
   }
 
   &__count-n {
+    font-size: 24px;
     color: $ck-primary-deep;
     font-weight: 700;
   }
@@ -81,11 +105,12 @@
     padding: 16px 32px 32px;
   }
 
-  &__hint {
-    display: block;
-    margin-bottom: 12px;
-    font-size: $ck-font-caption;
-    color: $ck-muted;
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+    .dish-card__grid-foot { flex-wrap: wrap; gap: 10px; }
+    .dish-card__grid-name { overflow-wrap: anywhere; }
   }
 
   &__list {

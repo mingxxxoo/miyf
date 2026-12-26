@@ -4,7 +4,7 @@ import {useEffect, useMemo, useState} from 'react'
 import {activateOrSwitchRole} from '@/api/kitchen'
 import {useOrderStore} from '@/stores/orderStore'
 import {useUserStore} from '@/stores/userStore'
-import MiniIcon from '@/components/MiniIcon'
+import MiniIcon, {type MiniIconName} from '@/components/MiniIcon'
 import DraftOrderLine from '@/components/DraftOrderLine'
 import {type ProductCode, useProductStore} from '@/stores/productStore'
 import './ServiceSwitcher.scss'
@@ -40,34 +40,30 @@ function mealHint(scheduledTime: string, timeOfDay: string, guestCount: number) 
   } else if (scheduledTime) {
     parts.push(scheduledTime)
   }
-  if (guestCount) parts.push(`${guestCount} 人`)
+  if (parts.length && guestCount) parts.push(`${guestCount} 人`)
   return parts.join(' · ')
 }
 
-const LABELS: Record<SwitchTarget, { label: string; desc: string }> = {
-  kitchen: { label: '胡闹厨房', desc: '点菜 · 预约' },
-  health: { label: '胡闹健康', desc: '指标 · 同步' },
-  chef: { label: '厨房服务', desc: '厨师工作台' }
+const LABELS: Record<SwitchTarget, { label: string; desc: string; icon: MiniIconName }> = {
+  kitchen: { label: '胡闹厨房', desc: '点菜与预约', icon: 'bowl' },
+  health: { label: '胡闹健康', desc: '查看健康指标', icon: 'heart' },
+  chef: { label: '厨师工作台', desc: '管理菜品与备餐', icon: 'kitchen' }
 }
 
 /** 预约单底部浮条 + 上展清单（贴底 sheet） */
 export function DraftOrderBar({ className = '' }: { className?: string }) {
   const draft = useOrderStore((s) => s.draft)
-  const updateDraftItemQty = useOrderStore((s) => s.updateDraftItemQty)
   const removeDraftItem = useOrderStore((s) => s.removeDraftItem)
   const clearDraft = useOrderStore((s) => s.clearDraft)
   const [expanded, setExpanded] = useState(false)
 
-  const draftCount = useMemo(
-    () => draft.items.reduce((sum, it) => sum + (it.quantity || 0), 0),
-    [draft.items]
-  )
+  const draftCount = draft.items.length
   const thumbs = useMemo(() => draft.items.slice(0, 3), [draft.items])
   const hint = useMemo(() => {
     if (!draft.items.length) return ''
     return (
       mealHint(draft.scheduledTime, draft.scheduledTimeOfDay, draft.guestCount) ||
-      '点击展开已选清单'
+      '展开清单'
     )
   }, [draft])
 
@@ -87,7 +83,9 @@ export function DraftOrderBar({ className = '' }: { className?: string }) {
     e?.stopPropagation?.()
     Taro.showModal({
       title: '清空已选',
-      content: '确定清空预约单里的全部菜品？',
+      content: '已选菜品、用餐安排和备注都会清除。',
+      confirmText: '清空',
+      confirmColor: '#b83e27',
       success: (res) => {
         if (!res.confirm) return
         clearDraft()
@@ -130,11 +128,7 @@ export function DraftOrderBar({ className = '' }: { className?: string }) {
                   dishId={item.dishId}
                   dishName={item.dishName}
                   coverUrl={item.coverUrl}
-                  quantity={item.quantity}
                   compact
-                  showDelete
-                  onInc={() => updateDraftItemQty(item.dishId, item.quantity + 1)}
-                  onDec={() => updateDraftItemQty(item.dishId, item.quantity - 1)}
                   onRemove={() => removeDraftItem(item.dishId)}
                 />
               ))}
@@ -147,8 +141,7 @@ export function DraftOrderBar({ className = '' }: { className?: string }) {
           onClick={() => setExpanded((v) => !v)}
         >
           <View className='draft-order-bar__thumbs'>
-            {thumbs.length > 0 ? (
-              thumbs.map((item) =>
+            {thumbs.map((item) =>
                 item.coverUrl ? (
                   <Image
                     key={item.dishId}
@@ -165,21 +158,18 @@ export function DraftOrderBar({ className = '' }: { className?: string }) {
                     <MiniIcon name='dish' size='sm' tone='muted' />
                   </View>
                 )
-              )
-            ) : (
-              <View className='draft-order-bar__ico'>
-                <MiniIcon name='basket' size='md' tone='primary' />
-              </View>
             )}
-            <Text className='draft-order-bar__badge'>{draftCount > 99 ? '99+' : draftCount}</Text>
           </View>
           <View className='draft-order-bar__txt'>
-            <Text className='draft-order-bar__title'>已选 {draft.items.length} 样</Text>
+            <View className='draft-order-bar__title'>
+              <Text>已选 {draftCount} 道菜</Text>
+              <View className={`draft-order-bar__arrow ${expanded ? 'is-open' : ''}`} />
+            </View>
             <Text className='draft-order-bar__sub'>
-              {expanded ? '点击收起清单' : hint}
+              {expanded ? '收起清单' : hint}
             </Text>
           </View>
-          <Text className='draft-order-bar__go' onClick={goOrder}>
+          <Text className='draft-order-bar__go ck-pressable' onClick={goOrder}>
             去预约
           </Text>
         </View>
@@ -205,12 +195,6 @@ export default function ServiceSwitcher({
   const isChef = Boolean(user?.chef)
   const current: SwitchTarget = activeKey || product
   const currentMeta = LABELS[current]
-  const dotClass =
-    current === 'health'
-      ? 'service-switcher__dot--health'
-      : current === 'chef'
-        ? 'service-switcher__dot--chef'
-        : 'service-switcher__dot--kitchen'
 
   const options: SwitchTarget[] = ['kitchen', 'health']
   if (isChef) options.push('chef')
@@ -266,11 +250,13 @@ export default function ServiceSwitcher({
     >
       <View
         className='service-switcher__trigger ck-pressable'
-        onClick={() => setOpen((v) => !v)}
+        ariaRole='button'
+        ariaLabel={`切换服务，当前为${currentMeta.label}`}
+        onClick={() => !busy && setOpen((v) => !v)}
       >
-        <View className={`service-switcher__dot ${dotClass}`} />
-        <Text className='service-switcher__current'>{currentMeta.label}</Text>
-        <Text className={`service-switcher__chevron ${open ? 'is-open' : ''}`}>⌄</Text>
+        <MiniIcon name={currentMeta.icon} tone={current === 'health' ? 'mint' : 'pine'} size='sm' />
+        <Text className='service-switcher__current'>{busy ? '切换中…' : currentMeta.label}</Text>
+        <MiniIcon name='down' size='sm' tone='bare' className={`service-switcher__chevron ${open ? 'is-open' : ''}`} />
       </View>
 
       {open ? (
@@ -288,11 +274,12 @@ export default function ServiceSwitcher({
                   }`}
                   onClick={() => void onPick(key)}
                 >
-                  <View>
+                  <MiniIcon name={opt.icon} tone={key === 'chef' ? 'clay' : key === 'health' ? 'mint' : 'pine'} size='sm' />
+                  <View className='service-switcher__copy'>
                     <Text className='service-switcher__option-label'>{opt.label}</Text>
                     <Text className='service-switcher__option-desc'>{opt.desc}</Text>
                   </View>
-                  {active ? <MiniIcon name='check' size='sm' tone='primary' /> : null}
+                  {active && <MiniIcon name='check' size='sm' tone='pine' />}
                 </View>
               )
             })}

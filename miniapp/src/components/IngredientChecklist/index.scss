@@ -1,0 +1,35 @@
+.prep {
+  &__track { height: 10px; background: #e5eddd; overflow: hidden; border-radius: 12px; }
+  &__fill { height: 100%; background: #318465; transition: width .2s; }
+  &__head, &__row {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 22px 0;
+    border-bottom: 1px dashed #d6dfd5;
+  }
+  &__head {
+    justify-content: space-between;
+    color: $ck-primary-deep;
+    font-size: 24px;
+  }
+  &__row { gap: 18px; padding: 32px 0; overflow-wrap: anywhere; line-height: 1.6; }
+  &__check {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    line-height: 36px;
+    text-align: center;
+    border-radius: 12px;
+    border: 2px solid #91a79b;
+    color: white;
+  }
+  &__copy { flex: 1; min-width: 0; }
+  &__name { font-weight: 600; }
+  &__note { display: block; color: #626c64; font-size: 25px; margin-top: 10px; }
+  &__amount { max-width: 35%; font-weight: 600; color: $ck-primary-deep; }
+  &__row--done {
+    .prep__check { background: $ck-primary; border-color: $ck-primary; }
+    .prep__name { text-decoration: line-through; color: #67776c; }
+  }
+}

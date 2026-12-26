@@ -183,6 +183,8 @@
             last_modify_time = NOW()
         WHERE id = #{id}
           AND stock_type = 'LIMITED'
+          AND status = 'ON_SALE'
+          AND audit_status = 'APPROVED'
           AND stock &gt;= #{qty}
     </update>
 

@@ -1,6 +1,7 @@
 import {Text, View} from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import type {Order} from '@/types'
+import {isCommented} from '@/utils/commented'
 import StatusBadge from '../StatusBadge'
 import './OrderCard.scss'
 
@@ -8,7 +9,7 @@ interface OrderCardProps {
   order: Order
 }
 
-const FLOW_LABELS = ['已确认', '备餐', '制作中', '取餐']
+const FLOW_LABELS = ['待确认', '已确认', '备餐中', '待取餐']
 
 function flowStep(status: string): number {
   if (status === 'PENDING') return 0
@@ -21,10 +22,10 @@ function flowStep(status: string): number {
 function itemSummary(order: Order) {
   const items = order.items || []
   if (!items.length) return '预约菜品'
-  return items.map((it) => `${it.dishName} ×${it.quantity}`).join(' · ')
+  return items.map(it => it.dishName).join(' · ')
 }
 
-function mealChip(order: Order): string {
+export function mealChip(order: Order): string {
   const parts: string[] = []
   if (order.mealDate) parts.push(order.mealDate)
   if (order.mealTime) parts.push(order.mealTime)
@@ -54,6 +55,9 @@ export default function OrderCard({ order }: OrderCardProps) {
     order.status !== 'CANCELLED' &&
     step >= 0
   const meal = mealChip(order)
+  const reviewItem = order.status === 'COMPLETED'
+    ? order.items?.find(item => !item.commented && !isCommented(order.id, item.dishId))
+    : undefined
   const time = formatTime(order.createTime)
 
   const handleTap = () => {
@@ -105,7 +109,7 @@ export default function OrderCard({ order }: OrderCardProps) {
             className='order-card__action'
             onClick={(e) => {
               e.stopPropagation?.()
-              const first = order.items?.[0]
+              const first = reviewItem
               if (first?.dishId) {
                 Taro.navigateTo({
                   url: `/pages/comment/create?orderId=${order.id}&dishId=${first.dishId}&dishName=${encodeURIComponent(first.dishName || '')}`
@@ -115,7 +119,7 @@ export default function OrderCard({ order }: OrderCardProps) {
               }
             }}
           >
-            去评价
+            {reviewItem ? '去评价' : '查看详情'}
           </Text>
         ) : null}
       </View>

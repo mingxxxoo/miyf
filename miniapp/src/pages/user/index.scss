@@ -7,6 +7,39 @@
     radial-gradient(circle at 10% 0%, rgba($ck-primary, 0.1), transparent 40%),
     $ck-bg;
 
+  &--kitchen {
+    background: #f6f6ef;
+    .user-page__sec-hint, .user-page__brand { color: #5d6b61; }
+    .user-page__name-input { height: 80px; }
+    .user-page__name-action {
+      padding: 16px 24px;
+      border-radius: 40px;
+      background: rgba(255,255,255,.12);
+      &--primary { background: #def2b9; color: #123f32; }
+    }
+  }
+
+  &__quick {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 20px 0;
+    color: $ck-primary-deep;
+    font-size: 26px;
+    font-weight: 600;
+  }
+
+  &__shortcut {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    height: 104px;
+    border-radius: 28px;
+    background: #e2efdb;
+    &:active { background: #d2e7c9; }
+  }
+
   &--health {
     background:
       radial-gradient(circle at 10% 0%, rgba($ck-health, 0.12), transparent 40%),

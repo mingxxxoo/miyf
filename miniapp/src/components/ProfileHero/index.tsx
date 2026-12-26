@@ -1,8 +1,10 @@
 import type {ReactNode} from 'react'
 import {Image, Text, View} from '@tarojs/components'
+import MiniIcon from '@/components/MiniIcon'
 import './ProfileHero.scss'
 
 export interface ProfileStat {
+  id: string
   value: string | number
   label: string
   onClick?: () => void
@@ -46,7 +48,7 @@ export default function ProfileHero({
       <View className={`profile-hero__shade${coverUrl ? '' : ' profile-hero__shade--soft'}`} />
       <View className='profile-hero__body'>
         <View className='profile-hero__top'>
-          <View className='profile-hero__avatar-wrap ck-pressable' onClick={onAvatarClick}>
+          <View className='profile-hero__avatar-wrap ck-pressable' ariaRole='button' ariaLabel='更换头像' onClick={onAvatarClick}>
             {avatarUrl ? (
               <Image className='profile-hero__avatar' src={avatarUrl} mode='aspectFill' />
             ) : (
@@ -54,7 +56,9 @@ export default function ProfileHero({
                 <Text className='profile-hero__letter'>{avatarLetter.slice(0, 1)}</Text>
               </View>
             )}
-            <Text className='profile-hero__avatar-tip'>{avatarUrl ? '换' : '上传'}</Text>
+            {tone === 'kitchen' ? (
+              <View className='profile-hero__camera'><MiniIcon name='camera' size='sm' tone='pine' /></View>
+            ) : <Text className='profile-hero__avatar-tip'>{avatarUrl ? '换' : '上传'}</Text>}
           </View>
           <View className='profile-hero__info'>
             {nameSlot || (
@@ -70,7 +74,10 @@ export default function ProfileHero({
           <View className='profile-hero__stats'>
             {stats.map((s) => (
               <View
-                key={s.label}
+                key={s.id}
+                id={s.id}
+                ariaRole='button'
+                ariaLabel={`${s.label}，${s.value}`}
                 className='profile-hero__stat ck-pressable'
                 onClick={s.onClick}
               >

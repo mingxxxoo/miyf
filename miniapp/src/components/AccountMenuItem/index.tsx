@@ -29,13 +29,13 @@ export default function AccountMenuItem({
         className='account-menu-item__ico'
         style={iconBg ? { background: iconBg } : undefined}
       >
-        <MiniIcon name={icon} size='sm' tone={danger ? 'muted' : 'default'} />
+        <MiniIcon name={icon} size='sm' tone={danger ? 'danger' : 'pine'} />
       </View>
       <View className='account-menu-item__body'>
         <Text className='account-menu-item__title'>{title}</Text>
         {hint ? <Text className='account-menu-item__hint'>{hint}</Text> : null}
       </View>
-      <Text className='account-menu-item__arrow'>›</Text>
+      <MiniIcon name='chevron' size='sm' tone='bare' />
     </View>
   )
 }

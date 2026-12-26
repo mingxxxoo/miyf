@@ -1,15 +1,9 @@
 import Taro from '@tarojs/taro'
-import { create } from 'zustand'
-import {
-  fetchMyProfile,
-  updateMyProfile,
-  uploadMyAvatar,
-  wxLogin,
-  type WxLoginProfile
-} from '@/api/auth'
-import { getToken, setToken, clearToken } from '@/api/request'
-import { PRODUCT_META, useProductStore } from '@/stores/productStore'
-import type { User } from '@/types'
+import {create} from 'zustand'
+import {fetchMyProfile, updateMyProfile, uploadMyAvatar, wxLogin, type WxLoginProfile} from '@/api/auth'
+import {clearToken, getToken, setToken} from '@/api/request'
+import {PRODUCT_META, useProductStore} from '@/stores/productStore'
+import type {User} from '@/types'
 
 const USER_KEY = 'miyf_user'
 const LEGACY_USER_KEY = 'ck_user'
@@ -146,6 +140,7 @@ export const useUserStore = create<UserState>((set, get) => ({
   },
 
   login: async (profile) => {
+    if (get().loading || get().isLoggedIn) return false
     set({ loading: true })
     try {
       const { user, token, expireSeconds } = await exchangeWxCode(profile)
@@ -182,8 +177,15 @@ export const useUserStore = create<UserState>((set, get) => ({
 
   refreshProfile: async () => {
     if (!get().isLoggedIn) return null
+    const token = getToken()
+    if (!token) {
+      get().logout()
+      return null
+    }
     try {
       const user = await fetchMyProfile()
+      // 退出或切换账号后，忽略旧会话返回的资料。
+      if (!get().isLoggedIn || token !== getToken()) return null
       persistUser(user)
       set({ user, isLoggedIn: true })
       return user

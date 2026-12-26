@@ -1,13 +1,13 @@
 .login-page {
   min-height: 100vh;
-  padding: 64px 40px 48px;
+  padding: 64px 56px calc(48px + env(safe-area-inset-bottom));
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   background:
-    radial-gradient(circle at 18% 0%, rgba($ck-primary, 0.26), transparent 44%),
-    radial-gradient(circle at 92% 8%, rgba($ck-health, 0.14), transparent 38%),
-    $ck-bg;
+    radial-gradient(circle at 92% 16%, #f6c7a7 0 7%, transparent 7.4%),
+    radial-gradient(circle at 92% 16%, #e3edda 0 18%, transparent 18.4%),
+    #f6f6ef;
 
   &--loading {
     display: flex;
@@ -25,13 +25,13 @@
     flex-direction: column;
     align-items: center;
     text-align: center;
-    padding: 24px 0 40px;
+    padding: 18vh 0 72px;
   }
 
   &__logo {
     width: 112px;
     height: 112px;
-    border-radius: 32px;
+    border-radius: 56px 56px 12px 56px;
     background: linear-gradient(145deg, $ck-primary, $ck-primary-deep);
     color: #fff;
     font-size: 56px;
@@ -40,7 +40,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 16px 36px rgba(240, 123, 31, 0.28);
+    box-shadow: 0 12px 28px rgba(18, 74, 57, .16);
     margin-bottom: 24px;
   }
 
@@ -58,94 +58,16 @@
     line-height: 1.65;
   }
 
-  &__rooms {
-    display: flex;
-    gap: 16px;
-    margin-top: 28px;
-  }
-
-  &__room {
-    font-size: 22px;
-    font-weight: 600;
-    color: $ck-primary-deep;
-    background: $ck-ko-soft;
-    padding: 10px 22px;
-    border-radius: 99px;
-
-    &--health {
-      color: $ck-hg;
-      background: $ck-hg-soft;
-    }
-  }
-
-  &__profile {
-    display: flex;
-    align-items: center;
-    gap: 24px;
-    margin: 8px 0 40px;
-    padding: 28px;
-    background: #fff;
-    border: 1px solid $ck-line;
-    border-radius: 24px;
-    box-shadow: $ck-shadow-card;
-  }
-
-  &__avatar-btn {
-    width: 112px;
-    height: 112px;
-    padding: 0;
-    margin: 0;
-    border-radius: 50%;
-    overflow: hidden;
-    background: $ck-ko-softer;
-    border: 2px solid $ck-line;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-
-    &::after {
-      border: none;
-    }
-  }
-
-  &__avatar {
-    width: 112px;
-    height: 112px;
-  }
-
-  &__avatar-placeholder {
-    font-size: 22px;
-    color: $ck-muted;
-  }
-
-  &__nickname-wrap {
-    flex: 1;
-    min-width: 0;
-  }
-
-  &__field-label {
-    display: block;
-    font-size: 22px;
-    color: $ck-muted;
-    margin-bottom: 8px;
-  }
-
-  &__nickname {
-    padding: 18px 20px;
-    border-radius: $ck-radius-sm;
-    background: $ck-ko-softer;
-    border: 1px solid $ck-line;
-    font-size: $ck-font-body;
-  }
-
   &__foot {
-    margin-top: auto;
-    padding-top: 24px;
+    margin-bottom: auto;
   }
 
   &__btn {
     width: 100%;
+    background: #087e49;
+    border-radius: 48px;
+    box-shadow: none;
+    font-size: 32px;
   }
 
   &__hint {
@@ -153,7 +75,7 @@
     margin-top: 24px;
     text-align: center;
     font-size: 22px;
-    color: $ck-faint;
+    color: #626e64;
     line-height: 1.6;
   }
 }

@@ -1,16 +1,16 @@
-import { View, Text, Input, Button, Switch } from '@tarojs/components'
-import Taro, { useDidShow } from '@tarojs/taro'
-import { useState } from 'react'
+import {Button, Input, Switch, Text, View} from '@tarojs/components'
+import Taro, {useDidShow} from '@tarojs/taro'
+import {useState} from 'react'
 import {
-  createChefCategory,
-  deleteChefCategory,
-  fetchChefCategories,
-  updateChefCategory,
-  type ChefCategory
+    type ChefCategory,
+    createChefCategory,
+    deleteChefCategory,
+    fetchChefCategories,
+    updateChefCategory
 } from '@/api/kitchen'
 import EmptyState from '@/components/EmptyState'
 import ServiceSwitcher from '@/components/ServiceSwitcher'
-import { useChefWorkbench } from '@/hooks/useChefWorkbench'
+import {useChefWorkbench} from '@/hooks/useChefWorkbench'
 import './chef.scss'
 
 export default function ChefCategoriesPage() {
@@ -42,6 +42,7 @@ export default function ChefCategoriesPage() {
     setEditingId(c.id)
     setName(c.name || '')
     setEnabled(c.status !== 'DISABLED')
+    void Taro.pageScrollTo({ selector: '#category-form', duration: 220 })
   }
 
   const save = async () => {
@@ -104,7 +105,7 @@ export default function ChefCategoriesPage() {
         <Text className='chef-page__sub'>为本厨房维护菜品分类，食客浏览时按此展示</Text>
       </View>
 
-      <View className='chef-page__card'>
+      <View id='category-form' className='chef-page__card'>
         <View className='chef-page__field'>
           <Text className='chef-page__label'>{editingId ? '编辑分类' : '新建分类'}</Text>
           <Input
@@ -121,7 +122,7 @@ export default function ChefCategoriesPage() {
           </View>
           <Switch checked={enabled} onChange={(e) => setEnabled(Boolean(e.detail.value))} />
         </View>
-        <Button className='chef-page__btn' type='primary' loading={saving} onClick={() => void save()}>
+        <Button className='chef-page__btn' disabled={saving} loading={saving} onClick={() => void save()}>
           {editingId ? '保存修改' : '创建分类'}
         </Button>
         {editingId ? (
@@ -131,7 +132,7 @@ export default function ChefCategoriesPage() {
         ) : null}
       </View>
 
-      <Text className='chef-page__section-title'>我的分类</Text>
+      <Text className='chef-page__section-title'>我的分类 · {list.length}</Text>
       {list.length === 0 ? (
         <View className='chef-page__empty'>
           <EmptyState title='还没有分类' description='先建几个分类，再建菜会更顺手' />

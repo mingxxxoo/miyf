@@ -1,11 +1,11 @@
 .dish-detail {
   padding-bottom: 160px;
-  background: $ck-bg;
+  background: #f6f6ef;
   min-height: 100vh;
 
   &__cover {
     width: 100%;
-    height: 420px;
+    height: 510px;
     display: block;
     background: linear-gradient(135deg, #3a322c, #2b2622);
   }
@@ -25,12 +25,25 @@
   }
 
   &__body {
-    margin: -48px 0 0;
+    margin: -64px 0 0;
     padding: 36px 36px 32px;
     position: relative;
     z-index: 2;
-    background: $ck-bg;
-    border-radius: 28px 28px 0 0;
+    background: #f6f6ef;
+    border-radius: 54px 54px 0 0;
+  }
+
+  &__nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    margin: 0 36px 28px;
+    border-radius: 46px;
+    background: #dfeadb;
+    color: $ck-primary-deep;
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 84px;
   }
 
   &__card {
@@ -50,7 +63,7 @@
   }
 
   &__name {
-    font-size: 38px;
+    font-size: 46px;
     font-weight: 700;
     color: $ck-ink;
     line-height: 1.3;
@@ -63,7 +76,7 @@
     padding: 6px 16px;
     border-radius: 99px;
     color: #fff;
-    background: linear-gradient(135deg, #ffb36b, #f07b1f);
+    background: #b6412b;
   }
 
   &__meta {
@@ -161,6 +174,12 @@
   }
 
   &__ing-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
     font-size: 22px;
     background: rgba($ck-primary, 0.1);
     border: 1px solid $ck-line;
@@ -170,6 +189,9 @@
   }
 
   &__tip {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
     background: rgba($ck-primary, 0.12);
     border-radius: $ck-radius-sm;
     padding: 20px 24px;
@@ -270,44 +292,6 @@
     backdrop-filter: blur(8px);
   }
 
-  &__stepper {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    background: rgba($ck-primary, 0.1);
-    border: 1px solid $ck-line;
-    border-radius: 14px;
-    padding: 6px;
-    flex: none;
-
-    &--disabled {
-      opacity: 0.45;
-      pointer-events: none;
-    }
-  }
-
-  &__stepper-op {
-    width: 56px;
-    height: 56px;
-    border-radius: 12px;
-    background: #fff;
-    color: $ck-primary;
-    font-weight: 700;
-    font-size: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 2px 8px rgba(60, 45, 20, 0.1);
-  }
-
-  &__stepper-num {
-    min-width: 48px;
-    text-align: center;
-    font-size: 28px;
-    font-weight: 700;
-    color: $ck-ink;
-  }
-
   &__cta {
     flex: 1;
     height: 88px;
@@ -316,9 +300,9 @@
     font-size: 28px;
     font-weight: 700;
     color: #fff !important;
-    background: linear-gradient(135deg, #ffb36b, #f07b1f) !important;
+    background: $ck-primary-deep !important;
     border: none;
-    box-shadow: 0 12px 28px rgba(240, 123, 31, 0.3);
+    box-shadow: 0 8px 20px rgba(21, 71, 57, 0.16);
     padding: 0;
     margin: 0;
 
@@ -328,7 +312,7 @@
 
     &--disabled {
       background: #e8e2d8 !important;
-      color: #fff !important;
+      color: #685e51 !important;
       box-shadow: none;
       opacity: 1;
     }

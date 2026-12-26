@@ -1,15 +1,19 @@
 import {Button, Image, ScrollView, Text, View} from '@tarojs/components'
 import Taro, {useDidShow, useRouter} from '@tarojs/taro'
-import {useState} from 'react'
+import {useRef, useState} from 'react'
 import StarRating from '@/components/StarRating'
 import RecipeStep from '@/components/RecipeStep'
-import QtyStepper from '@/components/QtyStepper'
+import DishToggle from '@/components/DishToggle'
+import IngredientIcon from '@/components/IngredientIcon'
+import MiniIcon from '@/components/MiniIcon'
 import Loading from '@/components/Loading'
 import EmptyState from '@/components/EmptyState'
 import {fetchDishComments, fetchDishDetail, fetchDishRecipe} from '@/api/dish'
-import {useOrderStore} from '@/stores/orderStore'
+import {useDraftDishActions} from '@/hooks/useDraftDishActions'
 import {useUserStore} from '@/stores/userStore'
 import type {Comment, Dish, Recipe} from '@/types'
+import {DIFFICULTY_LABEL} from '@/utils/format'
+import {toResourceUrlOrEmpty} from '@/utils/resourceUrl'
 import './detail.scss'
 
 function isNotFoundError(err: unknown): boolean {
@@ -46,18 +50,18 @@ function avatarTone(name?: string): string {
 export default function DishDetailPage() {
   const router = useRouter()
   const dishId = router.params.id || ''
-  const setDraftItem = useOrderStore((s) => s.setDraftItem)
+  const {selectedIds, toggleDish} = useDraftDishActions()
   const isLoggedIn = useUserStore((s) => s.isLoggedIn)
   const requireLogin = useUserStore((s) => s.requireLogin)
 
-  const [quantity, setQuantity] = useState(1)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [notFound, setNotFound] = useState(false)
   const [needJoin, setNeedJoin] = useState(false)
   const [dish, setDish] = useState<Dish | null>(null)
   const [recipe, setRecipe] = useState<Recipe | null>(null)
-  const [comments, setComments] = useState<Comment[]>([])
+  const [comments, setComments] = useState<Comment[] | null>(null)
+  const detailRequest = useRef(0)
 
   useDidShow(() => {
     if (dishId) void loadDetail(dishId)
@@ -66,45 +70,33 @@ export default function DishDetailPage() {
   const soldOut =
     dish?.stockType === 'LIMITED' && (dish.stock == null || dish.stock <= 0)
 
-  const maxQty = soldOut
-    ? 0
-    : dish?.stockType === 'LIMITED'
-      ? Math.max(0, dish.stock ?? 0)
-      : 20
-
   const loadDetail = async (id: string) => {
+    const request = ++detailRequest.current
     setLoading(true)
     setLoadError(false)
     setNotFound(false)
     setNeedJoin(false)
+    setRecipe(null)
+    setComments(null)
     try {
-      const [d, r, c] = await Promise.all([
-        fetchDishDetail(id),
-        fetchDishRecipe(id),
-        fetchDishComments(id, { page: 1, rows: 10, sortMode: 'latest' }).catch(
-          () => ({ records: [] as Comment[] })
-        )
-      ])
-      const prepMinutes = r?.prepareMinutes
-      setDish(
-        prepMinutes != null
-          ? { ...d, prepMinutes, difficulty: d.difficulty || r?.difficulty }
-          : { ...d, difficulty: d.difficulty || r?.difficulty }
-      )
-      setRecipe(r)
-      setComments(c.records || [])
-      const out =
-        d.stockType === 'LIMITED' && (d.stock == null || d.stock <= 0)
-      const cap = out
-        ? 0
-        : d.stockType === 'LIMITED'
-          ? Math.max(0, d.stock ?? 0)
-          : 20
-      setQuantity((q) => (cap <= 0 ? 0 : Math.min(cap, Math.max(1, q))))
+      const dishRequest = fetchDishDetail(id)
+      const recipeRequest = fetchDishRecipe(id)
+      const commentsRequest = fetchDishComments(id, { page: 1, rows: 10, sortMode: 'latest' })
+        .then((page) => page.records || [], () => [])
+
+      // 封面只依赖菜品详情，可在菜谱和评价返回前开始加载。
+      const detail = await dishRequest
+      if (request !== detailRequest.current) return
+      setDish(detail)
+      void recipeRequest.then((nextRecipe) => {
+        if (request === detailRequest.current) setRecipe(nextRecipe)
+      })
+      void commentsRequest.then((nextComments) => {
+        if (request === detailRequest.current) setComments(nextComments)
+      })
     } catch (err) {
+      if (request !== detailRequest.current) return
       setDish(null)
-      setRecipe(null)
-      setComments([])
       if (isBindingRequiredError(err)) {
         setNeedJoin(true)
       } else if (isNotFoundError(err)) {
@@ -113,31 +105,21 @@ export default function DishDetailPage() {
         setLoadError(true)
       }
     } finally {
-      setLoading(false)
+      if (request === detailRequest.current) setLoading(false)
     }
-  }
-
-  const bumpQty = (delta: number) => {
-    if (soldOut || maxQty <= 0) return
-    setQuantity((q) => {
-      const next = q + delta
-      if (next > maxQty) {
-        Taro.showToast({ title: `最多预约 ${maxQty} 份`, icon: 'none' })
-        return maxQty
-      }
-      return Math.max(1, Math.min(maxQty, next))
-    })
   }
 
   const previewImages = (urls: string[], current: string) => {
     const list = urls.filter(Boolean)
     if (!list.length) return
-    void Taro.previewImage({ urls: list, current })
+    void Taro.previewImage({ urls: list, current }).catch(() => {
+      Taro.showToast({ title: '图片预览失败，请重试', icon: 'none' })
+    })
   }
 
   const handleReserve = async () => {
     if (!dish) return
-    if (soldOut || maxQty <= 0 || quantity < 1) {
+    if (soldOut) {
       Taro.showToast({ title: '今日已约满', icon: 'none' })
       return
     }
@@ -145,16 +127,8 @@ export default function DishDetailPage() {
       const ok = await requireLogin()
       if (!ok) return
     }
-    setDraftItem({
-      dishId: dish.id,
-      dishName: dish.name,
-      coverUrl: dish.coverUrl,
-      quantity
-    })
-    Taro.showToast({ title: '已加入预约单', icon: 'success' })
-    setTimeout(() => {
-      Taro.switchTab({ url: '/pages/order/index' })
-    }, 600)
+    if (!selectedIds.has(dish.id)) toggleDish(dish)
+    Taro.switchTab({ url: '/pages/order/index' })
   }
 
   if (loading) {
@@ -198,10 +172,10 @@ export default function DishDetailPage() {
   }
 
   const hasRating = dish.ratingCount != null && dish.ratingCount > 0 && dish.rating != null
-  const gallery = (dish.images || []).filter(Boolean)
+  const gallery = Array.from(new Set((dish.images || []).map(toResourceUrlOrEmpty).filter(Boolean)))
   const showGallery = gallery.length > 1
   const nutritionText = formatNutrition(recipe?.nutrition)
-  const prepMinutes = dish.prepMinutes ?? recipe?.prepareMinutes
+  const prepMinutes = recipe?.prepareMinutes ?? dish.prepMinutes
   const cookMinutes = recipe?.cookMinutes
   const duration =
     cookMinutes != null
@@ -210,31 +184,16 @@ export default function DishDetailPage() {
         ? prepMinutes
         : null
 
-  const stockChip =
-    dish.stockType === 'LIMITED'
-      ? soldOut
-        ? { text: '今日已约满', ok: false }
-        : { text: `今日剩 ${Math.max(0, dish.stock ?? 0)} ${dish.unit || '份'}`, ok: true }
-      : dish.stockType === 'UNLIMITED'
-        ? { text: '不限量', ok: true }
-        : null
-
   const chips: { text: string; ok?: boolean }[] = []
-  if (stockChip) chips.push(stockChip)
+  if (soldOut) chips.push({ text: '今日已约满', ok: false })
   if (dish.categoryName) chips.push({ text: dish.categoryName })
-  if (recipe?.difficulty) chips.push({ text: `难度 ${recipe.difficulty}` })
+  if (recipe?.difficulty) chips.push({ text: `难度 · ${DIFFICULTY_LABEL[recipe.difficulty] || recipe.difficulty}` })
   if (dish.tags?.length) {
     dish.tags.slice(0, 2).forEach((t) => chips.push({ text: t }))
   }
   chips.push({ text: '可备注口味' })
 
-  const ingredientCapsules: string[] = []
-  ;(recipe?.ingredients || []).forEach((i) => {
-    ingredientCapsules.push(`${i.name}${i.amount ? ` ${i.amount}` : ''}`)
-  })
-  ;(recipe?.seasonings || []).forEach((i) => {
-    ingredientCapsules.push(`${i.name}${i.amount ? ` ${i.amount}` : ''}`)
-  })
+  const ingredientCapsules = [...(recipe?.ingredients || []), ...(recipe?.seasonings || [])]
 
   return (
     <View className='dish-detail'>
@@ -243,8 +202,9 @@ export default function DishDetailPage() {
         src={dish.coverUrl}
         mode='aspectFill'
         onClick={() => {
-          const urls = gallery.length ? gallery : dish.coverUrl ? [dish.coverUrl] : []
-          if (urls.length) previewImages(urls, dish.coverUrl || urls[0])
+          const cover = dish.coverUrl
+          const urls = cover && !gallery.includes(cover) ? [cover, ...gallery] : gallery
+          if (urls.length) previewImages(urls, cover || urls[0])
         }}
       />
       {showGallery && (
@@ -255,13 +215,14 @@ export default function DishDetailPage() {
               className='dish-detail__gallery-item'
               src={src}
               mode='aspectFill'
+              lazyLoad
               onClick={() => previewImages(gallery, src)}
             />
           ))}
         </ScrollView>
       )}
 
-      <View className='dish-detail__body'>
+      <View className='dish-detail__body' style={showGallery ? {marginTop: 0} : undefined}>
         <View className='dish-detail__title-row'>
           <Text className='dish-detail__name'>{dish.name}</Text>
           {dish.recommend ? (
@@ -303,15 +264,21 @@ export default function DishDetailPage() {
         ) : null}
       </View>
 
+      <View className='dish-detail__nav'>
+        {recipe && <Text onClick={() => Taro.pageScrollTo({selector: '#materials', duration: 200})}>食材</Text>}
+        {!!recipe?.steps.length && <Text onClick={() => Taro.pageScrollTo({selector: '#method', duration: 200})}>做法</Text>}
+        <Text onClick={() => Taro.pageScrollTo({selector: '#reviews', duration: 200})}>食客评价 ↓</Text>
+      </View>
       {recipe && (
-        <View className='dish-detail__card'>
+        <View id='materials' className='dish-detail__card'>
           <Text className='dish-detail__section-title'>食材</Text>
           {ingredientCapsules.length > 0 ? (
             <View className='dish-detail__ing-grid'>
-              {ingredientCapsules.map((label) => (
-                <Text key={label} className='dish-detail__ing-chip'>
-                  {label}
-                </Text>
+              {ingredientCapsules.map((item, index) => (
+                <View key={index} className='dish-detail__ing-chip'>
+                  <IngredientIcon name={item.name} category={index >= (recipe?.ingredients?.length || 0) ? '调料' : ''} />
+                  <Text>{item.name}{item.amount ? ` ${item.amount}` : ''}</Text>
+                </View>
               ))}
             </View>
           ) : (
@@ -322,14 +289,15 @@ export default function DishDetailPage() {
           ) : null}
           {recipe.tips ? (
             <View className='dish-detail__tip'>
-              <Text>💡 {recipe.tips}</Text>
+              <MiniIcon name='spark' size='sm' tone='pine' />
+              <Text>{recipe.tips}</Text>
             </View>
           ) : null}
         </View>
       )}
 
       {recipe && recipe.steps.length > 0 && (
-        <View className='dish-detail__card'>
+        <View id='method' className='dish-detail__card'>
           <Text className='dish-detail__section-title'>做法步骤</Text>
           {recipe.steps.map((step, index) => (
             <RecipeStep
@@ -341,20 +309,22 @@ export default function DishDetailPage() {
         </View>
       )}
 
-      <View className='dish-detail__card'>
+      <View id='reviews' className='dish-detail__card'>
         <View className='dish-detail__section-head'>
           <Text className='dish-detail__section-title dish-detail__section-title--inline'>
             食客评价
           </Text>
-          {comments.length > 0 ? (
+          {comments && comments.length > 0 ? (
             <Text className='dish-detail__section-more'>{comments.length} 条</Text>
           ) : null}
         </View>
-        {comments.length === 0 ? (
+        {comments === null ? (
+          <Text className='dish-detail__muted'>评价加载中…</Text>
+        ) : comments.length === 0 ? (
           <Text className='dish-detail__muted'>还没有评价，完成预约后来分享吧</Text>
         ) : (
           comments.map((c) => {
-            const imgs = (c.images || []).filter(Boolean)
+            const imgs = (c.images || []).map(toResourceUrlOrEmpty).filter(Boolean)
             const nick = c.userNickname || '厨房朋友'
             return (
               <View key={c.id} className='dish-detail__cmt'>
@@ -379,6 +349,7 @@ export default function DishDetailPage() {
                         className='dish-detail__comment-img'
                         src={src}
                         mode='aspectFill'
+                        lazyLoad
                         onClick={() => previewImages(imgs, src)}
                       />
                     ))}
@@ -394,19 +365,15 @@ export default function DishDetailPage() {
       </View>
 
       <View className='dish-detail__footer'>
-        <QtyStepper
-          value={soldOut ? 0 : quantity}
-          disabled={soldOut}
-          showZeroAsAdd={false}
-          onInc={() => bumpQty(1)}
-          onDec={() => bumpQty(-1)}
-        />
+        {isLoggedIn && (!soldOut || selectedIds.has(dish.id)) && (
+          <DishToggle dish={dish} selected={selectedIds.has(dish.id)} onToggle={toggleDish} showLabel />
+        )}
         <Button
           className={`dish-detail__cta${soldOut ? ' dish-detail__cta--disabled' : ''}`}
           disabled={soldOut}
           onClick={() => void handleReserve()}
         >
-          {soldOut ? '今日已约满' : '加入预约单'}
+          {soldOut ? '今日已约满' : selectedIds.has(dish.id) ? '查看预约单' : '选好去预约'}
         </Button>
       </View>
     </View>

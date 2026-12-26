@@ -1,6 +1,7 @@
 import {Image, Text, View} from '@tarojs/components'
 import type {Dish} from '@/types'
 import MiniIcon from '@/components/MiniIcon'
+import DishToggle from '@/components/DishToggle'
 import './RecommendDishCard.scss'
 
 export type RecommendDishCardVariant = 'hero' | 'mini'
@@ -9,16 +10,12 @@ export interface RecommendDishCardProps {
   dish: Dish
   variant?: RecommendDishCardVariant
   onOpen?: (dish: Dish) => void
-  onAdd?: (dish: Dish) => void
+  selected?: boolean
+  onToggle?: (dish: Dish) => void
 }
 
 function metaText(dish: Dish): string {
   const parts: string[] = []
-  if (dish.stockType === 'LIMITED' && dish.stock != null) {
-    parts.push(`还剩 ${dish.stock} 份`)
-  } else if (dish.stockType === 'UNLIMITED') {
-    parts.push('不限量')
-  }
   if (dish.prepMinutes != null) parts.push(`约 ${dish.prepMinutes} 分钟`)
   if (dish.subtitle) parts.push(dish.subtitle)
   else if (dish.tags?.[0]) parts.push(dish.tags[0])
@@ -27,7 +24,6 @@ function metaText(dish: Dish): string {
 
 function miniMeta(dish: Dish): string {
   const parts: string[] = []
-  if (dish.stockType === 'LIMITED' && dish.stock != null) parts.push(`还剩 ${dish.stock}`)
   if (dish.prepMinutes != null) parts.push(`约 ${dish.prepMinutes}`)
   return parts.join(' · ') || '推荐'
 }
@@ -37,13 +33,10 @@ export default function RecommendDishCard({
   dish,
   variant = 'mini',
   onOpen,
-  onAdd
+  selected,
+  onToggle
 }: RecommendDishCardProps) {
   const open = () => onOpen?.(dish)
-  const add = (e: { stopPropagation?: () => void }) => {
-    e.stopPropagation?.()
-    onAdd?.(dish)
-  }
 
   if (variant === 'hero') {
     return (
@@ -56,17 +49,13 @@ export default function RecommendDishCard({
           </View>
         )}
         <View className='rec-dish__shade' />
-        <Text className='rec-dish__tag'>{dish.recommend ? '荐' : '新'}</Text>
+        <Text className='rec-dish__tag'>{dish.recommend ? '厨师推荐' : '今日菜单'}</Text>
         <View className='rec-dish__body'>
           <Text className='rec-dish__name'>{dish.name}</Text>
           <Text className='rec-dish__meta'>{metaText(dish)}</Text>
           <View className='rec-dish__foot'>
             <Text className='rec-dish__hint'>点击查看详情</Text>
-            {onAdd ? (
-              <Text className='rec-dish__add' onClick={add}>
-                加入预约
-              </Text>
-            ) : null}
+            <DishToggle dish={dish} selected={selected} onToggle={onToggle} showLabel />
           </View>
         </View>
       </View>

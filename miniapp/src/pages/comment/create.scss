@@ -1,9 +1,15 @@
 .comment-create {
   padding: 32px;
   min-height: 100vh;
+  background: #f6f6ef;
+  box-sizing: border-box;
 
   &__hero {
-    margin-bottom: 32px;
+    padding: 36px 28px;
+    margin-bottom: 20px;
+    border-radius: 36px;
+    background: #e0ecda;
+    color: #143f32;
   }
 
   &__title {
@@ -16,11 +22,14 @@
   &__subtitle {
     display: block;
     font-size: $ck-font-caption;
-    color: $ck-muted;
+    color: #465e4c;
   }
 
   &__card {
-    margin-bottom: 24px;
+    margin-bottom: 16px;
+    border-radius: 32px;
+    box-shadow: none;
+    .star-rating { display: flex; justify-content: space-around; }
   }
 
   &__label {

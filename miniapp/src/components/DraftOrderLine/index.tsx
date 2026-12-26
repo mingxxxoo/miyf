@@ -1,6 +1,5 @@
 import {Image, Text, View} from '@tarojs/components'
 import MiniIcon from '@/components/MiniIcon'
-import QtyStepper from '@/components/QtyStepper'
 import './DraftOrderLine.scss'
 
 export interface DraftOrderLineProps {
@@ -8,26 +7,18 @@ export interface DraftOrderLineProps {
   dishName: string
   /** 后端菜品封面绝对 URL；无则占位图标 */
   coverUrl?: string
-  quantity: number
   subtitle?: string
   /** 浮层清单用更紧凑行高 */
   compact?: boolean
-  showDelete?: boolean
-  onInc: () => void
-  onDec: () => void
-  onRemove?: () => void
+  onRemove: () => void
 }
 
-/** 预约草稿单行：封面来自后端 coverUrl，数量步进复用 QtyStepper */
+/** 预约草稿中的一道菜。 */
 export default function DraftOrderLine({
   dishName,
   coverUrl,
-  quantity,
   subtitle,
   compact = false,
-  showDelete = false,
-  onInc,
-  onDec,
   onRemove
 }: DraftOrderLineProps) {
   return (
@@ -42,28 +33,19 @@ export default function DraftOrderLine({
       <View className='draft-order-line__body'>
         <Text className='draft-order-line__name'>{dishName}</Text>
         {subtitle ? <Text className='draft-order-line__sub'>{subtitle}</Text> : null}
-        {compact ? (
-          <Text className='draft-order-line__qty-hint'>×{quantity}</Text>
-        ) : null}
       </View>
-      <QtyStepper
-        value={quantity}
-        size='sm'
-        showZeroAsAdd={false}
-        onInc={onInc}
-        onDec={onDec}
-      />
-      {showDelete && onRemove ? (
-        <View
-          className='draft-order-line__del'
-          onClick={(e) => {
-            e.stopPropagation?.()
-            onRemove()
-          }}
-        >
-          <Text className='draft-order-line__del-x'>×</Text>
-        </View>
-      ) : null}
+      <View
+        className='draft-order-line__del ck-pressable'
+        ariaRole='button'
+        ariaLabel={`移除${dishName}`}
+        onClick={event => {
+          event.stopPropagation()
+          onRemove()
+        }}
+      >
+        <MiniIcon name='trash' tone='danger' size='sm' />
+        <Text>移除</Text>
+      </View>
     </View>
   )
 }

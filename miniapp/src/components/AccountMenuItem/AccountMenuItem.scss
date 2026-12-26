@@ -11,7 +11,7 @@
   }
 
   &--danger &__title {
-    color: $ck-red;
+    color: #b83e27;
   }
 
   &--danger &__ico {
@@ -45,13 +45,6 @@
     display: block;
     margin-top: 4px;
     font-size: 22px;
-    color: $ck-faint;
-  }
-
-  &__arrow {
-    flex-shrink: 0;
-    font-size: 32px;
-    color: $ck-faint;
-    padding: 0 4px;
+    color: #5d6b61;
   }
 }

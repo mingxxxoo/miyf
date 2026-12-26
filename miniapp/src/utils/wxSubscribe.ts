@@ -24,7 +24,8 @@ function normalizeConfig(raw: WxSubscribeConfig | null): WxSubscribeConfig {
 async function requestSubscribe(ids: string[]): Promise<boolean> {
   if (!ids.length) return false
   try {
-    const res = await Taro.requestSubscribeMessage({ tmplIds: ids })
+    // Taro 的跨端类型同时要求支付宝的 entityIds，微信只接收 tmplIds。
+    const res = await Taro.requestSubscribeMessage({ tmplIds: ids } as Taro.requestSubscribeMessage.Option)
     return ids.some((id) => res[id] === 'accept')
   } catch {
     return false

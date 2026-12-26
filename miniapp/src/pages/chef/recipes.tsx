@@ -1,17 +1,21 @@
-import { View, Text, Input, Textarea, Button, Picker } from '@tarojs/components'
-import Taro, { useDidShow } from '@tarojs/taro'
-import { useMemo, useState } from 'react'
+import {Button, Input, Picker, Text, Textarea, View} from '@tarojs/components'
+import Taro, {useDidShow, useRouter} from '@tarojs/taro'
+import {useMemo, useRef, useState} from 'react'
 import {
-  deleteChefRecipe,
-  fetchChefDishes,
-  fetchChefRecipe,
-  saveChefRecipe,
-  type ChefDish,
-  type ChefRecipe
+    type ChefDish,
+    type ChefRecipe,
+    deleteChefRecipe,
+    fetchChefDishes,
+    fetchChefRecipe,
+    saveChefRecipe
 } from '@/api/kitchen'
 import EmptyState from '@/components/EmptyState'
+import IngredientPicker from '@/components/IngredientPicker'
+import IngredientIcon from '@/components/IngredientIcon'
+import {useIngredientDraft} from '@/hooks/useIngredientDraft'
+import IngredientChecklist from '@/components/IngredientChecklist'
 import ServiceSwitcher from '@/components/ServiceSwitcher'
-import { useChefWorkbench } from '@/hooks/useChefWorkbench'
+import {useChefWorkbench} from '@/hooks/useChefWorkbench'
 import './chef.scss'
 
 const DIFFS = [
@@ -20,22 +24,11 @@ const DIFFS = [
   { value: 'HARD', label: '较难' }
 ]
 
-function linesToMaterials(text: string) {
-  return text
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) => {
-      const parts = line.split(/[|｜]/)
-      const name = (parts[0] || '').trim()
-      const amount = (parts[1] || '').trim() || '适量'
-      return { name, amount }
-    })
-    .filter((m) => m.name)
-}
-
-function materialsToLines(list?: { name: string; amount?: string }[]) {
-  return (list || []).map((m) => `${m.name}|${m.amount || '适量'}`).join('\n')
+interface Material {
+  name: string
+  amount: string
+  processing?: string
+  seasoning: boolean
 }
 
 function linesToSteps(text: string) {
@@ -53,18 +46,18 @@ function stepsToLines(list?: { description?: string }[]) {
 export default function ChefRecipesPage() {
   useChefWorkbench()
   const [dishes, setDishes] = useState<ChefDish[]>([])
-  const [dishId, setDishId] = useState('')
+  const [dishId, setDishId] = useState(useRouter().params.dishId || '')
   const [recipeId, setRecipeId] = useState<string | undefined>()
   const [description, setDescription] = useState('')
   const [difficulty, setDifficulty] = useState('EASY')
   const [prepareMinutes, setPrepareMinutes] = useState('')
   const [cookMinutes, setCookMinutes] = useState('')
   const [servings, setServings] = useState('2')
-  const [ingredientsText, setIngredientsText] = useState('')
-  const [seasoningsText, setSeasoningsText] = useState('')
+  const [materials, setMaterials] = useState<Material[]>([])
   const [stepsText, setStepsText] = useState('')
   const [tips, setTips] = useState('')
   const [saving, setSaving] = useState(false)
+  const [preparing, setPreparing] = useState(false)
 
   const dishNames = useMemo(() => dishes.map((d) => d.name), [dishes])
   const dishIndex = Math.max(
@@ -77,25 +70,52 @@ export default function ChefRecipesPage() {
   )
 
   const fillRecipe = (r: ChefRecipe | null) => {
+    setPreparing(false)
     setRecipeId(r?.id)
     setDescription(r?.description || '')
     setDifficulty(r?.difficulty || 'EASY')
     setPrepareMinutes(r?.prepareMinutes != null ? String(r.prepareMinutes) : '')
     setCookMinutes(r?.cookMinutes != null ? String(r.cookMinutes) : '')
     setServings(r?.servings != null ? String(r.servings) : '2')
-    setIngredientsText(materialsToLines(r?.ingredients))
-    setSeasoningsText(materialsToLines(r?.seasonings))
+    setMaterials([
+      ...(r?.ingredients || []).map(row => ({...row, amount: row.amount || '适量', seasoning: false})),
+      ...(r?.seasonings || []).map(row => ({...row, amount: row.amount || '适量', seasoning: true}))
+    ])
     setStepsText(stepsToLines(r?.steps))
     setTips(r?.tips || '')
   }
 
+  const requestId = useRef(0)
+  const [reading, setReading] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const draft = useIngredientDraft(`recipe:${dishId}`, {
+    description, difficulty, prepareMinutes, cookMinutes, servings, materials, stepsText, tips
+  }, saved => {
+    setDescription(saved.description)
+    setDifficulty(saved.difficulty)
+    setPrepareMinutes(saved.prepareMinutes)
+    setCookMinutes(saved.cookMinutes)
+    setServings(saved.servings)
+    setMaterials(saved.materials)
+    setStepsText(saved.stepsText)
+    setTips(saved.tips)
+  }, !!dishId && !!dishes.length && !reading && !failed)
   const loadDishRecipe = async (id: string) => {
+    const current = ++requestId.current
+    setFailed(false)
+    setReading(Boolean(id))
+    fillRecipe(null)
     if (!id) {
-      fillRecipe(null)
       return
     }
-    const recipe = await fetchChefRecipe(id)
-    fillRecipe(recipe)
+    try {
+      const recipe = await fetchChefRecipe(id)
+      if (current === requestId.current) fillRecipe(recipe)
+    } catch {
+      if (current === requestId.current) setFailed(true)
+    } finally {
+      if (current === requestId.current) setReading(false)
+    }
   }
 
   const load = async () => {
@@ -108,6 +128,8 @@ export default function ChefRecipesPage() {
   }
 
   useDidShow(() => {
+    // 从原料库返回时保留菜谱草稿。
+    if (dishes.length) return
     void load().catch(() => {
       Taro.showToast({ title: '请先创建厨房', icon: 'none' })
     })
@@ -118,11 +140,12 @@ export default function ChefRecipesPage() {
       Taro.showToast({ title: '请先创建菜品', icon: 'none' })
       return
     }
-    const ingredients = linesToMaterials(ingredientsText)
-    const seasonings = linesToMaterials(seasoningsText)
     const steps = linesToSteps(stepsText)
+    const toPayload = ({name, amount, processing}: Material) => ({name, amount: amount.trim() || '适量', processing})
+    const ingredients = materials.filter(row => !row.seasoning).map(toPayload)
+    const seasonings = materials.filter(row => row.seasoning).map(toPayload)
     if (!ingredients.length) {
-      Taro.showToast({ title: '请填写至少一项食材', icon: 'none' })
+      Taro.showToast({ title: '请至少选择一种食材', icon: 'none' })
       return
     }
     if (!steps.length) {
@@ -142,6 +165,7 @@ export default function ChefRecipesPage() {
         seasonings,
         steps
       })
+      draft.clear()
       Taro.showToast({ title: '菜谱已保存', icon: 'success' })
       await loadDishRecipe(dishId)
     } catch (err) {
@@ -160,6 +184,7 @@ export default function ChefRecipesPage() {
     if (!res.confirm) return
     try {
       await deleteChefRecipe(dishId)
+      draft.clear()
       Taro.showToast({ title: '已删除', icon: 'success' })
       fillRecipe(null)
     } catch (err) {
@@ -177,12 +202,12 @@ export default function ChefRecipesPage() {
       </View>
       <View className='chef-page__hero'>
         <Text className='chef-page__title'>菜谱管理</Text>
-        <Text className='chef-page__sub'>为一道菜配置食材与步骤；食材/调料按「名称|用量」分行填写</Text>
+        <Text className='chef-page__sub'>从原料库选取食材和调料，再安排做法</Text>
       </View>
 
       {dishes.length === 0 ? (
         <View className='chef-page__empty'>
-          <EmptyState title='还没有菜品' description='先去菜品管理创建菜品，再回来写菜谱' />
+          <EmptyState title='还没有菜品' actionText='去建菜品' onAction={() => Taro.navigateTo({ url: '/pages/chef/dishes' })} />
         </View>
       ) : (
         <>
@@ -193,6 +218,7 @@ export default function ChefRecipesPage() {
                 mode='selector'
                 range={dishNames}
                 value={dishIndex}
+                disabled={saving}
                 onChange={(e) => {
                   const idx = Number(e.detail.value)
                   const d = dishes[idx]
@@ -207,6 +233,9 @@ export default function ChefRecipesPage() {
               </Picker>
             </View>
 
+            {reading ? <Text className='chef-page__tip'>正在读取菜谱…</Text> : failed ? (
+              <EmptyState title='菜谱读取失败' actionText='重试' onAction={() => void loadDishRecipe(dishId)} />
+            ) : <>
             <View className='chef-page__field'>
               <Text className='chef-page__label'>简介</Text>
               <Textarea
@@ -254,34 +283,36 @@ export default function ChefRecipesPage() {
                 onInput={(e) => setCookMinutes(e.detail.value)}
               />
             </View>
-            <View className='chef-page__field'>
-              <Text className='chef-page__label'>建议份量</Text>
-              <Input
-                className='chef-page__input'
-                type='number'
-                value={servings}
-                onInput={(e) => setServings(e.detail.value)}
-              />
-            </View>
 
-            <View className='chef-page__field'>
-              <Text className='chef-page__label'>食材（每行：名称|用量）</Text>
-              <Textarea
-                className='chef-page__textarea'
-                value={ingredientsText}
-                placeholder={'番茄|2个\n鸡蛋|3个'}
-                onInput={(e) => setIngredientsText(e.detail.value)}
-              />
-            </View>
-            <View className='chef-page__field'>
-              <Text className='chef-page__label'>调料（每行：名称|用量）</Text>
-              <Textarea
-                className='chef-page__textarea'
-                value={seasoningsText}
-                placeholder={'盐|少许\n生抽|1勺'}
-                onInput={(e) => setSeasoningsText(e.detail.value)}
-              />
-            </View>
+            <IngredientPicker saveDraft={draft.save} names={materials.map(row => row.name)} onPick={(item, amount) => {
+              setMaterials(prev => [...prev, {
+                name: item.name, amount: amount ? amount + item.unit : '适量',
+                processing: item.processing, seasoning: item.category === '调料'
+              }])
+            }} />
+            {materials.map((row, index) => (
+              <View key={index} className='chef-page__material'>
+                <IngredientIcon name={row.name} />
+                <Text className='chef-page__material-name'>{row.name}</Text>
+                <Text className='chef-page__material-kind' onClick={() => setMaterials(prev =>
+                  prev.map((item, i) => i === index ? {...item, seasoning: !item.seasoning} : item)
+                )}>{row.seasoning ? '调料' : '食材'} ⇄</Text>
+                <Text className='ck-muted' onClick={() => setMaterials(prev => prev.filter((_, i) => i !== index))}>移除</Text>
+                <Input className='chef-page__input' value={row.amount} placeholder='用量，如 2 个'
+                  onInput={e => {
+                    const amount = e.detail.value
+                    setMaterials(prev => prev.map((item, i) => i === index ? {...item, amount} : item))
+                  }} />
+              </View>
+            ))}
+            {materials.length > 0 && (
+              <View className='chef-page__field'>
+                <Text className='chef-page__label' onClick={() => setPreparing(!preparing)}>
+                  {preparing ? '收起备菜清单' : `查看备菜清单 · ${materials.length} 样 ›`}
+                </Text>
+                {preparing && <IngredientChecklist key={JSON.stringify(materials)} items={materials} ownRecipe />}
+              </View>
+            )}
             <View className='chef-page__field'>
               <Text className='chef-page__label'>步骤（每行一步）</Text>
               <Textarea
@@ -301,7 +332,7 @@ export default function ChefRecipesPage() {
               />
             </View>
 
-            <Button className='chef-page__btn' type='primary' loading={saving} onClick={() => void save()}>
+            <Button className='chef-page__btn' disabled={saving} loading={saving} onClick={() => void save()}>
               保存菜谱
             </Button>
             {recipeId ? (
@@ -309,6 +340,7 @@ export default function ChefRecipesPage() {
                 删除菜谱
               </Button>
             ) : null}
+            </>}
           </View>
         </>
       )}

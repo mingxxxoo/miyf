@@ -1,5 +1,5 @@
-import { post } from '@/api/request'
-import { asId, asOptionalId } from '@/utils/id'
+import {post} from '@/api/request'
+import {asId, asOptionalId} from '@/utils/id'
 
 /** 厨师端 AI 建菜抽取结果 */
 export interface ChefDishAiExtractResult {
@@ -24,7 +24,7 @@ export interface ChefDishAiDraft {
 }
 
 export interface ChefDishAiRecipeDraft {
-  ingredients?: { name: string; amount?: string }[]
+  ingredients?: { name: string; amount?: string; processing?: string }[]
   seasonings?: { name: string; amount?: string }[]
   steps?: { step?: number; content?: string; durationMinutes?: number }[]
   difficulty?: string

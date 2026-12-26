@@ -165,7 +165,6 @@ export default function ChefRecentOrderCard({
             <View key={`${it.dishId}-${it.dishName}`} className='chef-book__dish'>
               <Text className='chef-book__dish-dot'>·</Text>
               <Text className='chef-book__dish-name'>{it.dishName}</Text>
-              <Text className='chef-book__dish-qty'>×{it.quantity}</Text>
             </View>
           ))
         )}

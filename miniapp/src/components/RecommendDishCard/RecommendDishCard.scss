@@ -5,9 +5,8 @@
   background: #2b2622;
 
   &--hero {
-    border-radius: 22px;
-    min-height: 336px;
-    margin-bottom: 20px;
+    border-radius: 40px;
+    height: 100%;
   }
 
   &--mini {
@@ -39,8 +38,8 @@
     inset: 0;
     background: linear-gradient(
       180deg,
-      rgba(43, 38, 34, 0.18) 0%,
-      rgba(43, 38, 34, 0.78) 100%
+      transparent 20%,
+      rgba(10, 32, 25, .92) 96%
     );
     pointer-events: none;
 
@@ -56,11 +55,11 @@
   &__tag {
     position: absolute;
     top: 24px;
-    right: 24px;
+    left: 28px;
     z-index: 2;
     font-size: 20px;
-    background: rgba(255, 255, 255, 0.25);
-    padding: 6px 16px;
+    background: #b83e27;
+    padding: 10px 20px;
     border-radius: 99px;
     font-weight: 600;
   }
@@ -68,8 +67,8 @@
   &__body {
     position: relative;
     z-index: 1;
-    padding: 36px;
-    min-height: 336px;
+    padding: 32px;
+    height: 100%;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
@@ -84,7 +83,10 @@
 
   &__name {
     display: block;
-    font-size: 36px;
+    font-size: 44px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-weight: 700;
 
     &--mini {
@@ -93,7 +95,10 @@
   }
 
   &__meta {
-    display: block;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
     margin-top: 8px;
     font-size: 24px;
     opacity: 0.9;
@@ -117,12 +122,4 @@
     opacity: 0.9;
   }
 
-  &__add {
-    background: rgba(255, 255, 255, 0.95);
-    color: $ck-primary-deep;
-    font-size: 24px;
-    font-weight: 700;
-    padding: 14px 28px;
-    border-radius: 14px;
-  }
 }

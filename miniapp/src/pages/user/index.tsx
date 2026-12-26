@@ -3,6 +3,7 @@ import Taro, {useDidShow} from '@tarojs/taro'
 import {useMemo, useState} from 'react'
 import AccountMenuItem from '@/components/AccountMenuItem'
 import KitchenBindingCard from '@/components/KitchenBindingCard'
+import MiniIcon from '@/components/MiniIcon'
 import ProfileHero from '@/components/ProfileHero'
 import ServiceSwitcher from '@/components/ServiceSwitcher'
 import ServiceTile from '@/components/ServiceTile'
@@ -56,15 +57,21 @@ export default function UserPage() {
     void refreshProfile()
     void fetchOrders().catch(() => undefined)
     if (product === 'kitchen') {
-      void fetchMyBinding().then(setBinding)
+      void fetchMyBinding().then(setBinding).catch(() => {
+        Taro.showToast({title: '厨房信息加载失败，请稍后重试', icon: 'none'})
+      })
     } else {
       setBinding(null)
     }
   })
 
-  const goOrders = () => {
+  const goOrders = (target: 'ACTIVE' | 'COMPLETED' | null = null) => {
     setProduct('kitchen')
-    Taro.switchTab({ url: '/pages/order/index' })
+    useOrderStore.setState({ historyTarget: target })
+    Taro.switchTab({
+      url: '/pages/order/index',
+      fail: () => useOrderStore.setState({ historyTarget: null })
+    })
   }
 
   const startEditName = () => {
@@ -73,6 +80,7 @@ export default function UserPage() {
   }
 
   const saveName = async () => {
+    if (saving) return
     const name = nameDraft.trim()
     if (!name) {
       Taro.showToast({ title: '昵称不能为空', icon: 'none' })
@@ -145,13 +153,14 @@ export default function UserPage() {
   const stats = useMemo(() => {
     const active = orders.filter((o) => ACTIVE.has(o.status)).length
     const done = orders.filter((o) => o.status === 'COMPLETED').length
-    const draftN = draft.items.reduce((s, it) => s + (it.quantity || 0), 0)
+    const draftN = draft.items.length
     return [
-      { value: active, label: '进行中', onClick: goOrders },
-      { value: done, label: '已完成', onClick: goOrders },
+      { id: 'orders-active', value: active, label: '进行中', onClick: () => goOrders('ACTIVE') },
+      { id: 'orders-done', value: done, label: '已完成', onClick: () => goOrders('COMPLETED') },
       {
+        id: 'dishes-picked',
         value: draftN,
-        label: '草稿菜',
+        label: '已选菜品',
         onClick: () => Taro.switchTab({ url: '/pages/category/index' })
       }
     ]
@@ -172,8 +181,7 @@ export default function UserPage() {
     (binding.status === 'BOUND' || binding.status === 'PENDING') &&
     !binding.ownerSelf &&
     binding.removable !== false
-  const isOwnerSelfBound = Boolean(binding?.ownerSelf && binding.status === 'BOUND')
-  const pageClass = product === 'health' ? 'user-page user-page--health' : 'user-page'
+  const pageClass = product === 'health' ? 'user-page user-page--health' : 'user-page user-page--kitchen'
 
   const roleBadge =
     user?.activeRole === 'CHEF' ? '厨师' : user?.activeRole === 'DINER' ? '食客' : '未选身份'
@@ -195,18 +203,15 @@ export default function UserPage() {
     ? binding?.status === 'PENDING'
       ? '取消'
       : '解绑'
-    : isOwnerSelfBound
-      ? '本厨'
-      : binding?.status === 'BOUND'
-        ? '查看'
-        : '加入'
+    : binding?.status === 'BOUND'
+      ? '查看'
+      : '加入'
 
   const onBindingAction = () => {
     if (canUnbind) {
       void handleUnbind()
       return
     }
-    if (isOwnerSelfBound) return
     Taro.navigateTo({ url: '/pages/join/index' })
   }
 
@@ -215,6 +220,10 @@ export default function UserPage() {
       <Input
         className='user-page__name-input'
         value={nameDraft}
+        focus
+        disabled={saving}
+        confirmType='done'
+        onConfirm={() => void saveName()}
         maxlength={32}
         onInput={(e) => setNameDraft(e.detail.value)}
       />
@@ -229,14 +238,15 @@ export default function UserPage() {
         >
           {saving ? '保存中…' : '保存'}
         </Text>
-        <Text className='user-page__name-action' onClick={() => setEditingName(false)}>
+        <Text className='user-page__name-action' onClick={() => !saving && setEditingName(false)}>
           取消
         </Text>
       </View>
     </View>
   ) : (
-    <View className='profile-hero__name-row' onClick={startEditName}>
+    <View className='profile-hero__name-row ck-pressable' ariaRole='button' ariaLabel='编辑昵称' onClick={startEditName}>
       <Text className='profile-hero__name'>{user?.nickname || user?.username || '厨房朋友'}</Text>
+      {product === 'kitchen' && <MiniIcon name='pencil' tone='white' size='sm' />}
       <Text className='profile-hero__role'>{roleBadge}</Text>
     </View>
   )
@@ -259,16 +269,22 @@ export default function UserPage() {
 
       {product === 'kitchen' && (
         <>
+          <View className='user-page__quick'>
+            <View className='user-page__shortcut ck-pressable' onClick={() => Taro.switchTab({url: '/pages/category/index'})}>
+              <MiniIcon name='bowl' tone='pine' />
+              <Text>厨房菜单</Text>
+            </View>
+            <View className='user-page__shortcut ck-pressable' onClick={() => goOrders()}>
+              <MiniIcon name='calendar' tone='pine' />
+              <Text>我的预约</Text>
+            </View>
+          </View>
           <KitchenBindingCard
             kitchenName={binding?.kitchenName || '尚未绑定厨房'}
             statusText={bindingStatusText(binding)}
             actionLabel={bindingAction}
             onAction={onBindingAction}
-            onClick={() => {
-              if (!canUnbind && !isOwnerSelfBound) {
-                Taro.navigateTo({ url: '/pages/join/index' })
-              }
-            }}
+            onClick={() => Taro.navigateTo({ url: '/pages/join/index' })}
           />
 
           <View className='user-page__sec'>
@@ -280,7 +296,7 @@ export default function UserPage() {
               variant='chef'
               icon='kitchen'
               title='厨房工作台'
-              desc='切厨师身份，处理预约与菜品'
+              desc='管理菜品、处理预约'
               onClick={() => void enterChef()}
             />
             <ServiceTile
@@ -297,32 +313,25 @@ export default function UserPage() {
           </View>
           <View className='user-page__list'>
             <AccountMenuItem
-              icon='recipe'
+              icon='pot'
               title='做菜任务'
               hint='领取任务 · 按步骤开做'
               iconBg='#E7F7F0'
               onClick={() => Taro.navigateTo({ url: '/pages/cook/pool' })}
             />
             <AccountMenuItem
-              icon='dish'
+              icon='cookbook'
               title='组织菜品库'
               hint='共建菜品 · 选菜开做'
-              iconBg='#FFF1E2'
+              iconBg='#E4EEF8'
               onClick={() => Taro.navigateTo({ url: '/pages/dish/library' })}
             />
             <AccountMenuItem
               icon='switch'
               title='切换身份'
-              hint='吃饭的 / 干活的'
-              iconBg='#FFF1E2'
+              hint='食客与厨师'
+              iconBg='#FFF0D5'
               onClick={() => Taro.navigateTo({ url: '/pages/role/select' })}
-            />
-            <AccountMenuItem
-              icon='order'
-              title='我的预约'
-              hint='草稿与历史状态'
-              iconBg='#FBF3E0'
-              onClick={goOrders}
             />
             <AccountMenuItem
               icon='logout'

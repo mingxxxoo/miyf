@@ -5,7 +5,7 @@ import {type ChefOrder, fetchChefWorkbenchSummary, fetchMyKitchen, updateChefOrd
 import ChefRecentOrderCard from '@/components/ChefRecentOrderCard'
 import ChefWorkbenchHero from '@/components/ChefWorkbenchHero'
 import EmptyState from '@/components/EmptyState'
-import MiniIcon, {type MiniIconName} from '@/components/MiniIcon'
+import MiniIcon, {type MiniIconName, type MiniTone} from '@/components/MiniIcon'
 import ServiceSwitcher from '@/components/ServiceSwitcher'
 import {useChefWorkbench} from '@/hooks/useChefWorkbench'
 import {useUserStore} from '@/stores/userStore'
@@ -17,17 +17,17 @@ const MENUS: {
   label: string
   url: string
   icon: MiniIconName
-  bg: string
+  tone: MiniTone
   badgeKey?: 'pending' | 'apply'
 }[] = [
-  { label: '菜品', url: '/pages/chef/dishes', icon: 'dish', bg: '#FFF1E2' },
-  { label: '菜谱', url: '/pages/chef/recipes', icon: 'recipe', bg: '#FFF1E2' },
-  { label: '分类', url: '/pages/chef/categories', icon: 'category', bg: '#F5E6D8' },
-  { label: '预约', url: '/pages/chef/orders', icon: 'order', bg: '#FBF3E0', badgeKey: 'pending' },
-  { label: '申请', url: '/pages/chef/bindings', icon: 'people', bg: '#EBF3FB', badgeKey: 'apply' },
-  { label: '邀请码', url: '/pages/chef/invite', icon: 'ticket', bg: '#E7F7F0' },
-  { label: '资料', url: '/pages/chef/kitchen', icon: 'home', bg: '#F4F0E9' },
-  { label: '统计', url: '/pages/chef/stats', icon: 'trend', bg: '#FFE8C8' }
+  { label: '菜品管理', url: '/pages/chef/dishes', icon: 'bowl', tone: 'pine' },
+  { label: '菜谱管理', url: '/pages/chef/recipes', icon: 'cookbook', tone: 'clay' },
+  { label: '菜品分类', url: '/pages/chef/categories', icon: 'category', tone: 'ocean' },
+  { label: '处理预约', url: '/pages/chef/orders', icon: 'order', tone: 'gold', badgeKey: 'pending' },
+  { label: '食客申请', url: '/pages/chef/bindings', icon: 'people', tone: 'gold', badgeKey: 'apply' },
+  { label: '邀请食客', url: '/pages/chef/invite', icon: 'ticket', tone: 'ocean' },
+  { label: '厨房资料', url: '/pages/chef/kitchen', icon: 'home', tone: 'clay' },
+  { label: '厨房周报', url: '/pages/chef/stats', icon: 'trend', tone: 'pine' }
 ]
 
 const ACTIONABLE = new Set(['PENDING', 'CONFIRMED', 'PREPARING', 'READY'])
@@ -171,12 +171,12 @@ export default function ChefHomePage() {
           {
             value: pending,
             label: '待确认',
-            onClick: () => go('/pages/chef/orders', true)
+            onClick: () => go('/pages/chef/orders?status=PENDING', true)
           },
           {
             value: preparing,
             label: '备餐中',
-            onClick: () => go('/pages/chef/orders', true)
+            onClick: () => go('/pages/chef/orders?status=PREPARING', true)
           },
           {
             value: onSale,
@@ -191,23 +191,35 @@ export default function ChefHomePage() {
         ]}
       />
 
-      <View className='chef-page__library' onClick={() => go('/pages/dish/library')}>
-        <View className='chef-page__library-copy'>
-          <Text className='chef-page__library-title'>组织菜品库</Text>
-          <Text className='chef-page__library-desc'>全员共建 · 选菜开做</Text>
+      <View className='chef-page__tools'>
+        <View className='chef-page__pantry ck-pressable' onClick={() => go('/pages/chef/ingredients')}>
+          <MiniIcon name='basket' tone='gold' size='lg' />
+          <View className='chef-page__library-copy'>
+            <Text className='chef-page__library-title'>基础原料库</Text>
+            <Text className='chef-page__library-desc'>记下常用单位和备菜窍门</Text>
+          </View>
+          <MiniIcon name='arrow' tone='pine' size='sm' />
         </View>
-        <Text className='chef-page__library-go'>进入 ›</Text>
-      </View>
-
-      <View
-        className='chef-page__library chef-page__library--mint'
-        onClick={() => go('/pages/cook/pool')}
-      >
-        <View className='chef-page__library-copy'>
-          <Text className='chef-page__library-title'>做菜任务池</Text>
-          <Text className='chef-page__library-desc'>领取任务 · 按顺序开做</Text>
+        <View className='chef-page__library ck-pressable' onClick={() => go('/pages/dish/library')}>
+          <View className='chef-page__tool-icons'>
+            <MiniIcon name='recipe' tone='pine' />
+            <MiniIcon name='arrow' tone='pine' size='sm' />
+          </View>
+          <View className='chef-page__library-copy'>
+            <Text className='chef-page__library-title'>组织菜品库</Text>
+            <Text className='chef-page__library-desc'>选菜、建菜谱</Text>
+          </View>
         </View>
-        <Text className='chef-page__library-go'>接单 ›</Text>
+        <View className='chef-page__library chef-page__library--warm ck-pressable' onClick={() => go('/pages/cook/pool')}>
+          <View className='chef-page__tool-icons'>
+            <MiniIcon name='pot' tone='clay' />
+            <MiniIcon name='arrow' tone='clay' size='sm' />
+          </View>
+          <View className='chef-page__library-copy'>
+            <Text className='chef-page__library-title'>做菜任务池</Text>
+            <Text className='chef-page__library-desc'>领任务、看进度</Text>
+          </View>
+        </View>
       </View>
 
       <View className='chef-page__sec-row'>
@@ -222,17 +234,11 @@ export default function ChefHomePage() {
               className='chef-page__g8 ck-pressable'
               onClick={() => go(m.url, m.url.includes('/chef/orders'))}
             >
-              <View className='chef-page__g8-ico' style={{ background: m.bg }}>
-                <MiniIcon
-                  name={m.icon}
-                  size='md'
-                  tone={m.label === '邀请码' ? 'mint' : 'default'}
-                />
+              <View className='chef-page__g8-ico'>
+                <MiniIcon name={m.icon} size='md' className='chef-page__symbol' tone={m.tone} />
+                {badge > 0 && <Text className='chef-page__badge'>{badge > 99 ? '99+' : badge}</Text>}
               </View>
               <Text className='chef-page__g8-label'>{m.label}</Text>
-              {badge > 0 ? (
-                <Text className='chef-page__badge'>{badge > 99 ? '99+' : badge}</Text>
-              ) : null}
             </View>
           )
         })}
@@ -240,9 +246,9 @@ export default function ChefHomePage() {
 
       <View className='chef-page__sec-row'>
         <Text className='chef-page__sec-title'>最新预约</Text>
-        <Text className='chef-page__sec-more' onClick={() => go('/pages/chef/orders', true)}>
-          全部 ›
-        </Text>
+        <View className='chef-page__sec-more ck-pressable' onClick={() => go('/pages/chef/orders', true)}>
+          <Text>全部预约</Text><MiniIcon name='chevron' size='sm' tone='pine' />
+        </View>
       </View>
 
       {recent.length === 0 ? (

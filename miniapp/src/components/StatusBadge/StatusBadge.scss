@@ -1,38 +1,39 @@
 .status-badge {
   display: inline-flex;
   align-items: center;
-  padding: 6px 16px;
+  padding: 9px 18px;
+  flex-shrink: 0;
   border-radius: 99px;
-  font-size: 22px;
-  font-weight: 500;
+  font-size: 24px;
+  font-weight: 600;
 
   &--warm {
     background: $ck-amber-soft;
-    color: $ck-amber;
+    color: #825010;
   }
 
   &--mint {
     background: $ck-hg-soft;
-    color: $ck-hg;
+    color: #185943;
   }
 
   &--cooking {
     background: $ck-blue-soft;
-    color: $ck-blue;
+    color: #285978;
   }
 
   &--ready {
-    background: $ck-hg-soft;
-    color: $ck-hg;
+    background: #def2b9;
+    color: #154739;
   }
 
   &--done {
     background: #f4f0e9;
-    color: $ck-muted;
+    color: #565f58;
   }
 
   &--muted {
     background: #f4f0e9;
-    color: $ck-faint;
+    color: #685e55;
   }
 }

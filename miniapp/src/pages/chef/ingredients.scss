@@ -1,0 +1,63 @@
+.pantry {
+  background: #f7f6ed;
+  color: #193e32;
+  min-height: 100vh;
+  padding: 24px 32px 96px;
+  box-sizing: border-box;
+  font-size: 28px;
+
+  &__hero, &__actions, &__row {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    justify-content: space-between;
+  }
+  &__hero {
+    background: radial-gradient(circle at 88% 135%, #edab52 0 15%, transparent 15.5%),
+      radial-gradient(circle at 88% 135%, #ffdfa1 0 23%, transparent 23.5%), #174738;
+    color: #e3f3cd;
+    padding: 40px 32px;
+    border-radius: 40px 40px 12px 40px;
+    font-size: 24px;
+    margin-bottom: 26px;
+  }
+  &__title { display: block; color: white; font: bold 40px/1.6 'Songti SC', serif; }
+  &__add { padding: 18px 26px; background: #fff9e7; color: #174738; border-radius: 60px; font-weight: bold; }
+  &__editor, &__row { background: #fff; border-radius: 30px; padding: 32px; margin-bottom: 18px; }
+  &__editor input, &__search {
+    background: #f6f6ef;
+    border-radius: 20px;
+    height: 86px;
+    padding: 0 22px;
+    margin: 12px 0 24px;
+  }
+  &__search { background: white; }
+  &__filters { white-space: nowrap; margin-bottom: 18px; }
+  &__choices { display: flex; flex-wrap: wrap; margin: -8px 0 22px; }
+  &__filters text, &__choices text {
+    display: inline-block;
+    padding: 14px 22px;
+    margin: 0 12px 12px 0;
+    border-radius: 48px;
+    background: #e8efdf;
+    font-size: 24px;
+    overflow-wrap: anywhere;
+    &.is-active { background: #195841; color: white; }
+  }
+  &__actions { margin-top: 36px; button { flex: 1; margin: 0; } }
+  &__remove { color: #ad4329; }
+  &__copy { flex: 1; min-width: 0; font-size: 24px; color: #52695c; overflow-wrap: anywhere; }
+  &__name { font-size: 32px; color: #193e32; font-weight: bold; margin-right: 16px; }
+  &__note { display: block; margin-top: 10px; }
+  &__preview { display: flex; align-items: center; gap: 14px; }
+  &__stamp {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 96px;
+    height: 96px;
+    border-radius: 50% 42% 50% 35%;
+    background: #f6f5e9;
+  }
+}

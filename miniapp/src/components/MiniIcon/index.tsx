@@ -2,6 +2,17 @@ import {Image, View} from '@tarojs/components'
 import './MiniIcon.scss'
 
 export type MiniIconName =
+  | 'bell'
+  | 'copy'
+  | 'clock'
+  | 'bowl'
+  | 'pot'
+  | 'cookbook'
+  | 'camera'
+  | 'pencil'
+  | 'chevron'
+  | 'down'
+  | 'arrow'
   | 'dish'
   | 'recipe'
   | 'category'
@@ -25,6 +36,10 @@ export type MiniIconName =
   | 'droplet'
   | 'watch'
   | 'plus'
+  | 'trash'
+  | 'calendar'
+  | 'search'
+  | 'image'
   | 'link'
   | 'mic'
   | 'tags'
@@ -34,7 +49,7 @@ export type MiniIconName =
   | 'ruler'
   | 'wind'
 
-type MiniTone = 'default' | 'primary' | 'mint' | 'muted' | 'bare'
+export type MiniTone = 'default' | 'primary' | 'mint' | 'muted' | 'bare' | 'pine' | 'white' | 'danger' | 'clay' | 'ocean' | 'gold'
 type MiniSize = 'sm' | 'md' | 'lg'
 
 interface MiniIconProps {
@@ -46,6 +61,21 @@ interface MiniIconProps {
 
 /** Lucide path markup (ISC). Stroke icons, 24×24 viewBox. */
 const PATHS: Record<MiniIconName, string> = {
+  bell: '<path d="M5 10a7 7 0 0 1 14 0v3l2 4H3l2-4zM10 21h4M12 2v1"/>',
+  copy: '<rect x="8" y="8" width="13" height="13" rx="3"/><path d="M5 16a2 2 0 0 1-2-2V6a3 3 0 0 1 3-3h8a2 2 0 0 1 2 2"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  bowl: '<path d="M2 11h20c-.7 5.2-4.2 8-10 8S2.7 16.2 2 11ZM8 21h8M5 11a4 4 0 0 1 6-3.5A4.5 4.5 0 0 1 19 11M14 7l6-5m-3 6 5-3"/>',
+  pot: '<path d="M4 11h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM2 13h2m16 0h2M3 8h18M7 5c1.5-1-1.5-2 0-3m5 3c1.5-1-1.5-2 0-3m5 3c1.5-1-1.5-2 0-3"/>',
+  cookbook: '<path d="M5 19V5a3 3 0 0 1 3-3h11v15H7a2 2 0 0 0 0 4h12m-1-4v4M9 2v15m3-10h4m-4 4h2"/>',
+  camera: '<path d="M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/>',
+  pencil: '<path d="m4 15 12-12a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1zM14 5l5 5M13 21h8"/>',
+  chevron: '<path d="m9 5 7 7-7 7"/>',
+  down: '<path d="m5 9 7 7 7-7"/>',
+  arrow: '<path d="M3 12h17m-7-7 7 7-7 7"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m4 19 5-5 3 3 5-6 4 5"/>',
+  trash: '<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15h2m4 0h2"/>',
+  search: '<circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>',
   dish:
     '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
   recipe:
@@ -105,6 +135,12 @@ const PATHS: Record<MiniIconName, string> = {
 }
 
 const TONE_COLOR: Record<MiniTone, string> = {
+  clay: '#A14327',
+  ocean: '#295A78',
+  gold: '#885613',
+  pine: '#154739',
+  white: '#ffffff',
+  danger: '#b83e27',
   default: '#F07B1F',
   primary: '#FFFFFF',
   mint: '#0C8A68',

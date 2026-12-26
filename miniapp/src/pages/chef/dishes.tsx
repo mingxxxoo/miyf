@@ -3,6 +3,7 @@ import Taro, {useDidShow} from '@tarojs/taro'
 import {useMemo, useState} from 'react'
 import {type ChefDishAiDraft, type ChefDishAiRecipeDraft, extractChefDishes} from '@/api/ai'
 import {fetchCategories} from '@/api/category'
+import MiniIcon from '@/components/MiniIcon'
 import {
     type ChefDish,
     type ChefDishSavePayload,
@@ -19,6 +20,9 @@ import {
     withdrawChefDish
 } from '@/api/kitchen'
 import AiPromptSheet from '@/components/AiPromptSheet'
+import IngredientPicker from '@/components/IngredientPicker'
+import {useIngredientDraft} from '@/hooks/useIngredientDraft'
+import IngredientIcon from '@/components/IngredientIcon'
 import EmptyState from '@/components/EmptyState'
 import ServiceSwitcher from '@/components/ServiceSwitcher'
 import {useChefWorkbench} from '@/hooks/useChefWorkbench'
@@ -89,6 +93,23 @@ export default function ChefDishesPage() {
   const [aiDrafts, setAiDrafts] = useState<ChefDishAiDraft[]>([])
   const [aiDraftIndex, setAiDraftIndex] = useState(0)
   const [pendingRecipe, setPendingRecipe] = useState<ChefDishAiRecipeDraft | null>(null)
+  const draft = useIngredientDraft('chef-dish', {
+    editingId, name, categoryId, stockType, stock, unit, recommend, description, images, aiDrafts, aiDraftIndex, pendingRecipe
+  }, saved => {
+    setCreating(true)
+    setEditingId(saved.editingId)
+    setName(saved.name)
+    setCategoryId(saved.categoryId)
+    setStockType(saved.stockType)
+    setStock(saved.stock)
+    setUnit(saved.unit)
+    setRecommend(saved.recommend)
+    setDescription(saved.description)
+    setImages(saved.images)
+    setAiDrafts(saved.aiDrafts)
+    setAiDraftIndex(saved.aiDraftIndex)
+    setPendingRecipe(saved.pendingRecipe)
+  })
 
   const categoryNames = useMemo(() => categories.map((c) => c.name), [categories])
   const categoryIndex = Math.max(
@@ -121,6 +142,7 @@ export default function ChefDishesPage() {
   const showForm = creating || editingId != null || list.length === 0
 
   const resetForm = () => {
+    draft.clear()
     setEditingId(null)
     setCreating(false)
     setName('')
@@ -143,9 +165,8 @@ export default function ChefDishesPage() {
     const matchedId = draft.categoryId || ''
     const inList = matchedId && cats.some((c) => c.id === matchedId)
     setCategoryId(inList ? matchedId : cats[0]?.id || '')
-    const limited = (draft.stockType || '').toUpperCase() === 'LIMITED'
-    setStockType(limited ? 'LIMITED' : 'UNLIMITED')
-    setStock(limited ? String(draft.stock ?? 10) : '')
+    setStockType('UNLIMITED')
+    setStock('')
     setUnit('份')
     setRecommend(false)
     const descParts = [draft.subtitle, draft.description].filter(Boolean)
@@ -228,9 +249,7 @@ export default function ChefDishesPage() {
     ])
     setList(page.records || [])
     setCategories(cats)
-    if (!categoryId && cats.length > 0) {
-      setCategoryId(cats[0].id)
-    }
+    if (cats.length > 0) setCategoryId(prev => prev || cats[0].id)
   }
 
   useDidShow(() => {
@@ -267,6 +286,9 @@ export default function ChefDishesPage() {
     }
     setCreating(false)
     setEditingId(d.id)
+    setPendingRecipe(null)
+    setAiDrafts([])
+    setAiDraftIndex(0)
     setName(d.name || '')
     setCategoryId(d.categoryId || categories[0]?.id || '')
     setStockType(d.stockType === 'LIMITED' ? 'LIMITED' : 'UNLIMITED')
@@ -290,10 +312,6 @@ export default function ChefDishesPage() {
     }
     if (!categoryId) {
       Taro.showToast({ title: '暂无分类，请先去分类管理新建', icon: 'none' })
-      return null
-    }
-    if (stockType === 'LIMITED' && !(Number(stock) > 0)) {
-      Taro.showToast({ title: '请填写限量份数', icon: 'none' })
       return null
     }
     Taro.showLoading({ title: '保存中…', mask: true })
@@ -322,35 +340,27 @@ export default function ChefDishesPage() {
     try {
       const payload = await buildPayload()
       if (!payload) return
-      if (editingId) {
-        await updateChefDish(editingId, payload)
-        if (pendingRecipe) {
-          await saveRecipeForDish(editingId, pendingRecipe)
-        }
-        Taro.showToast({ title: '已保存', icon: 'success' })
-        resetForm()
-        await load()
-      } else {
-        const created = await createChefDish(payload)
-        if (pendingRecipe && created?.id) {
-          await saveRecipeForDish(created.id, pendingRecipe)
-        }
-        const remaining = aiDrafts.filter((_, i) => i !== aiDraftIndex)
-        if (remaining.length > 0) {
-          setAiDrafts(remaining)
-          setAiDraftIndex(0)
-          applyAiDraftToForm(remaining[0], categories)
-          Taro.showToast({
-            title: `已保存，还有 ${remaining.length} 道待确认`,
-            icon: 'none'
-          })
-          await load()
-        } else {
-          Taro.showToast({ title: '已保存草稿', icon: 'success' })
-          resetForm()
-          await load()
-        }
+      const saved = editingId ? await updateChefDish(editingId, payload) : await createChefDish(payload)
+      draft.clear()
+      if (pendingRecipe) {
+        // 菜品已落库。若菜谱写入失败，重试应更新同一菜品，避免重复创建。
+        setEditingId(saved.id)
+        await saveRecipeForDish(saved.id, pendingRecipe)
       }
+      const remaining = aiDrafts.filter((_, i) => i !== aiDraftIndex)
+      if (remaining.length > 0) {
+        setAiDrafts(remaining)
+        setAiDraftIndex(0)
+        applyAiDraftToForm(remaining[0], categories)
+        Taro.showToast({
+          title: `已保存，还有 ${remaining.length} 道待确认`,
+          icon: 'none'
+        })
+      } else {
+        Taro.showToast({ title: editingId ? '已保存' : '已保存草稿', icon: 'success' })
+        resetForm()
+      }
+      await load()
     } catch (e) {
       Taro.showToast({
         title: e instanceof Error ? e.message : '保存失败',
@@ -370,7 +380,7 @@ export default function ChefDishesPage() {
         servings: recipe.servings,
         ingredients: (recipe.ingredients || [])
           .filter((i) => i.name?.trim())
-          .map((i) => ({ name: i.name.trim(), amount: (i.amount || '').trim() })),
+          .map((i) => ({ name: i.name.trim(), amount: (i.amount || '').trim(), processing: i.processing })),
         seasonings: (recipe.seasonings || [])
           .filter((i) => i.name?.trim())
           .map((i) => ({ name: i.name.trim(), amount: (i.amount || '').trim() })),
@@ -382,7 +392,7 @@ export default function ChefDishesPage() {
           }))
       })
     } catch {
-      Taro.showToast({ title: '菜品已存，菜谱保存失败可稍后补', icon: 'none' })
+      throw new Error('菜品已存，菜谱未保存，请重试')
     }
   }
 
@@ -400,41 +410,41 @@ export default function ChefDishesPage() {
       <View className='chef-page__svc-switch'>
         <ServiceSwitcher compact activeKey='chef' />
       </View>
-      <View className='chef-page__search'>
-        <Input
-          className='chef-page__search-input'
-          value={keyword}
-          placeholder='搜索菜品名 / 分类'
-          onInput={(e) => setKeyword(e.detail.value)}
-        />
-        <Text
-          className='chef-page__search-ai'
+      <View className='chef-dish__toolbar'>
+        <Text className='chef-dish__heading'>菜品管理</Text>
+        <View
+          className='chef-page__search-ai ck-pressable'
           onClick={() => {
             setAiOpen(true)
             setAiText('')
             setAiUrl('')
           }}
         >
-          AI 建菜
-        </Text>
-        <Text
-          className='chef-page__search-add'
+          <MiniIcon name='spark' tone='pine' size='sm' />
+          <Text>AI 建菜</Text>
+        </View>
+        <View
+          className='chef-page__search-add ck-pressable'
           onClick={() => {
-            setEditingId(null)
+            resetForm()
             setCreating(true)
-            setName('')
-            setCategoryId(categories[0]?.id || '')
-            setStockType('UNLIMITED')
-            setStock('')
-            setUnit('份')
-            setRecommend(false)
-            setDescription('')
-            setImages([])
             Taro.pageScrollTo({ scrollTop: 0, duration: 200 })
           }}
         >
-          ＋ 新菜品
-        </Text>
+          <MiniIcon name='plus' tone='white' size='sm' />
+          <Text>新菜品</Text>
+        </View>
+      </View>
+      <View className='chef-page__search'>
+        <MiniIcon name='search' size='sm' tone='pine' />
+        <Input
+          className='chef-page__search-input'
+          value={keyword}
+          confirmType='search'
+          placeholder='搜索菜名或分类'
+          onInput={(e) => setKeyword(e.detail.value)}
+        />
+        {keyword && <Text className='chef-page__clear' onClick={() => setKeyword('')}>清空</Text>}
       </View>
 
       <ScrollView scrollX className='chef-page__tabs'>
@@ -499,8 +509,8 @@ export default function ChefDishesPage() {
             ))}
             {images.length < MAX_IMAGES && (
               <View className='chef-dish__add ck-pressable' onClick={() => void chooseImages()}>
-                <Text className='chef-dish__add-icon'>+</Text>
-                <Text className='chef-dish__add-text'>添加</Text>
+                <MiniIcon name='camera' tone='pine' />
+                <Text className='chef-dish__add-text'>{images.length ? '继续添加' : '添加封面'}</Text>
               </View>
             )}
           </View>
@@ -544,44 +554,6 @@ export default function ChefDishesPage() {
         </View>
 
         <View className='chef-page__field'>
-          <Text className='chef-page__label'>份量</Text>
-          <View className='chef-page__chips'>
-            <Text
-              className={`chef-page__chip ${stockType === 'UNLIMITED' ? 'chef-page__chip--on' : ''}`}
-              onClick={() => setStockType('UNLIMITED')}
-            >
-              不限量
-            </Text>
-            <Text
-              className={`chef-page__chip ${stockType === 'LIMITED' ? 'chef-page__chip--on' : ''}`}
-              onClick={() => setStockType('LIMITED')}
-            >
-              限量
-            </Text>
-          </View>
-          {stockType === 'LIMITED' && (
-            <Input
-              className='chef-page__input'
-              style={{ marginTop: '12px' }}
-              type='number'
-              value={stock}
-              placeholder='可提供份数'
-              onInput={(e) => setStock(e.detail.value)}
-            />
-          )}
-        </View>
-
-        <View className='chef-page__field'>
-          <Text className='chef-page__label'>单位</Text>
-          <Input
-            className='chef-page__input'
-            value={unit}
-            placeholder='份 / 碗 / 盘'
-            onInput={(e) => setUnit(e.detail.value)}
-          />
-        </View>
-
-        <View className='chef-page__field'>
           <View className='chef-page__switch-row'>
             <View>
               <Text className='chef-page__switch-text'>标记为推荐</Text>
@@ -602,12 +574,34 @@ export default function ChefDishesPage() {
           />
         </View>
 
+        {(!editingId || pendingRecipe) && (
+          <View className='chef-page__field'>
+            <Text className='chef-page__label'>备菜原料（可选）</Text>
+            <IngredientPicker saveDraft={draft.save} names={(pendingRecipe?.ingredients || []).map(row => row.name)}
+              onPick={(item, amount) => setPendingRecipe(prev => ({
+                ...prev, ingredients: [...(prev?.ingredients || []), {
+                  name: item.name, amount: amount ? amount + item.unit : '适量', processing: item.processing
+                }]
+              }))} />
+            {pendingRecipe?.ingredients?.map((row, index) => (
+              <View key={index} className='chef-page__switch-row'>
+                <IngredientIcon name={row.name} />
+                <Text className='chef-dish__ingredient'>{row.name} · {row.amount || '适量'}</Text>
+                <Text className='ck-muted' onClick={() => {
+                  const ingredients = pendingRecipe.ingredients?.filter((_, i) => i !== index)
+                  setPendingRecipe(!ingredients?.length && !aiDrafts[aiDraftIndex]?.recipe
+                    ? null : {...pendingRecipe, ingredients})
+                }}>移除</Text>
+              </View>
+            ))}
+          </View>
+        )}
         <Button className='ck-btn-primary chef-page__btn' loading={saving} onClick={() => void save()}>
           {editingId ? '保存修改' : '保存为草稿'}
         </Button>
-        {editingId && (
+        {(editingId || (creating && list.length > 0)) && (
           <Button className='chef-page__btn-ghost' onClick={resetForm}>
-            取消编辑
+            {editingId ? '取消编辑' : '取消新建'}
           </Button>
         )}
       </View>
@@ -628,7 +622,7 @@ export default function ChefDishesPage() {
                   <Image className='chef-dish__cover' src={d.coverUrl} mode='aspectFill' />
                 ) : (
                   <View className='chef-dish__cover-empty'>
-                    <Text>🍳</Text>
+                    <MiniIcon name='dish' size='lg' tone='pine' />
                   </View>
                 )}
                 <View className='chef-dish__meta'>
@@ -643,14 +637,15 @@ export default function ChefDishesPage() {
                     <Text className='chef-dish__tag'>{STATUS_LABEL[d.status] || d.status}</Text>
                   </View>
                   <Text className='chef-dish__desc'>
-                    {d.categoryName ? `${d.categoryName} · ` : ''}
-                    {d.stockType === 'LIMITED' ? `库存 ${d.stock ?? 0}${d.unit || '份'}` : '不限量'}
+                    {d.categoryName || '未分类'}
+                    {d.stockType === 'LIMITED' && !d.stock ? ' · 已约满' : ''}
                     {d.rejectReason ? ` · 驳回：${d.rejectReason}` : ''}
                   </Text>
                 </View>
               </View>
-              <View className='chef-page__actions'>
+              <View className='chef-page__actions chef-dish__controls'>
                 <Button className='chef-page__action chef-page__action--ghost' size='mini' onClick={() => startEdit(d)}>
+                  <MiniIcon name='pencil' tone='pine' size='sm' />
                   编辑
                 </Button>
                 <Button
@@ -658,6 +653,7 @@ export default function ChefDishesPage() {
                   size='mini'
                   onClick={() => Taro.navigateTo({ url: `/pages/chef/recipes?dishId=${d.id}` })}
                 >
+                  <MiniIcon name='cookbook' tone='pine' size='sm' />
                   菜谱
                 </Button>
                 {d.auditStatus === 'PENDING_REVIEW' && (
@@ -744,7 +740,7 @@ export default function ChefDishesPage() {
         visible={aiOpen}
         title='AI 建菜'
         hint='粘贴菜谱文字或网页链接，识别后填入表单，确认再保存。'
-        placeholder='例如：红烧肉，五花肉五花肉慢炖，少油微甜，限量 10 份…'
+        placeholder='例如：红烧肉，五花肉慢炖，少油微甜…'
         showUrl
         submitting={aiSubmitting}
         text={aiText}

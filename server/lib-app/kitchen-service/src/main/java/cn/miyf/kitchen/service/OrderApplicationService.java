@@ -8,6 +8,7 @@ import cn.miyf.common.query.QueryConditionHolder;
 import cn.miyf.kitchen.bean.dto.OrderCreateDto;
 import cn.miyf.kitchen.bean.dto.OrderItemCreateDto;
 import cn.miyf.kitchen.bean.dto.OrderStatusUpdateDto;
+import cn.miyf.kitchen.bean.entity.CommentEntity;
 import cn.miyf.kitchen.bean.entity.DishEntity;
 import cn.miyf.kitchen.bean.entity.OrderEntity;
 import cn.miyf.kitchen.bean.entity.OrderItemEntity;
@@ -27,6 +28,7 @@ import cn.miyf.kitchen.repository.OrderItemRepository;
 import cn.miyf.kitchen.repository.OrderRepository;
 import cn.miyf.kitchen.repository.UserRepository;
 import cn.miyf.service.BaseApplicationService;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,11 +40,13 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
@@ -72,6 +76,7 @@ public class OrderApplicationService extends BaseApplicationService {
 
     /**
      * 用户创建预约：校验上架 → 原子扣库存 → 写单头与明细。
+     * 库存按菜品 ID 升序更新，预约明细按食客选菜顺序保存。
      *
      * @param dto 请求
      * @return 预约 VO（含「厨房收到啦」提示）
@@ -85,7 +90,7 @@ public class OrderApplicationService extends BaseApplicationService {
         Map<Long, String> remarkByDish = firstRemarkByDish(dto.getItems());
 
         List<OrderItem> items = new ArrayList<>();
-        // 先校验并扣减，失败整单回滚
+        Map<Long, OrderItem> limitedItems = new TreeMap<>();
         for (Map.Entry<Long, Integer> entry : quantityByDish.entrySet()) {
             Long dishId = entry.getKey();
             int quantity = entry.getValue();
@@ -94,10 +99,6 @@ public class OrderApplicationService extends BaseApplicationService {
             kitchenAccessService.requireBoundToDish(dish);
             requireTrue("ON_SALE".equals(dish.getStatus()) && "APPROVED".equals(dish.getAuditStatus()),
                     ErrorCode.INVALID_STATUS, "菜品未上架，暂时不能预约");
-            if ("LIMITED".equals(dish.getStockType())) {
-                requireTrue(dishRepository.deductStock(dishId, quantity) > 0,
-                        ErrorCode.STOCK_INSUFFICIENT, "「" + dish.getName() + "」可提供份数不足");
-            }
             OrderItem item = new OrderItem();
             item.setDishId(dishId);
             item.setDishName(dish.getName());
@@ -105,6 +106,14 @@ public class OrderApplicationService extends BaseApplicationService {
             item.setUnit(dish.getUnit() == null ? "份" : dish.getUnit());
             item.setRemark(remarkByDish.get(dishId));
             items.add(item);
+            if ("LIMITED".equals(dish.getStockType())) {
+                limitedItems.put(dishId, item);
+            }
+        }
+        // 与取消回补使用相同的加锁顺序，减少多道菜并发更新时的死锁。
+        for (OrderItem item : limitedItems.values()) {
+            requireTrue(dishRepository.deductStock(item.getDishId(), item.getQuantity()) > 0,
+                    ErrorCode.STOCK_INSUFFICIENT, "「" + item.getDishName() + "」库存不足或暂不可预约");
         }
 
         Order order = new Order();
@@ -165,10 +174,7 @@ public class OrderApplicationService extends BaseApplicationService {
             long page = pageOf(qo);
             long pageSize = pageSizeOf(qo);
             long off = offset(page, pageSize);
-            List<Order> orders = orderRepository.selectUserPage(userId, status, off, pageSize).stream()
-                    .map(e -> enrichItems(EntityConverters.toOrder(e, null)))
-                    .toList();
-            List<OrderVo> records = toVoList(orders);
+            List<OrderVo> records = toVoList(orderRepository.selectUserPage(userId, status, off, pageSize));
             long total = orderRepository.countUserPage(userId, status);
             return PageResult.of(records, total, page, pageSize);
         });
@@ -222,11 +228,8 @@ public class OrderApplicationService extends BaseApplicationService {
             String status = normalizeStatusFilter(qo.getStatus());
             long page = pageOf(qo);
             long pageSize = pageSizeOf(qo);
-            List<Order> orders = orderRepository.selectChefPage(kitchenId, status, offset(page, pageSize), pageSize)
-                    .stream()
-                    .map(e -> enrichItems(EntityConverters.toOrder(e, null)))
-                    .toList();
-            List<OrderVo> records = toVoList(orders);
+            List<OrderVo> records = toVoList(orderRepository.selectChefPage(
+                    kitchenId, status, offset(page, pageSize), pageSize));
             long total = orderRepository.countChefPage(kitchenId, status);
             return PageResult.of(records, total, page, pageSize);
         });
@@ -307,11 +310,8 @@ public class OrderApplicationService extends BaseApplicationService {
             long page = pageOf(qo);
             long pageSize = pageSizeOf(qo);
             long off = offset(page, pageSize);
-            List<Order> orders = orderRepository.selectAdminPage(
-                            status, qo.getOrderNo(), qo.getUserId(), off, pageSize).stream()
-                    .map(e -> enrichItems(EntityConverters.toOrder(e, null)))
-                    .toList();
-            List<OrderVo> records = toVoList(orders);
+            List<OrderVo> records = toVoList(orderRepository.selectAdminPage(
+                    status, qo.getOrderNo(), qo.getUserId(), off, pageSize));
             long total = orderRepository.countAdminPage(status, qo.getOrderNo(), qo.getUserId());
             return PageResult.of(records, total, page, pageSize);
         });
@@ -433,10 +433,10 @@ public class OrderApplicationService extends BaseApplicationService {
         if (order.getItems() == null) {
             return;
         }
-        for (OrderItem item : order.getItems()) {
-            // restoreStock SQL 仅更新 LIMITED；UNLIMITED 无影响
-            dishRepository.restoreStock(item.getDishId(), item.getQuantity());
-        }
+        // 与下单扣减保持相同顺序，SQL 仅回补限量菜品。
+        order.getItems().stream()
+                .sorted(Comparator.comparing(OrderItem::getDishId))
+                .forEach(item -> dishRepository.restoreStock(item.getDishId(), item.getQuantity()));
     }
 
     /**
@@ -495,16 +495,35 @@ public class OrderApplicationService extends BaseApplicationService {
     }
 
     private OrderVo toVo(Order order) {
-        return toVo(order, resolveNicknameMap(order == null ? List.of() : List.of(order)));
+        return toVo(order, resolveNicknameMap(List.of(order)), resolveCoverImages(order.getItems()),
+                resolveComments(List.of(order.getId())));
     }
 
-    private List<OrderVo> toVoList(List<Order> orders) {
+    /**
+     * 按页批量加载明细、昵称、菜品封面和评价状态，沿用预约头的分页顺序。
+     *
+     * @param rows 已按当前角色权限过滤的预约头
+     * @return 含明细的预约列表
+     */
+    private List<OrderVo> toVoList(List<OrderEntity> rows) {
+        if (rows.isEmpty()) {
+            return List.of();
+        }
+        List<Long> orderIds = rows.stream().map(OrderEntity::getId).toList();
+        Map<Long, List<OrderItemEntity>> byOrder = orderItemRepository.selectList(
+                Wrappers.<OrderItemEntity>query().in("order_id", orderIds).orderByAsc("create_time"))
+                .stream().collect(Collectors.groupingBy(OrderItemEntity::getOrderId));
+        List<Order> orders = rows.stream()
+                .map(row -> EntityConverters.toOrder(row, byOrder.getOrDefault(row.getId(), List.of())))
+                .toList();
         Map<Long, String> nicknames = resolveNicknameMap(orders);
-        return orders.stream().map(o -> toVo(o, nicknames)).toList();
+        Map<Long, String> covers = resolveCoverImages(orders.stream().flatMap(o -> o.getItems().stream()).toList());
+        Set<CommentKey> comments = resolveComments(orderIds);
+        return orders.stream().map(o -> toVo(o, nicknames, covers, comments)).toList();
     }
 
-    private OrderVo toVo(Order order, Map<Long, String> nicknames) {
-        Map<Long, String> coverByDishId = resolveCoverImages(order.getItems());
+    private OrderVo toVo(Order order, Map<Long, String> nicknames, Map<Long, String> coverByDishId,
+                         Set<CommentKey> comments) {
         List<OrderItemVo> items = order.getItems() == null ? List.of() : order.getItems().stream()
                 .map(item -> new OrderItemVo()
                         .setId(item.getId())
@@ -514,7 +533,7 @@ public class OrderApplicationService extends BaseApplicationService {
                         .setQuantity(item.getQuantity())
                         .setUnit(item.getUnit())
                         .setRemark(item.getRemark())
-                        .setCommented(resolveCommented(order, item.getDishId())))
+                        .setCommented(comments.contains(new CommentKey(order.getId(), item.getDishId(), order.getUserId()))))
                 .toList();
         return new OrderVo()
                 .setId(order.getId())
@@ -581,23 +600,29 @@ public class OrderApplicationService extends BaseApplicationService {
         return nicknames;
     }
 
+    private record CommentKey(Long orderId, Long dishId, Long userId) {}
+
     /**
-     * 判断预约明细是否已评价（按预约+菜品+下单用户）。
+     * 按预约、菜品和下单用户批量判断是否已评价。隐藏的评价仍占用评价资格。
      *
-     * @param order  预约
-     * @param dishId 菜品 ID
-     * @return 已评价为 true；缺关键信息不判为已评
+     * @param orderIds 已授权的预约 ID
+     * @return 已评价的明细标识
      * @history 1.00 2026-09-11 XieMingJie Created.
      */
-    private Boolean resolveCommented(Order order, Long dishId) {
-        if (order == null || order.getId() == null || dishId == null || order.getUserId() == null) {
-            return Boolean.FALSE;
+    private Set<CommentKey> resolveComments(List<Long> orderIds) {
+        if (orderIds.isEmpty()) {
+            return Set.of();
         }
-        return commentRepository.countExists(order.getId(), dishId, order.getUserId()) > 0;
+        return commentRepository.selectList(Wrappers.<CommentEntity>query()
+                        .select("order_id", "dish_id", "user_id").in("order_id", orderIds))
+                .stream()
+                .filter(c -> c.getDishId() != null && c.getUserId() != null)
+                .map(c -> new CommentKey(c.getOrderId(), c.getDishId(), c.getUserId()))
+                .collect(Collectors.toSet());
     }
 
     /**
-     * 批量解析明细菜品封面，避免列表页 N+1 以外的重复查询浪费。
+     * 按菜品 ID 去重后批量解析预约明细的封面。
      *
      * @param items 明细
      * @return dishId → coverImage
@@ -612,10 +637,12 @@ public class OrderApplicationService extends BaseApplicationService {
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
         Map<Long, String> covers = new LinkedHashMap<>();
-        for (Long dishId : dishIds) {
-            DishEntity dish = dishRepository.selectById(dishId);
-            if (dish != null && dish.getCoverImage() != null && !dish.getCoverImage().isBlank()) {
-                covers.put(dishId, dish.getCoverImage());
+        if (dishIds.isEmpty()) {
+            return covers;
+        }
+        for (DishEntity dish : dishRepository.selectBatchIds(dishIds)) {
+            if (dish.getCoverImage() != null && !dish.getCoverImage().isBlank()) {
+                covers.put(dish.getId(), dish.getCoverImage());
             }
         }
         return covers;

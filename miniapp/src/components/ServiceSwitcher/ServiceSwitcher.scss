@@ -17,26 +17,7 @@
   }
 
   &--compact &__trigger {
-    padding: 8px 20px;
-  }
-
-  &__dot {
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    flex-shrink: 0;
-
-    &--kitchen {
-      background: $ck-primary-deep;
-    }
-
-    &--health {
-      background: $ck-hg;
-    }
-
-    &--chef {
-      background: #5a4632;
-    }
+    padding: 16px 20px;
   }
 
   &__current {
@@ -46,9 +27,6 @@
   }
 
   &__chevron {
-    font-size: 22px;
-    color: $ck-faint;
-    line-height: 1;
     transition: transform 0.15s ease;
 
     &.is-open {
@@ -67,12 +45,12 @@
     position: absolute;
     top: calc(100% + 10px);
     left: 0;
-    min-width: 280px;
+    width: 374px;
     z-index: 50;
     background: #fff;
     border: 1px solid $ck-line;
-    border-radius: 16px;
-    padding: 8px;
+    border-radius: 28px;
+    padding: 12px;
     box-shadow: 0 12px 28px rgba(43, 38, 34, 0.14);
   }
 
@@ -81,13 +59,15 @@
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    padding: 16px 18px;
-    border-radius: 12px;
+    padding: 20px 18px;
+    border-radius: 18px;
 
     &--active {
       background: $ck-ko-softer;
     }
   }
+
+  &__copy { flex: 1; }
 
   &__option-label {
     display: block;
@@ -99,8 +79,8 @@
   &__option-desc {
     display: block;
     margin-top: 4px;
-    font-size: 20px;
-    color: $ck-faint;
+    font-size: 22px;
+    color: #5d6b61;
   }
 
   &__check {
@@ -206,14 +186,14 @@
   &__clear {
     font-size: 24px;
     color: $ck-red;
-    padding: 8px 4px;
+    padding: 18px 8px;
   }
 
   &__close {
     font-size: 24px;
     color: $ck-muted;
     font-weight: 600;
-    padding: 8px 4px;
+    padding: 18px 8px;
   }
 
   &__list {
@@ -229,11 +209,11 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  background: linear-gradient(135deg, #3a322c 0%, #2b2622 100%);
+  background: #10392d;
   color: #fffdf8;
-  border-radius: 22px;
+  border-radius: 36px;
   padding: 16px 16px 16px 24px;
-  box-shadow: 0 14px 32px rgba(43, 38, 34, 0.35);
+  box-shadow: 0 10px 32px rgba(11, 47, 33, 0.24);
   pointer-events: auto;
 
   &--open {
@@ -249,11 +229,11 @@
   }
 
   &__thumb {
-    width: 56px;
-    height: 56px;
-    border-radius: 14px;
-    margin-left: -16px;
-    border: 3px solid #3a322c;
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    margin-left: -30px;
+    border: 4px solid #f4f6ec;
     background: #555;
     box-sizing: border-box;
     overflow: hidden;
@@ -270,33 +250,13 @@
     }
   }
 
-  &__ico {
-    width: 56px;
-    height: 56px;
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.14);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-
-  &__badge {
-    min-width: 32px;
-    height: 32px;
-    padding: 0 8px;
-    border-radius: 99px;
-    background: $ck-red;
-    font-size: 18px;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-left: -10px;
-    position: relative;
-    z-index: 2;
-    align-self: flex-start;
-    margin-top: -4px;
+  &__arrow {
+    width: 12px;
+    height: 12px;
+    border-top: 3px solid #dff1c5;
+    border-left: 3px solid #dff1c5;
+    transform: translateY(4px) rotate(45deg);
+    &.is-open { transform: translateY(-3px) rotate(225deg); }
   }
 
   &__txt {
@@ -305,15 +265,17 @@
   }
 
   &__title {
-    display: block;
-    font-size: 26px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 28px;
     font-weight: 700;
   }
 
   &__sub {
     display: block;
-    font-size: 20px;
-    opacity: 0.72;
+    font-size: 22px;
+    color: #d5e6dc;
     margin-top: 4px;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -321,11 +283,12 @@
   }
 
   &__go {
-    background: linear-gradient(135deg, $ck-primary, $ck-primary-deep);
-    font-size: 24px;
+    background: #dcf2bd;
+    color: #10392d;
+    font-size: 28px;
     font-weight: 700;
-    padding: 18px 26px;
-    border-radius: 16px;
+    padding: 22px 34px;
+    border-radius: 48px;
     flex-shrink: 0;
   }
 }

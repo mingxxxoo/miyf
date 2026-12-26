@@ -1,7 +1,7 @@
 import {Button, Input, Picker, ScrollView, Text, View} from '@tarojs/components'
 import Taro, {useDidShow, usePullDownRefresh} from '@tarojs/taro'
-import {useEffect, useMemo, useState} from 'react'
-import {analyzeOrderInsight, draftOrderFromText} from '@/api/ai'
+import {useMemo, useRef, useState} from 'react'
+import {draftOrderFromText} from '@/api/ai'
 import {fetchMyBinding} from '@/api/kitchen'
 import AiPromptSheet from '@/components/AiPromptSheet'
 import DraftOrderLine from '@/components/DraftOrderLine'
@@ -24,6 +24,7 @@ import './index.scss'
 type TabKey = 'ACTIVE' | 'COMPLETED' | 'CANCELLED' | 'ALL'
 
 const ACTIVE_STATUSES: OrderStatus[] = ['PENDING', 'CONFIRMED', 'PREPARING', 'READY']
+const GUEST_COUNTS = [1, 2, 3, 4, 5, 6, 8, 10]
 
 const TABS: { key: TabKey; label: string }[] = [
   { key: 'ACTIVE', label: '进行中' },
@@ -32,17 +33,29 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: 'ALL', label: '全部' }
 ]
 
-function todayStr(): string {
-  const d = new Date()
+function localDate(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
-function tomorrowStr(): string {
-  const d = new Date()
-  d.setDate(d.getDate() + 1)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+/** 只推荐尚未开始的餐次，按本地日历跨月、跨年。 */
+function upcomingMeals(now: Date) {
+  const meals: { date: string; time: string; label: string }[] = []
+  for (const [offset, day] of ['今天', '明天', '后天'].entries()) {
+    const date = new Date(now)
+    date.setDate(date.getDate() + offset)
+    for (const hour of [12, 18]) {
+      date.setHours(hour, 0, 0, 0)
+      if (date <= now) continue
+      meals.push({
+        date: localDate(date),
+        time: `${hour}:00`,
+        label: `${day} · ${hour === 12 ? '午餐' : '晚餐'}`
+      })
+      if (meals.length === 3) return meals
+    }
+  }
+  return meals
 }
 
 function formatShortDate(iso: string): string {
@@ -52,29 +65,21 @@ function formatShortDate(iso: string): string {
   return `${Number(parts[1])}/${Number(parts[2])}`
 }
 
-const MEAL_PRESETS = [
-  { key: 'today-dinner', label: '今天 · 晚餐', meal: '晚餐', date: () => todayStr(), time: '18:00' },
-  { key: 'tomorrow-lunch', label: '明天 · 午餐', meal: '午餐', date: () => tomorrowStr(), time: '12:00' },
-  { key: 'tomorrow-dinner', label: '明天 · 晚餐', meal: '晚餐', date: () => tomorrowStr(), time: '18:00' }
-] as const
-
 export default function OrderIndexPage() {
   const {
     orders,
     draft,
     aiMeta,
     aiInsight,
-    loading,
+    listLoading: loading,
     loadError,
     fetchOrders,
     updateDraft,
-    updateDraftItemQty,
     removeDraftItem,
     setDraftItem,
     submitOrder,
     clearDraft,
-    applyAiDraft,
-    setAiInsight
+    applyAiDraft
   } = useOrderStore()
   const { isLoggedIn, requireLogin, user, refreshProfile } = useUserStore()
   const setProduct = useProductStore((s) => s.setProduct)
@@ -83,11 +88,17 @@ export default function OrderIndexPage() {
   const [pending, setPending] = useState(false)
   const [kitchenName, setKitchenName] = useState('')
   const [gateLoading, setGateLoading] = useState(true)
+  const [gateError, setGateError] = useState(false)
   const [aiOpen, setAiOpen] = useState(false)
   const [aiText, setAiText] = useState('')
   const [aiSubmitting, setAiSubmitting] = useState(false)
   const [subscribeReady, setSubscribeReady] = useState(false)
-  const minDate = todayStr()
+  const [submitting, setSubmitting] = useState(false)
+  const submitLock = useRef(false)
+  const now = new Date()
+  const minDate = localDate(now)
+  const meals = upcomingMeals(now)
+  const selectedMeal = meals.find(meal => meal.date === draft.scheduledTime && meal.time === draft.scheduledTimeOfDay)
 
   const reload = () => fetchOrders()
 
@@ -97,29 +108,15 @@ export default function OrderIndexPage() {
     return orders.filter((o) => o.status === tab)
   }, [orders, tab])
 
-  const activeMealKey = useMemo(() => {
-    return (
-      MEAL_PRESETS.find(
-        (p) => p.date() === draft.scheduledTime && p.time === draft.scheduledTimeOfDay
-      )?.key ?? ''
-    )
-  }, [draft.scheduledTime, draft.scheduledTimeOfDay])
-
-  const mealChip = useMemo(() => {
-    const preset = MEAL_PRESETS.find((p) => p.key === activeMealKey)
-    const meal = preset?.meal || ''
-    const guests = draft.guestCount ? `${draft.guestCount} 人` : ''
-    return [meal, guests].filter(Boolean).join(' · ') || '待选餐次'
-  }, [activeMealKey, draft.guestCount])
-
   const bootstrapGate = async () => {
     setGateLoading(true)
-    const profile = (await refreshProfile()) || user
-    if (profile?.activeRole === 'CHEF' || (profile?.chef && profile?.activeRole !== 'DINER')) {
-      Taro.redirectTo({ url: '/pages/chef/index' })
-      return
-    }
+    setGateError(false)
     try {
+      const profile = (await refreshProfile()) || user
+      if (profile?.activeRole === 'CHEF' || (profile?.chef && profile?.activeRole !== 'DINER')) {
+        Taro.redirectTo({ url: '/pages/chef/index' })
+        return
+      }
       const binding = await fetchMyBinding()
       if (!binding || binding.status !== 'BOUND') {
         setNeedJoin(true)
@@ -136,7 +133,7 @@ export default function OrderIndexPage() {
         })
       }
     } catch {
-      setNeedJoin(true)
+      setGateError(true)
     } finally {
       setGateLoading(false)
     }
@@ -149,12 +146,15 @@ export default function OrderIndexPage() {
       void requireLogin()
       return
     }
-    void bootstrapGate()
+    const target = useOrderStore.getState().historyTarget
+    if (target) {
+      useOrderStore.setState({ historyTarget: null })
+      setTab(target)
+    }
+    void bootstrapGate().then(() => {
+      if (target) Taro.nextTick(() => Taro.pageScrollTo({ selector: '#reservations', duration: 200 }))
+    })
   })
-
-  useEffect(() => {
-    if (isLoggedIn && !needJoin && !gateLoading) void reload()
-  }, [isLoggedIn, needJoin, gateLoading])
 
   usePullDownRefresh(async () => {
     try {
@@ -164,12 +164,18 @@ export default function OrderIndexPage() {
     }
   })
 
-  const ensureLogin = async () => {
-    if (isLoggedIn) return true
-    return requireLogin()
+  const confirmClear = async () => {
+    const result = await Taro.showModal({
+      title: '清空预约单？',
+      content: '已选菜品、用餐安排和备注都会清除。',
+      confirmText: '清空',
+      confirmColor: '#b83e27'
+    })
+    if (result.confirm) clearDraft()
   }
 
   const handleSubmit = async () => {
+    if (submitLock.current) return
     if (needJoin) {
       Taro.showToast({ title: '请先加入厨房', icon: 'none' })
       return
@@ -178,29 +184,38 @@ export default function OrderIndexPage() {
       Taro.showToast({ title: '先选一道想吃的菜吧', icon: 'none' })
       return
     }
-    if (draft.scheduledTime && draft.scheduledTime < minDate) {
+    const current = new Date()
+    const today = localDate(current)
+    if (draft.scheduledTime && draft.scheduledTime < today) {
       Taro.showToast({ title: '期望日期不能早于今天', icon: 'none' })
       return
     }
-    const ok = await ensureLogin()
-    if (!ok) return
-    // 订阅授权须在用户手势链路内；失败不挡提交
-    await requestDinerOrderStatusSubscribe()
-    const order = await submitOrder()
-    if (order) {
-      Taro.showToast({ title: order.displayTip || '厨房收到啦', icon: 'success' })
-    } else {
-      Taro.showToast({ title: '提交失败', icon: 'none' })
+    if (draft.scheduledTime === today && draft.scheduledTimeOfDay && draft.scheduledTimeOfDay <= current.toTimeString().slice(0, 5)) {
+      Taro.showToast({ title: '用餐时间已过，请重新选择', icon: 'none' })
+      return
     }
-  }
-
-  const handleMealPreset = (key: (typeof MEAL_PRESETS)[number]['key']) => {
-    const preset = MEAL_PRESETS.find((p) => p.key === key)
-    if (!preset) return
-    updateDraft({
-      scheduledTime: preset.date(),
-      scheduledTimeOfDay: preset.time
-    })
+    if (!isLoggedIn) {
+      void requireLogin()
+      return
+    }
+    submitLock.current = true
+    setSubmitting(true)
+    try {
+      // 订阅授权须在用户手势链路内；失败不挡提交
+      await requestDinerOrderStatusSubscribe()
+      if (useOrderStore.getState().draft !== draft) {
+        Taro.showToast({ title: '预约单已更新，请确认后重新提交', icon: 'none' })
+        return
+      }
+      const order = await submitOrder()
+      if (order) {
+        setTab('ACTIVE')
+        Taro.showToast({ title: order.displayTip || '厨房收到啦', icon: 'success' })
+      }
+    } finally {
+      submitLock.current = false
+      setSubmitting(false)
+    }
   }
 
   const handlePickDate = (e: { detail: { value: string } }) => {
@@ -212,8 +227,7 @@ export default function OrderIndexPage() {
   }
 
   const handlePickGuest = (e: { detail: { value: string | number } }) => {
-    const guests = [1, 2, 3, 4, 5, 6, 8, 10]
-    updateDraft({ guestCount: guests[Number(e.detail.value)] || 2 })
+    updateDraft({ guestCount: GUEST_COUNTS[Number(e.detail.value)] || 2 })
   }
 
   const goCategory = () => {
@@ -244,14 +258,6 @@ export default function OrderIndexPage() {
         })
         return
       }
-      void analyzeOrderInsight({
-        dinerText: text,
-        draftJson: JSON.stringify(result)
-      })
-        .then((insight) => {
-          if (!insight.degraded) setAiInsight(insight)
-        })
-        .catch(() => undefined)
       Taro.showToast({ title: `已生成草稿 ${result.items.length} 样`, icon: 'none' })
     } catch {
       // request toast
@@ -292,6 +298,10 @@ export default function OrderIndexPage() {
     return <Loading fullscreen text='整理预约单…' />
   }
 
+  if (gateError) {
+    return <EmptyState title='暂时无法读取厨房信息' actionText='重试' onAction={() => void bootstrapGate()} />
+  }
+
   if (needJoin) {
     return (
       <View className='order-page'>
@@ -308,76 +318,77 @@ export default function OrderIndexPage() {
 
   return (
     <View className='order-page'>
-      <ServiceSwitcher compact className='order-page__switch' />
-
-      <View className='order-page__hero'>
-        <Text className='order-page__hero-kicker'>
-          {kitchenName ? `${kitchenName} · 预约草稿` : '预约草稿'}
+      <View className='order-page__top'>
+        <ServiceSwitcher compact />
+        <Text className='order-page__jump' onClick={() => Taro.pageScrollTo({ selector: '#reservations', duration: 240 })}>
+          预约记录 ↓
         </Text>
-        <Text className='order-page__hero-title'>明天吃什么？</Text>
-        <Text className='order-page__hero-sub'>
-          确认餐次与份数后提交，厨师确认才会备餐。全程无支付。
-        </Text>
-        <View className='order-page__ord-meta'>
-          <View className='order-page__om'>
-            <Text className='order-page__om-label'>用餐日</Text>
-            <Text className='order-page__om-val'>
-              {draft.scheduledTime
-                ? `${activeMealKey.startsWith('today') ? '今天' : activeMealKey.startsWith('tomorrow') ? '明天' : ''} · ${formatShortDate(draft.scheduledTime)}`.trim()
-                : '待选择'}
-            </Text>
-          </View>
-          <View className='order-page__om'>
-            <Text className='order-page__om-label'>用餐人数</Text>
-            <Text className='order-page__om-val'>{draft.guestCount || 2} 人</Text>
-          </View>
-        </View>
-      </View>
-
-      <View
-        className='order-page__ai-entry ck-pressable'
-        onClick={() => setAiOpen(true)}
-      >
-        <View className='order-page__ai-entry-ico'>
-          <MiniIcon name='spark' size='sm' tone='primary' />
-        </View>
-        <Text className='order-page__ai-entry-txt'>说一句话点菜</Text>
-        <Text className='order-page__ai-entry-go'>去试试</Text>
       </View>
 
       {draft.items.length === 0 && (
-        <View className='order-page__cta ck-card'>
-          <Text className='order-page__cta-title'>还没有预约菜品</Text>
-          <Text className='order-page__cta-desc'>去选菜加入预约，或用 AI 说句话点菜</Text>
-          <Button className='ck-btn-primary order-page__cta-btn' onClick={goCategory}>
-            去选菜加入预约
+        <View className='order-page__hero'>
+          <Text className='order-page__hero-kicker'>{kitchenName || '我的厨房'}</Text>
+          <Text className='order-page__hero-title'>安排下一餐</Text>
+          <Text className='order-page__hero-sub'>选几道喜欢的菜，再告诉厨师什么时候开饭。</Text>
+          <Button className='order-page__cta-btn' onClick={goCategory}>
+            去选菜
           </Button>
         </View>
       )}
 
       {draft.items.length > 0 && (
-        <>
-          <View className='order-page__meal-pick'>
-            {MEAL_PRESETS.map((p) => (
-              <View
-                key={p.key}
-                className={`order-page__meal-chip ${
-                  activeMealKey === p.key ? 'order-page__meal-chip--on' : ''
-                }`}
-                onClick={() => handleMealPreset(p.key)}
+        <View className={submitting ? 'order-page__busy' : ''}>
+          <View className='order-page__hero'>
+            <Text className='order-page__hero-kicker'>{kitchenName || '我的厨房'}</Text>
+            <Text className='order-page__hero-title'>什么时候开饭？</Text>
+            <View className='order-page__meal-pick'>
+              {meals.map(p => (
+                <View
+                  key={p.label}
+                  className={`order-page__meal-chip ck-pressable ${selectedMeal === p ? 'order-page__meal-chip--on' : ''}`}
+                  onClick={() => updateDraft(selectedMeal === p
+                    ? { scheduledTime: '', scheduledTimeOfDay: '' }
+                    : { scheduledTime: p.date, scheduledTimeOfDay: p.time })}
+                >
+                  <Text>{p.label}</Text>
+                </View>
+              ))}
+            </View>
+            <View className='order-page__custom-row'>
+              <Picker mode='date' start={minDate} value={draft.scheduledTime || minDate} onChange={handlePickDate}>
+                <View className='order-page__picker'>
+                  <MiniIcon name='calendar' size='sm' tone='pine' />
+                  {draft.scheduledTime ? formatShortDate(draft.scheduledTime) : '选日期'}
+                </View>
+              </Picker>
+              <Picker mode='time' value={draft.scheduledTimeOfDay || '12:00'} onChange={handlePickTimeOfDay}>
+                <View className='order-page__picker'>
+                  <MiniIcon name='watch' size='sm' tone='pine' />
+                  {draft.scheduledTimeOfDay || '选时间'}
+                </View>
+              </Picker>
+              <Picker
+                mode='selector'
+                range={GUEST_COUNTS.map(count => `${count} 位`)}
+                value={Math.max(0, GUEST_COUNTS.indexOf(draft.guestCount))}
+                onChange={handlePickGuest}
               >
-                <Text>{p.label}</Text>
-              </View>
-            ))}
+                <View className='order-page__picker'>
+                  <MiniIcon name='people' size='sm' tone='pine' />
+                  {draft.guestCount} 位
+                </View>
+              </Picker>
+            </View>
           </View>
 
           <View className='order-page__draft'>
             <View className='order-page__draft-head'>
-              <Text className='order-page__draft-title'>已选菜品</Text>
-              <Text className='order-page__draft-chip'>{mealChip}</Text>
-              <Text className='order-page__draft-clear' onClick={clearDraft}>
-                清空
-              </Text>
+              <Text className='order-page__draft-title'>已选 {draft.items.length} 道菜</Text>
+              <View className='order-page__more ck-pressable' onClick={goCategory}>
+                <MiniIcon name='plus' tone='pine' size='sm' />
+                <Text>继续选菜</Text>
+              </View>
+              <Text className='order-page__draft-clear' onClick={confirmClear}>清空</Text>
             </View>
 
             {aiMeta?.ambiguityNote ? (
@@ -400,44 +411,9 @@ export default function OrderIndexPage() {
                   dishId={item.dishId}
                   dishName={item.dishName}
                   coverUrl={item.coverUrl}
-                  quantity={item.quantity}
-                  showDelete
-                  onInc={() => updateDraftItemQty(item.dishId, item.quantity + 1)}
-                  onDec={() => updateDraftItemQty(item.dishId, item.quantity - 1)}
                   onRemove={() => removeDraftItem(item.dishId)}
                 />
               ))}
-            </View>
-
-            <View className='order-page__custom-row'>
-              <Picker
-                mode='date'
-                start={minDate}
-                value={draft.scheduledTime || minDate}
-                onChange={handlePickDate}
-              >
-                <View className='order-page__picker order-page__picker--sm'>
-                  {draft.scheduledTime || '日期'}
-                </View>
-              </Picker>
-              <Picker
-                mode='time'
-                value={draft.scheduledTimeOfDay || '12:00'}
-                onChange={handlePickTimeOfDay}
-              >
-                <View className='order-page__picker order-page__picker--sm'>
-                  {draft.scheduledTimeOfDay || '时间'}
-                </View>
-              </Picker>
-              <Picker
-                mode='selector'
-                range={['1 位', '2 位', '3 位', '4 位', '5 位', '6 位', '8 位', '10 位']}
-                onChange={handlePickGuest}
-              >
-                <View className='order-page__picker order-page__picker--sm'>
-                  {draft.guestCount} 位
-                </View>
-              </Picker>
             </View>
 
             <View className='order-page__submit-row'>
@@ -447,9 +423,9 @@ export default function OrderIndexPage() {
                 value={draft.note}
                 onInput={(e) => updateDraft({ note: e.detail.value })}
               />
-              <View className='order-page__submit-btn' onClick={handleSubmit}>
-                <Text>提交预约</Text>
-              </View>
+              <Button className='order-page__submit-btn' loading={submitting} disabled={submitting} onClick={handleSubmit}>
+                {submitting ? '提交中' : '提交预约'}
+              </Button>
             </View>
             {subscribeReady ? (
               <Text className='order-page__subscribe-hint'>
@@ -457,8 +433,14 @@ export default function OrderIndexPage() {
               </Text>
             ) : null}
           </View>
-        </>
+        </View>
       )}
+
+      <View className='order-page__ai-entry ck-pressable' onClick={() => setAiOpen(true)}>
+        <MiniIcon name='spark' size='sm' tone='pine' />
+        <Text className='order-page__ai-entry-txt'>说句话点菜</Text>
+        <Text className='order-page__ai-entry-go'>试一试 ›</Text>
+      </View>
 
       {aiInsight && !aiInsight.degraded ? (
         <View className={`order-page__insight order-page__insight--${verdictClass(aiInsight.overallVerdict)}`}>
@@ -505,7 +487,7 @@ export default function OrderIndexPage() {
         </View>
       ) : null}
 
-      <View className='order-page__sec-row'>
+      <View id='reservations' className='order-page__sec-row'>
         <Text className='order-page__section-title'>我的预约</Text>
       </View>
 
@@ -533,10 +515,8 @@ export default function OrderIndexPage() {
         ) : filteredOrders.length === 0 ? (
           <EmptyState
             icon='order'
-            title='还没有预约记录'
-            description='挑一道喜欢的菜，告诉厨房你什么时候来'
-            actionText='去看看菜品'
-            onAction={goCategory}
+            title={tab === 'ALL' ? '还没有预约记录' : `暂无${TABS.find(t => t.key === tab)?.label}的预约`}
+            description={tab === 'ACTIVE' ? '提交后可在这里查看备餐进度' : undefined}
           />
         ) : (
           filteredOrders.map((order) => <OrderCard key={order.id} order={order} />)

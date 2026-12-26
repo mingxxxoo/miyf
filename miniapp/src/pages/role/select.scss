@@ -2,13 +2,14 @@
   min-height: 100vh;
   padding: 40px 36px 64px;
   box-sizing: border-box;
-  background: $ck-bg;
+  background: linear-gradient(155deg, #e0edda, #f6f6ef 48%);
   display: flex;
   flex-direction: column;
 
   &__title {
     display: block;
-    font-size: 40px;
+    font-size: 48px;
+    margin-top: 46px;
     font-weight: 700;
     color: $ck-ink;
     margin-bottom: 12px;
@@ -24,7 +25,7 @@
 
   &__card {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: 24px;
     padding: 32px 28px;
     background: #fff;
@@ -36,7 +37,8 @@
 
     &--on {
       border-color: $ck-primary-deep;
-      box-shadow: 0 0 0 6px $ck-ko-soft;
+      background: #eff9eb;
+      box-shadow: 0 8px 0 #b7d4bc;
     }
   }
 

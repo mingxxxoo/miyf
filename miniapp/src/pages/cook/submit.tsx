@@ -1,4 +1,4 @@
-import {Image, Picker, Text, Textarea, View} from '@tarojs/components'
+import {Image, Input, Picker, Text, Textarea, View} from '@tarojs/components'
 import Taro, {useRouter} from '@tarojs/taro'
 import {useEffect, useState} from 'react'
 import {createCookingTask, newSubmitToken} from '@/api/cookingTask'
@@ -21,9 +21,11 @@ export default function CookSubmitPage() {
 
   const [dish, setDish] = useState<DishTemplate | null>(null)
   const [candidates, setCandidates] = useState<DishTemplate[]>([])
+  const [keyword, setKeyword] = useState('')
+  const [failed, setFailed] = useState(false)
+  const [retry, setRetry] = useState(0)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
-  const [servings, setServings] = useState('2')
   const [note, setNote] = useState('')
   const [priority, setPriority] = useState(0)
   const [planDate, setPlanDate] = useState('')
@@ -34,12 +36,12 @@ export default function CookSubmitPage() {
     let alive = true
     const load = async () => {
       setLoading(true)
+      setFailed(false)
       try {
         if (initialDishId) {
           const detail = await fetchDishTemplateDetail(initialDishId)
           if (!alive) return
           setDish(detail)
-          setServings(String(detail.servings || 1))
         } else {
           const page = await fetchDishTemplates({ page: 1, rows: 50 })
           if (!alive) return
@@ -49,7 +51,7 @@ export default function CookSubmitPage() {
           setCandidates(list)
         }
       } catch {
-        // request 层已提示
+        if (alive) setFailed(true)
       } finally {
         if (alive) setLoading(false)
       }
@@ -58,11 +60,10 @@ export default function CookSubmitPage() {
     return () => {
       alive = false
     }
-  }, [initialDishId])
+  }, [initialDishId, retry])
 
   const pickDish = (item: DishTemplate) => {
     setDish(item)
-    setServings(String(item.servings || 1))
   }
 
   const resetDish = () => {
@@ -87,7 +88,6 @@ export default function CookSubmitPage() {
     try {
       const id = await createCookingTask({
         dishId: dish.id,
-        servings: Math.max(1, Number(servings) || 1),
         note: note.trim() || undefined,
         priority,
         scheduledStartTime: buildScheduledTime(),
@@ -114,7 +114,11 @@ export default function CookSubmitPage() {
     )
   }
 
+  if (failed) {
+    return <EmptyState title='读取菜品失败' actionText='重试' onAction={() => setRetry(n => n + 1)} />
+  }
   if (!dish) {
+    const filtered = candidates.filter(item => item.name.includes(keyword.trim()))
     return (
       <View className='cook-submit'>
         <View className='cook-submit__head'>
@@ -130,7 +134,9 @@ export default function CookSubmitPage() {
           />
         ) : (
           <View className='cook-submit__picks'>
-            {candidates.map((item) => (
+            <Input className='cook-submit__search' placeholder='筛选当前列表中的菜品' value={keyword} onInput={e => setKeyword(e.detail.value)} />
+            {!filtered.length && <EmptyState title='未找到匹配的菜品' actionText='清空筛选' onAction={() => setKeyword('')} />}
+            {filtered.map((item) => (
               <View key={item.id} className='cook-submit__pick' onClick={() => pickDish(item)}>
                 {item.coverUrl ? (
                   <Image className='cook-submit__pick-img' src={item.coverUrl} mode='aspectFill' />
@@ -181,23 +187,6 @@ export default function CookSubmitPage() {
       </View>
 
       <View className='cook-submit__card'>
-        <Text className='cook-submit__label'>做几份</Text>
-        <View className='cook-submit__stepper'>
-          <Text
-            className='cook-submit__step-btn'
-            onClick={() => setServings(String(Math.max(1, (Number(servings) || 1) - 1)))}
-          >
-            −
-          </Text>
-          <Text className='cook-submit__step-num'>{servings}</Text>
-          <Text
-            className='cook-submit__step-btn'
-            onClick={() => setServings(String(Math.min(99, (Number(servings) || 1) + 1)))}
-          >
-            ＋
-          </Text>
-        </View>
-
         <Text className='cook-submit__label'>优先级</Text>
         <View className='cook-submit__chips'>
           {PRIORITIES.map((item) => (
@@ -219,6 +208,7 @@ export default function CookSubmitPage() {
             onChange={(e) => setPlanDate(String(e.detail.value))}
           >
             <View className='cook-submit__plan-item'>
+              <MiniIcon name='calendar' size='sm' tone='pine' />
               <Text>{planDate || '选择日期'}</Text>
             </View>
           </Picker>
@@ -228,6 +218,7 @@ export default function CookSubmitPage() {
             onChange={(e) => setPlanTime(String(e.detail.value))}
           >
             <View className='cook-submit__plan-item'>
+              <MiniIcon name='watch' size='sm' tone='pine' />
               <Text>{planTime || '选择时间'}</Text>
             </View>
           </Picker>

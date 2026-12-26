@@ -91,9 +91,9 @@ export default function JoinKitchenPage() {
       <View className='join-page__hero'>
         <View className='join-page__hero-shade' />
         <View className='join-page__hero-body'>
-          <Text className='join-page__hero-title'>输入 6 位邀请码</Text>
+          <Text className='join-page__hero-title'>{status === 'BOUND' ? '已加入厨房' : status === 'PENDING' ? '等待厨师确认' : '输入 6 位邀请码'}</Text>
           <Text className='join-page__hero-desc'>
-            向厨师要邀请码。提交后需厨师确认，通过后即可浏览菜品与预约。
+            {status === 'BOUND' ? '可以查看菜单、挑选菜品了。' : '向厨师索取邀请码，申请通过后即可预约。'}
           </Text>
         </View>
       </View>
@@ -137,15 +137,18 @@ export default function JoinKitchenPage() {
             <Input
               className='join-page__hidden-input'
               maxlength={CODE_LEN}
+              confirmType='done'
+              onConfirm={() => { if (code.length === CODE_LEN) void submit() }}
               value={code}
               focus
               onInput={(e) => setCode(e.detail.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
             />
           </View>
-          <Text className='join-page__hint'>状态：未绑定 → 待确认 → 已绑定</Text>
+          <Text className='join-page__hint'>{code.length === CODE_LEN ? '请核对邀请码' : `还需输入 ${CODE_LEN - code.length} 位`}</Text>
           <Button
             className='join-page__btn'
             loading={busy}
+            disabled={busy || code.length !== CODE_LEN}
             onClick={() => void submit()}
           >
             {status === 'REJECTED' ? '重新申请' : '提交申请'}

@@ -1,6 +1,7 @@
 import {Image, Text, View} from '@tarojs/components'
 import Taro, {useDidShow, useRouter} from '@tarojs/taro'
 import {useState} from 'react'
+import IngredientChecklist from '@/components/IngredientChecklist'
 import {
     cancelCookingTask,
     claimCookingTask,
@@ -177,10 +178,6 @@ export default function CookTaskDetailPage() {
 
       <View className='cook-detail__meta'>
         <View className='cook-detail__meta-item'>
-          <Text className='cook-detail__meta-num'>{task.servings || 1}</Text>
-          <Text className='cook-detail__meta-label'>人份</Text>
-        </View>
-        <View className='cook-detail__meta-item'>
           <Text className='cook-detail__meta-num'>{stepStates.length}</Text>
           <Text className='cook-detail__meta-label'>步骤</Text>
         </View>
@@ -238,19 +235,7 @@ export default function CookTaskDetailPage() {
             <Text className='cook-detail__section-title'>原材料</Text>
             <Text className='cook-detail__section-count'>{snapshot.ingredients?.length} 样</Text>
           </View>
-          <View className='cook-detail__materials'>
-            {(snapshot.ingredients || []).map((item, index) => (
-              <View key={`${item.name}-${index}`} className='cook-detail__material'>
-                <Text className='cook-detail__material-name'>{item.name}</Text>
-                <Text className='cook-detail__material-amount'>
-                  {[item.amount, item.unit].filter(Boolean).join(' ') || '适量'}
-                </Text>
-                {item.processing ? (
-                  <Text className='cook-detail__material-sub'>{item.processing}</Text>
-                ) : null}
-              </View>
-            ))}
-          </View>
+          <IngredientChecklist items={snapshot.ingredients || []} kitchenId={task.kitchenId} />
         </View>
       ) : null}
 

@@ -224,8 +224,8 @@
   &__timer-card {
     margin: 24px 28px 0;
     padding: 32px 30px;
-    border-radius: 32px;
-    background: linear-gradient(155deg, #3a322c 0%, #2b2622 62%, #211d1a 100%);
+    border-radius: 42px;
+    background: radial-gradient(circle at 100% 0, #285944 0 14%, transparent 14.5%), #10392d;
     color: #fff;
     box-shadow: 0 18px 40px rgba(43, 38, 34, 0.28);
 
@@ -282,11 +282,12 @@
   &__timer-value {
     display: block;
     margin-top: 4px;
-    font-size: 104px;
+    font-size: 96px;
+    text-align: center;
     font-weight: 800;
     line-height: 1.1;
     letter-spacing: 2px;
-    color: #ffd9b0;
+    color: #d8f59c;
     font-variant-numeric: tabular-nums;
 
     &--alert {
@@ -403,6 +404,14 @@
     border: 1px solid $ck-line;
   }
 
+  &__list-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    color: $ck-primary-deep;
+    font-size: 24px;
+  }
+
   &__list-title {
     display: block;
     margin-bottom: 8px;
@@ -413,8 +422,8 @@
 
   &__row {
     display: flex;
-    gap: 18px;
-    padding: 22px 0;
+    gap: 22px;
+    padding: 32px 0;
     border-bottom: 1px solid $ck-line;
 
     &:last-child {
@@ -483,7 +492,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
-    margin-top: 8px;
+    margin-top: 14px;
   }
 
   &__row-timer {
@@ -500,14 +509,15 @@
   &__row-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 14px;
+    gap: 18px;
+    margin-top: 22px;
+    &:empty { display: none; }
   }
 
   &__row-btn {
     min-width: 120px;
-    height: 72px;
-    line-height: 72px;
+    height: 84px;
+    line-height: 84px;
     padding: 0 24px;
     text-align: center;
     border-radius: 16px;

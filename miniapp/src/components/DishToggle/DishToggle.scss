@@ -1,0 +1,30 @@
+.dish-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 80px;
+  height: 80px;
+  background: #e4f6c6;
+  border: 3px solid rgba(255, 255, 255, .86);
+  border-radius: 99px;
+  color: #154739;
+  box-shadow: 0 4px 14px rgba(12, 48, 34, .14);
+  transition: background-color .16s, transform .12s;
+
+  &--wide {
+    gap: 8px;
+    width: auto;
+    padding: 0 26px;
+    font-size: 26px;
+    font-weight: 700;
+  }
+
+  &--selected {
+    color: white;
+    background: #137253;
+  }
+
+  &--pressed { transform: scale(.92); }
+}

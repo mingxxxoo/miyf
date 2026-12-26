@@ -37,23 +37,27 @@
 
   &__content {
     flex: 1;
-    padding-bottom: 32px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    padding-bottom: 44px;
   }
+
+  &--last &__content { padding-bottom: 0; }
 
   &__title {
     display: block;
     font-size: 30px;
     font-weight: 600;
     color: $ck-text;
-    margin-bottom: 8px;
+    margin-bottom: 16px;
   }
 
   &__desc {
     display: block;
-    font-size: $ck-font-caption;
+    font-size: 28px;
     color: $ck-muted;
-    line-height: 1.7;
-    margin-bottom: 8px;
+    line-height: 1.8;
+    margin-bottom: 16px;
   }
 
   &__duration {

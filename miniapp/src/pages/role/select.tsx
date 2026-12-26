@@ -39,7 +39,7 @@ export default function RoleSelectPage() {
 
   return (
     <View className='role-select'>
-      <Text className='role-select__title'>选择身份</Text>
+      <Text className='role-select__title'>今天，谁来掌勺？</Text>
       <Text className='role-select__sub'>
         {hasBoth
           ? '同一账号可切换。先选一个工作台开始。'
@@ -54,7 +54,7 @@ export default function RoleSelectPage() {
           <MiniIcon name='dish' size='md' tone='primary' />
         </View>
         <View className='role-select__copy'>
-          <Text className='role-select__name'>我是吃饭的</Text>
+          <Text className='role-select__name'>我是食客 {picked === 'DINER' ? '✓' : ''}</Text>
           <Text className='role-select__desc'>
             {user?.diner ? '切换到食客菜单' : '用邀请码加入厨房，浏览在售菜，预约今天吃什么。'}
           </Text>
@@ -69,7 +69,7 @@ export default function RoleSelectPage() {
           <MiniIcon name='kitchen' size='md' tone='primary' />
         </View>
         <View className='role-select__copy'>
-          <Text className='role-select__name'>我是干活的</Text>
+          <Text className='role-select__name'>我是厨师 {picked === 'CHEF' ? '✓' : ''}</Text>
           <Text className='role-select__desc'>
             {user?.chef ? '切换到厨师工作台' : '经营一个厨房：菜品、预约处理、邀请食客。'}
           </Text>

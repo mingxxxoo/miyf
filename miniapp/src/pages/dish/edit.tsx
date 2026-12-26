@@ -10,6 +10,9 @@ import {
     uploadDishTemplateImage
 } from '@/api/dishTemplate'
 import MiniIcon from '@/components/MiniIcon'
+import IngredientPicker from '@/components/IngredientPicker'
+import {useIngredientDraft} from '@/hooks/useIngredientDraft'
+import IngredientIcon from '@/components/IngredientIcon'
 import type {DishTemplate, DishTemplateIngredient, DishTemplateStep, DishTimerType} from '@/types'
 import type {DishAiDraft} from '@/utils/dishAiDraft'
 import {clearDishAiDraft, loadDishAiDraft} from '@/utils/dishAiDraft'
@@ -32,6 +35,7 @@ const TIMER_OPTIONS: { value: DishTimerType; label: string }[] = [
 ]
 
 interface IngredientForm {
+  showOptions?: boolean
   name: string
   amount: string
   unit: string
@@ -42,6 +46,7 @@ interface IngredientForm {
 }
 
 interface StepForm {
+  collapsed?: boolean
   title: string
   description: string
   durationMinutes: string
@@ -52,16 +57,6 @@ interface StepForm {
   canUndo: boolean
   image: string
   expanded: boolean
-}
-
-const EMPTY_INGREDIENT: IngredientForm = {
-  name: '',
-  amount: '',
-  unit: '',
-  processing: '',
-  substitute: '',
-  note: '',
-  required: true
 }
 
 const EMPTY_STEP: StepForm = {
@@ -79,6 +74,7 @@ const EMPTY_STEP: StepForm = {
 
 function toIngredientForm(item: DishTemplateIngredient): IngredientForm {
   return {
+    showOptions: Boolean(item.substitute || item.required === false),
     name: item.name || '',
     amount: item.amount || '',
     unit: item.unit || '',
@@ -101,7 +97,7 @@ function toStepForm(step: DishTemplateStep): StepForm {
     required: step.required !== false,
     canUndo: step.canUndo !== false,
     image: step.image || '',
-    expanded: Boolean(step.warning || step.completionHint || step.durationSeconds)
+    expanded: Boolean(step.warning || step.completionHint)
   }
 }
 
@@ -135,11 +131,12 @@ export default function DishTemplateEditPage() {
   const [sourceType, setSourceType] = useState('MANUAL')
   const [sourceUrl, setSourceUrl] = useState('')
   const [showMore, setShowMore] = useState(false)
-  const [ingredients, setIngredients] = useState<IngredientForm[]>([{...EMPTY_INGREDIENT}])
+  const [ingredients, setIngredients] = useState<IngredientForm[]>([])
   const [steps, setSteps] = useState<StepForm[]>([{...EMPTY_STEP}])
 
   useEffect(() => {
     if (!templateId) return
+    void Taro.setNavigationBarTitle({title: '编辑菜品'})
     let alive = true
     const load = async () => {
       try {
@@ -154,9 +151,7 @@ export default function DishTemplateEditPage() {
         setTags(tpl.tags || [])
         setSourceType(tpl.sourceType || 'MANUAL')
         setSourceUrl(tpl.sourceUrl || '')
-        setIngredients(
-          tpl.ingredients.length > 0 ? tpl.ingredients.map(toIngredientForm) : [{...EMPTY_INGREDIENT}]
-        )
+        setIngredients(tpl.ingredients.map(toIngredientForm))
         setSteps(tpl.steps.length > 0 ? tpl.steps.map(toStepForm) : [{...EMPTY_STEP}])
         if (tpl.status === 'archived') {
           Taro.showToast({ title: '已归档，仅可查看', icon: 'none' })
@@ -191,11 +186,7 @@ export default function DishTemplateEditPage() {
     setTags(draft.tags || [])
     setSourceType(draft.sourceType || 'AI_TEXT')
     setSourceUrl(draft.sourceUrl || '')
-    setIngredients(
-      draft.ingredients && draft.ingredients.length > 0
-        ? draft.ingredients.map(toIngredientForm)
-        : [{...EMPTY_INGREDIENT}]
-    )
+    setIngredients((draft.ingredients || []).filter(item => item.name?.trim()).map(toIngredientForm))
     setSteps(
       draft.steps && draft.steps.length > 0 ? draft.steps.map(toStepForm) : [{...EMPTY_STEP}]
     )
@@ -209,6 +200,24 @@ export default function DishTemplateEditPage() {
   }, [steps])
 
   const readOnly = detail?.status === 'archived'
+  const draft = useIngredientDraft(`template:${templateId || (fromAi ? 'ai' : 'new')}`, {
+    name, description, servings, difficulty, coverImage, tags, tagInput, sourceType, sourceUrl,
+    showMore, ingredients, steps, aiDraft
+  }, saved => {
+    setName(saved.name)
+    setDescription(saved.description)
+    setServings(saved.servings)
+    setDifficulty(saved.difficulty)
+    setCoverImage(saved.coverImage)
+    setTags(saved.tags)
+    setTagInput(saved.tagInput)
+    setSourceType(saved.sourceType)
+    setSourceUrl(saved.sourceUrl)
+    setShowMore(saved.showMore)
+    setIngredients(saved.ingredients)
+    setSteps(saved.steps)
+    setAiDraft(saved.aiDraft)
+  }, !loading && !readOnly && (!templateId || !!detail))
 
   const chooseCover = async () => {
     if (readOnly) return
@@ -273,6 +282,35 @@ export default function DishTemplateEditPage() {
     })
   }
 
+  const scrollToItem = (selector: string) => {
+    // 等新增或折叠的内容渲染完成，避开顶部固定导航。
+    Taro.nextTick(() => Taro.pageScrollTo({selector, offsetTop: -60, duration: 200}))
+  }
+
+  const addStep = () => {
+    setSteps(prev => [...prev.map(step => step.description.trim() ? {...step, collapsed: true} : step), {...EMPTY_STEP}])
+    scrollToItem(`#step-${steps.length}`)
+  }
+
+  const stepMenu = async (index: number) => {
+    const actions: {label: string; delta: number}[] = []
+    if (index > 0) actions.push({label: '上移一步', delta: -1})
+    if (index < steps.length - 1) actions.push({label: '下移一步', delta: 1})
+    actions.push({label: '删除这一步', delta: 0})
+    const result = await Taro.showActionSheet({itemList: actions.map(action => action.label)}).catch(() => null)
+    if (!result) return
+    const {delta} = actions[result.tapIndex]
+    if (delta) {
+      moveStep(index, delta)
+      scrollToItem(`#step-${index + delta}`)
+      return
+    }
+    const {confirm} = await Taro.showModal({
+      title: `删除第 ${index + 1} 步？`, content: '其余步骤会自动重新编号。', confirmText: '删除', confirmColor: '#b83e27'
+    })
+    if (confirm) setSteps(prev => prev.filter((_, i) => i !== index))
+  }
+
   const addTag = () => {
     const value = tagInput.trim()
     if (!value) return
@@ -318,6 +356,8 @@ export default function DishTemplateEditPage() {
         step.completionHint.trim()
       if (!hasContent) continue
       if (!step.description.trim()) {
+        updateStep(i, {collapsed: false})
+        scrollToItem(`#step-${i}`)
         Taro.showToast({ title: `第 ${i + 1} 步请填写操作说明`, icon: 'none' })
         return null
       }
@@ -377,6 +417,7 @@ export default function DishTemplateEditPage() {
     try {
       if (templateId) {
         await updateDishTemplate(templateId, payload)
+        draft.clear()
         if (publishAfter) {
           await publishDishTemplate(templateId)
         }
@@ -384,6 +425,7 @@ export default function DishTemplateEditPage() {
         setTimeout(() => Taro.navigateBack(), 400)
       } else {
         const id = await createDishTemplate(payload)
+        draft.clear()
         clearDishAiDraft()
         if (publishAfter) {
           await publishDishTemplate(id)
@@ -411,10 +453,12 @@ export default function DishTemplateEditPage() {
     try {
       if (templateId) {
         await updateDishTemplate(templateId, payload)
+        draft.clear()
         Taro.showToast({ title: '已保存', icon: 'success' })
         setTimeout(() => Taro.navigateBack(), 400)
       } else {
         const id = await createDishTemplate(payload)
+        draft.clear()
         clearDishAiDraft()
         Taro.showToast({ title: '已存为预创建', icon: 'success' })
         setTimeout(() => {
@@ -440,6 +484,11 @@ export default function DishTemplateEditPage() {
 
   return (
     <View className='tpl-edit'>
+      <View className='tpl-edit__nav'>
+        <Text onClick={() => Taro.pageScrollTo({scrollTop: 0, duration: 200})}>基本信息</Text>
+        <Text onClick={() => Taro.pageScrollTo({selector: '#ingredients', offsetTop: -54, duration: 200})}>食材 {ingredients.length}</Text>
+        <Text onClick={() => Taro.pageScrollTo({selector: '#steps', offsetTop: -54, duration: 200})}>步骤 {steps.length}</Text>
+      </View>
       <View className='tpl-edit__cover-card' onClick={() => void chooseCover()}>
         {coverImage ? (
           <Image
@@ -512,24 +561,6 @@ export default function DishTemplateEditPage() {
 
         <View className='tpl-edit__row'>
           <View className='tpl-edit__half'>
-            <Text className='tpl-edit__label'>建议份数</Text>
-            <View className='tpl-edit__stepper'>
-              <Text
-                className='tpl-edit__stepper-btn'
-                onClick={() => setServings(String(Math.max(1, (Number(servings) || 1) - 1)))}
-              >
-                −
-              </Text>
-              <Text className='tpl-edit__stepper-num'>{servings}</Text>
-              <Text
-                className='tpl-edit__stepper-btn'
-                onClick={() => setServings(String(Math.min(99, (Number(servings) || 1) + 1)))}
-              >
-                ＋
-              </Text>
-            </View>
-          </View>
-          <View className='tpl-edit__half'>
             <Text className='tpl-edit__label'>难度</Text>
             <Picker
               mode='selector'
@@ -587,38 +618,32 @@ export default function DishTemplateEditPage() {
         ) : null}
       </View>
 
-      <View className='tpl-edit__section'>
+      <View id='ingredients' className='tpl-edit__section'>
         <View className='tpl-edit__section-head'>
           <View>
             <Text className='tpl-edit__section-title'>原材料</Text>
-            <Text className='tpl-edit__section-sub'>写清用量与处理方式，做菜时不慌</Text>
+            <Text className='tpl-edit__section-sub'>从原料库选择食材，再调整用量和处理方式</Text>
           </View>
-          <Text
-            className='tpl-edit__section-add'
-            onClick={() => setIngredients((prev) => [...prev, {...EMPTY_INGREDIENT}])}
-          >
-            ＋ 加一样
-          </Text>
         </View>
 
+        {!readOnly && <IngredientPicker saveDraft={draft.save} names={ingredients.map(item => item.name)} onPick={(item, amount) => {
+          const next = toIngredientForm({name: item.name, amount, unit: item.unit, processing: item.processing})
+          setIngredients(prev => [...prev, next])
+        }} />}
         {ingredients.map((item, index) => (
-          <View key={`ing-${index}`} className='tpl-edit__item'>
+          <View id={`ingredient-${index}`} key={`ing-${index}`} className='tpl-edit__item'>
             <View className='tpl-edit__item-head'>
-              <Text className='tpl-edit__item-index'>原料 {index + 1}</Text>
-              <Text
+              <View className='tpl-edit__item-index'>
+                <IngredientIcon name={item.name} />
+                <Text>{item.name}</Text>
+              </View>
+              {!readOnly && <Text
                 className='tpl-edit__item-del'
                 onClick={() => setIngredients((prev) => prev.filter((_, i) => i !== index))}
               >
                 删除
-              </Text>
+              </Text>}
             </View>
-            <Input
-              className='tpl-edit__input'
-              value={item.name}
-              disabled={readOnly}
-              placeholder='名称，如：鸡蛋'
-              onInput={(e) => updateIngredient(index, {name: e.detail.value})}
-            />
             <View className='tpl-edit__row'>
               <Input
                 className='tpl-edit__input tpl-edit__half'
@@ -642,14 +667,19 @@ export default function DishTemplateEditPage() {
               placeholder='处理方式，如：打散、切丁'
               onInput={(e) => updateIngredient(index, {processing: e.detail.value})}
             />
-            <View className='tpl-edit__row'>
-              <Input
-                className='tpl-edit__input tpl-edit__half'
-                value={item.substitute}
-                disabled={readOnly}
-                placeholder='替代方案（选填）'
-                onInput={(e) => updateIngredient(index, {substitute: e.detail.value})}
-              />
+            <Text className='tpl-edit__options' onClick={() => updateIngredient(index, {showOptions: !item.showOptions})}>
+              {item.showOptions ? '收起设置 ▴' : '替代食材与是否必需 ▾'}
+            </Text>
+            {item.showOptions && <View>
+              {item.substitute ? (
+                <View className='tpl-edit__item-head'>
+                  <Text>可用 {item.substitute} 代替</Text>
+                  {!readOnly && <Text className='tpl-edit__item-del' onClick={() => updateIngredient(index, {substitute: ''})}>移除</Text>}
+                </View>
+              ) : !readOnly && (
+                <IngredientPicker substitute names={[item.name]} saveDraft={draft.save}
+                  onPick={row => updateIngredient(index, {substitute: row.name})} />
+              )}
               <View className='tpl-edit__switch-half'>
                 <Text className='tpl-edit__switch-label'>必需</Text>
                 <Switch
@@ -659,12 +689,12 @@ export default function DishTemplateEditPage() {
                   onChange={(e) => updateIngredient(index, {required: e.detail.value})}
                 />
               </View>
-            </View>
+            </View>}
           </View>
         ))}
       </View>
 
-      <View className='tpl-edit__section'>
+      <View id='steps' className='tpl-edit__section'>
         <View className='tpl-edit__section-head'>
           <View>
             <Text className='tpl-edit__section-title'>做菜步骤</Text>
@@ -672,69 +702,34 @@ export default function DishTemplateEditPage() {
               {steps.length} 步 · 合计 {totalMinutes > 0 ? `${totalMinutes} 分钟` : '未估时'}
             </Text>
           </View>
-          <Text
-            className='tpl-edit__section-add'
-            onClick={() => setSteps((prev) => [...prev, {...EMPTY_STEP}])}
-          >
-            ＋ 加一步
-          </Text>
         </View>
 
         {steps.map((step, index) => (
-          <View key={`step-${index}`} className='tpl-edit__step'>
+          <View id={`step-${index}`} key={`step-${index}`} className='tpl-edit__step'>
             <View className='tpl-edit__step-head'>
-              <View className='tpl-edit__step-badge'>
+              <View className='tpl-edit__step-badge' onClick={() => updateStep(index, {collapsed: !step.collapsed})}>
                 <Text className='tpl-edit__step-num'>{index + 1}</Text>
-                <Text className='tpl-edit__step-label'>步骤</Text>
+                <Text className='tpl-edit__step-label'>
+                  {step.collapsed ? step.title.trim() || step.description.trim() || '待填写' : '操作说明'}
+                </Text>
+                <Text className='tpl-edit__fold'>{step.collapsed ? '展开 ▾' : '收起 ▴'}</Text>
               </View>
-              <View className='tpl-edit__step-tools'>
-                <Text className='tpl-edit__tool' onClick={() => moveStep(index, -1)}>
-                  上移
-                </Text>
-                <Text className='tpl-edit__tool' onClick={() => moveStep(index, 1)}>
-                  下移
-                </Text>
-                <Text
-                  className='tpl-edit__tool tpl-edit__tool--danger'
-                  onClick={() => setSteps((prev) => prev.filter((_, i) => i !== index))}
-                >
-                  删除
-                </Text>
-              </View>
+              {!readOnly && <Text className='tpl-edit__tool' onClick={() => void stepMenu(index)}>更多</Text>}
             </View>
 
-            <Input
-              className='tpl-edit__input'
-              value={step.title}
-              disabled={readOnly}
-              placeholder='小标题（选填），如：热锅下油'
-              onInput={(e) => updateStep(index, {title: e.detail.value})}
-            />
+            {!step.collapsed && <View className='tpl-edit__step-body'>
             <Textarea
               className='tpl-edit__textarea'
               value={step.description}
               disabled={readOnly}
               maxlength={500}
-              placeholder='这一步具体做什么、做到什么程度'
+              autoHeight
+              placeholder='例如，番茄切块，小火炒至出汁'
               onInput={(e) => updateStep(index, {description: e.detail.value})}
             />
 
-            <View className='tpl-edit__row'>
-              <Input
-                className='tpl-edit__input tpl-edit__half'
-                type='number'
-                value={step.durationMinutes}
-                disabled={readOnly}
-                placeholder='预计分钟数'
-                onInput={(e) => {
-                  const minutes = Number(e.detail.value)
-                  updateStep(index, {
-                    durationMinutes: e.detail.value,
-                    timerType:
-                      minutes > 0 && step.timerType === 'none' ? 'countdown' : step.timerType
-                  })
-                }}
-              />
+            <View>
+              <Text className='tpl-edit__label'>计时方式</Text>
               <View className='tpl-edit__timers'>
                 {TIMER_OPTIONS.map((option) => (
                   <Text
@@ -743,7 +738,7 @@ export default function DishTemplateEditPage() {
                       step.timerType === option.value ? 'tpl-edit__timer--on' : ''
                     }`}
                     onClick={() =>
-                      updateStep(index, {
+                      !readOnly && updateStep(index, {
                         timerType: option.value,
                         durationMinutes:
                           option.value === 'none' ? '' : step.durationMinutes || '5'
@@ -754,14 +749,26 @@ export default function DishTemplateEditPage() {
                   </Text>
                 ))}
               </View>
+              {(step.timerType !== 'none' || !!step.durationMinutes) && (
+                <View className='tpl-edit__duration'>
+                  <Text>预计用时</Text>
+                  <Input className='tpl-edit__input tpl-edit__half' type='number' value={step.durationMinutes}
+                    disabled={readOnly} placeholder='输入分钟数'
+                    onInput={e => updateStep(index, {durationMinutes: e.detail.value})} />
+                  <Text>分钟</Text>
+                </View>
+              )}
             </View>
 
             <View className='tpl-edit__step-extra'>
-              <Text className='tpl-edit__more-toggle' onClick={() => updateStep(index, {expanded: !step.expanded})}>
-                {step.expanded ? '收起提示 ▴' : '风险 / 完成提示 ▾'}
+              <Text className='tpl-edit__options' onClick={() => updateStep(index, {expanded: !step.expanded})}>
+                {step.expanded ? '收起补充信息 ▴' : `${step.title || '小标题与提示'} ▾`}
               </Text>
               {step.expanded ? (
                 <View>
+                  <Input className='tpl-edit__input' value={step.title} disabled={readOnly}
+                    placeholder='小标题（选填），如热锅下油'
+                    onInput={e => updateStep(index, {title: e.detail.value})} />
                   <Input
                     className='tpl-edit__input'
                     value={step.warning}
@@ -784,18 +791,24 @@ export default function DishTemplateEditPage() {
               {step.image ? (
                 <View className='tpl-edit__step-thumb-wrap'>
                   <Image className='tpl-edit__step-thumb' src={step.image} mode='aspectFill' />
-                  <Text className='tpl-edit__step-thumb-del' onClick={() => updateStep(index, {image: ''})}>
+                  {!readOnly && <Text className='tpl-edit__step-thumb-del' onClick={() => updateStep(index, {image: ''})}>
                     ×
-                  </Text>
+                  </Text>}
                 </View>
-              ) : (
+              ) : !readOnly && (
                 <Text className='tpl-edit__step-img' onClick={() => void chooseStepImage(index)}>
                   ＋ 步骤图
                 </Text>
               )}
             </View>
+            </View>}
           </View>
         ))}
+        {!readOnly && (
+          <View className='tpl-edit__next ck-pressable' onClick={addStep}>
+            {steps.length ? '＋ 添加下一步' : '＋ 添加第一步'}
+          </View>
+        )}
       </View>
 
       {readOnly ? (
@@ -806,8 +819,8 @@ export default function DishTemplateEditPage() {
         <View className='tpl-edit__actions'>
           {templateId ? (
             <>
-              <Text className='tpl-edit__btn tpl-edit__btn--ghost' onClick={() => void save(false)}>
-                保存修改
+              <Text className={`tpl-edit__btn tpl-edit__btn--${detail?.publishable ? 'ghost' : 'main'}`} onClick={() => void save(false)}>
+                {saving ? '保存中…' : '保存修改'}
               </Text>
               {detail?.publishable ? (
                 <Text className='tpl-edit__btn tpl-edit__btn--main' onClick={() => void save(true)}>

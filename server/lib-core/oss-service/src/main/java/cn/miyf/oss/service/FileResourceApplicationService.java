@@ -259,14 +259,23 @@ public class FileResourceApplicationService {
      * @history 1.00 2026-09-10 XieMingJie Created.
      */
     public void assertReadable(Long fileId, boolean signedAccessOk) {
-        if (signedAccessOk) {
-            requireMeta(fileId);
-            return;
-        }
+        requireReadableMeta(fileId, signedAccessOk);
+    }
+
+    /**
+     * 查询并校验资源索引，供读取请求在鉴权后复用同一份元数据。
+     *
+     * @param fileId         文件 ID
+     * @param signedAccessOk 请求携带的 exp/sig 是否已校验通过
+     * @return 已通过读取鉴权的元数据
+     * @throws BusinessException 文件不存在或无权访问
+     */
+    public SysResourceIndexEntity requireReadableMeta(Long fileId, boolean signedAccessOk) {
         SysResourceIndexEntity meta = requireMeta(fileId);
-        if (!canAccess(meta, FileOperationType.READ)) {
+        if (!signedAccessOk && !canAccess(meta, FileOperationType.READ)) {
             throw new BusinessException(ErrorCode.FORBIDDEN, "无权访问该文件");
         }
+        return meta;
     }
 
     /**
@@ -277,7 +286,16 @@ public class FileResourceApplicationService {
      * @history 1.00 2026-09-09 XieMingJie Created.
      */
     public InputStream open(Long fileId) {
-        SysResourceIndexEntity meta = requireMeta(fileId);
+        return openIndexedFile(requireMeta(fileId));
+    }
+
+    /**
+     * 按已查询的资源索引打开文件，兼容历史文件记录中的存储路径。
+     *
+     * @param meta 已加载且可读取的资源索引
+     * @return 文件输入流，由调用方关闭
+     */
+    public InputStream openIndexedFile(SysResourceIndexEntity meta) {
         return fileStorageService.open(meta.getPath());
     }
 

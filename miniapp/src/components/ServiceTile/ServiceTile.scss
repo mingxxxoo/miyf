@@ -1,7 +1,7 @@
 .service-tile {
   position: relative;
   overflow: hidden;
-  border-radius: 20px;
+  border-radius: 28px;
   padding: 28px 24px;
   border: 1px solid $ck-line;
   background: #fff;
@@ -22,8 +22,8 @@
   }
 
   &--chef {
-    background: linear-gradient(160deg, #fff8ef, #fff1e2);
-    border-color: #f3d9b8;
+    background: #fff2e9;
+    border-color: #f6dfce;
 
     &::after {
       background: rgba(240, 123, 31, 0.12);
@@ -42,7 +42,7 @@
   &__ico {
     width: 72px;
     height: 72px;
-    border-radius: 16px;
+    border-radius: 24px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -53,7 +53,7 @@
   }
 
   &--chef &__ico {
-    background: $ck-ko-soft;
+    background: #ffe5d9;
   }
 
   &--health &__ico {
@@ -73,7 +73,7 @@
     display: block;
     margin-top: 8px;
     font-size: 22px;
-    color: $ck-muted;
+    color: #57655d;
     line-height: 1.45;
     position: relative;
     z-index: 1;

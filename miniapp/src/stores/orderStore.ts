@@ -1,7 +1,7 @@
 import Taro from '@tarojs/taro'
 import {create} from 'zustand'
 import type {OrderDraftAiResult, OrderDraftAiUnmatched, OrderInsightAiResult} from '@/api/ai'
-import {fetchDishDetail} from '@/api/dish'
+import {analyzeOrderInsight} from '@/api/ai'
 import * as orderApi from '@/api/order'
 import type {Order, OrderItem} from '@/types'
 
@@ -10,7 +10,7 @@ const DRAFT_KEY = 'miyf_order_draft'
 interface OrderDraft {
   items: OrderItem[]
   scheduledTime: string
-  /** 期望用餐时间 HH:mm（选填，写入备注） */
+  /** 期望用餐时间 HH:mm（选填，提交为 mealTime） */
   scheduledTimeOfDay: string
   note: string
   guestCount: number
@@ -24,23 +24,25 @@ interface AiDraftMeta {
 }
 
 interface OrderState {
+  /** 从个人中心切到预约 tab 时使用一次，避免将筛选写入本地缓存。 */
+  historyTarget: 'ACTIVE' | 'COMPLETED' | null
   orders: Order[]
   currentOrder: Order | null
   draft: OrderDraft
   aiMeta: AiDraftMeta | null
   aiInsight: OrderInsightAiResult | null
   loading: boolean
+  listLoading: boolean
+  detailLoading: boolean
   loadError: boolean
   detailError: boolean
   fetchOrders: (status?: string) => Promise<void>
   fetchOrderDetail: (id: string) => Promise<void>
   setDraftItem: (item: OrderItem) => void
-  updateDraftItemQty: (dishId: string, quantity: number) => void
   removeDraftItem: (dishId: string) => void
-  updateDraft: (patch: Partial<OrderDraft>) => void
+  updateDraft: (patch: Partial<Omit<OrderDraft, 'items'>>) => void
   clearDraft: () => void
   applyAiDraft: (result: OrderDraftAiResult, dinerText: string) => void
-  setAiInsight: (insight: OrderInsightAiResult | null) => void
   clearAiAssist: () => void
   submitOrder: () => Promise<Order | null>
   cancelOrder: (id: string) => Promise<Order | null>
@@ -54,10 +56,14 @@ const emptyDraft = (): OrderDraft => ({
   guestCount: 2
 })
 
-function clampQty(quantity: number): number {
-  const n = Math.round(Number(quantity))
-  if (!Number.isFinite(n)) return 1
-  return Math.min(20, Math.max(1, n))
+/** 旧草稿和 AI 结果可能含重复菜品。每道菜只选一次，兼容预约接口的必填数量。 */
+function uniqueDishes(items: OrderItem[]): OrderItem[] {
+  const seen = new Set<string>()
+  return items.filter(item => {
+    if (!item?.dishId || seen.has(item.dishId)) return false
+    seen.add(item.dishId)
+    return true
+  }).map(item => ({ ...item, quantity: 1 }))
 }
 
 function persistDraft(draft: OrderDraft) {
@@ -73,12 +79,7 @@ function readStoredDraft(): OrderDraft {
     const raw = Taro.getStorageSync(DRAFT_KEY) as Partial<OrderDraft> | ''
     if (!raw || typeof raw !== 'object') return emptyDraft()
     const items = Array.isArray(raw.items)
-      ? raw.items
-          .filter((i) => i && i.dishId)
-          .map((i) => ({
-            ...i,
-            quantity: clampQty(i.quantity)
-          }))
+      ? uniqueDishes(raw.items)
       : []
     return {
       items,
@@ -117,68 +118,63 @@ function mealTypeToTime(mealType?: string): string {
 
 function setDraft(set: (partial: Partial<OrderState>) => void, draft: OrderDraft) {
   persistDraft(draft)
-  set({ draft })
+  set({ draft, aiInsight: null })
 }
 
+// 页面显示和下拉刷新可能重叠，列表和详情各自只接收最后一次请求的结果。
+let listRequest = 0
+let detailRequest = 0
+
 export const useOrderStore = create<OrderState>((set, getState) => ({
+  historyTarget: null,
   orders: [],
   currentOrder: null,
   draft: readStoredDraft(),
   aiMeta: null,
   aiInsight: null,
   loading: false,
+  listLoading: false,
+  detailLoading: false,
   loadError: false,
   detailError: false,
 
   fetchOrders: async (status) => {
-    set({ loading: true })
+    const request = ++listRequest
+    set({ listLoading: true })
     try {
       const page = await orderApi.fetchMyOrders({
         status: status || undefined,
         page: 1,
         rows: 100
       })
-      set({ orders: page.records || [], loading: false, loadError: false })
+      if (request !== listRequest) return
+      set({ orders: page.records || [], listLoading: false, loadError: false })
     } catch {
-      set({ loading: false, loadError: true })
+      if (request === listRequest) set({ listLoading: false, loadError: true })
     }
   },
 
   fetchOrderDetail: async (id) => {
-    const prev = getState().currentOrder
-    const softKeep = prev && prev.id === id
-    set({ loading: true, detailError: false })
+    const request = ++detailRequest
+    set({ detailLoading: true, detailError: false })
     try {
       const order = await orderApi.fetchOrderDetail(id)
-      set({ currentOrder: order, loading: false, detailError: false })
+      if (request !== detailRequest) return
+      set({ currentOrder: order, detailLoading: false, detailError: false })
     } catch {
-      if (softKeep) {
-        set({ loading: false, detailError: true })
-      } else {
-        set({ currentOrder: null, loading: false, detailError: true })
-      }
+      if (request !== detailRequest) return
+      const current = getState().currentOrder
+      set({ currentOrder: current?.id === id ? current : null, detailLoading: false, detailError: true })
     }
   },
 
   setDraftItem: (item) => {
     const { draft } = getState()
-    const nextItem = { ...item, quantity: clampQty(item.quantity) }
+    const nextItem = { ...item, quantity: 1 }
     const existing = draft.items.find((i) => i.dishId === nextItem.dishId)
     const items = existing
       ? draft.items.map((i) => (i.dishId === nextItem.dishId ? { ...i, ...nextItem } : i))
       : [...draft.items, nextItem]
-    setDraft(set, { ...draft, items })
-  },
-
-  updateDraftItemQty: (dishId, quantity) => {
-    const { draft } = getState()
-    if (quantity < 1) {
-      const items = draft.items.filter((i) => i.dishId !== dishId)
-      setDraft(set, { ...draft, items })
-      return
-    }
-    const qty = clampQty(quantity)
-    const items = draft.items.map((i) => (i.dishId === dishId ? { ...i, quantity: qty } : i))
     setDraft(set, { ...draft, items })
   },
 
@@ -198,16 +194,17 @@ export const useOrderStore = create<OrderState>((set, getState) => ({
   },
 
   applyAiDraft: (result, dinerText) => {
+    if (!result.items?.length) return
     const items: OrderItem[] = (result.items || []).map((i) => ({
       dishId: i.dishId,
       dishName: i.dishName,
-      quantity: clampQty(i.quantity),
+      quantity: 1,
       note: i.itemNote,
       remark: i.itemNote
     }))
     const timeOfDay = mealTypeToTime(result.mealType)
     const next: OrderDraft = {
-      items,
+      items: uniqueDishes(items),
       scheduledTime: result.mealDate || '',
       scheduledTimeOfDay: timeOfDay,
       note: result.note || '',
@@ -216,8 +213,10 @@ export const useOrderStore = create<OrderState>((set, getState) => ({
           ? result.guestCount
           : 2
     }
-    setDraft(set, next)
+    if (!next.items.length) return
+    persistDraft(next)
     set({
+      draft: next,
       aiMeta: {
         dinerText,
         ambiguityNote: result.ambiguityNote,
@@ -225,10 +224,13 @@ export const useOrderStore = create<OrderState>((set, getState) => ({
       },
       aiInsight: null
     })
-  },
-
-  setAiInsight: (insight) => {
-    set({ aiInsight: insight })
+    // 分析只适用于生成时的草稿，编辑、清空或重新生成后丢弃迟到的结果。
+    void analyzeOrderInsight({ dinerText, draftJson: JSON.stringify(result) })
+      .then((insight) => {
+        const { draft, aiMeta } = getState()
+        if (draft === next && aiMeta && !insight.degraded) set({ aiInsight: insight })
+      })
+      .catch(() => undefined)
   },
 
   clearAiAssist: () => {
@@ -236,33 +238,12 @@ export const useOrderStore = create<OrderState>((set, getState) => ({
   },
 
   submitOrder: async () => {
-    const { draft } = getState()
-    if (!draft.items.length) {
+    const { draft, loading } = getState()
+    if (loading || !draft.items.length) {
       return null
     }
     set({ loading: true })
     try {
-      for (const item of draft.items) {
-        try {
-          const dish = await fetchDishDetail(item.dishId)
-          if (dish.stockType === 'LIMITED') {
-            const stock = dish.stock == null ? 0 : dish.stock
-            if (stock < item.quantity) {
-              Taro.showToast({
-                title: `「${item.dishName}」库存不足（剩 ${stock}）`,
-                icon: 'none'
-              })
-              set({ loading: false })
-              return null
-            }
-          }
-        } catch {
-          Taro.showToast({ title: `无法校验「${item.dishName}」库存`, icon: 'none' })
-          set({ loading: false })
-          return null
-        }
-      }
-
       const order = await orderApi.createOrder({
         remark: buildRemark(draft) || undefined,
         mealDate: draft.scheduledTime || undefined,
@@ -275,17 +256,19 @@ export const useOrderStore = create<OrderState>((set, getState) => ({
           remark: i.note || i.remark
         }))
       })
-      set({ loading: false })
-      getState().clearDraft()
+      // 下单期间可能已开始编辑下一份草稿，仅清除本次提交的草稿。
+      if (getState().draft === draft) getState().clearDraft()
       await getState().fetchOrders()
       return order
     } catch {
-      set({ loading: false })
       return null
+    } finally {
+      set({ loading: false })
     }
   },
 
   cancelOrder: async (id) => {
+    if (getState().loading) return null
     set({ loading: true })
     try {
       const order = await orderApi.cancelOrder(id)

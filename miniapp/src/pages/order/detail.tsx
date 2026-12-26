@@ -2,6 +2,7 @@ import {Button, Image, Text, View} from '@tarojs/components'
 import Taro, {useDidShow, usePullDownRefresh, useRouter} from '@tarojs/taro'
 import {useEffect, useState} from 'react'
 import StatusBadge from '@/components/StatusBadge'
+import {mealChip} from '@/components/OrderCard'
 import Loading from '@/components/Loading'
 import EmptyState from '@/components/EmptyState'
 import {useOrderStore} from '@/stores/orderStore'
@@ -30,17 +31,18 @@ function statusTip(status: string): string | null {
 export default function OrderDetailPage() {
   const router = useRouter()
   const {
-    currentOrder,
-    loading,
+    currentOrder: loadedOrder,
+    detailLoading: loading,
     detailError,
     fetchOrderDetail,
     cancelOrder
   } = useOrderStore()
   const orderId = router.params.id
+  const currentOrder = loadedOrder?.id === orderId ? loadedOrder : null
   const [commentTick, setCommentTick] = useState(0)
 
-  const reload = () => {
-    if (orderId) void fetchOrderDetail(orderId)
+  const reload = async () => {
+    if (orderId) await fetchOrderDetail(orderId)
   }
 
   useDidShow(() => {
@@ -50,7 +52,7 @@ export default function OrderDetailPage() {
 
   usePullDownRefresh(async () => {
     try {
-      reload()
+      await reload()
     } finally {
       Taro.stopPullDownRefresh()
     }
@@ -118,22 +120,26 @@ export default function OrderDetailPage() {
   const canCancel = status === 'PENDING'
   const canComment = status === 'COMPLETED'
   const tip = statusTip(status)
+  const meal = mealChip(currentOrder)
 
   return (
     <View className='order-detail'>
       <View className='order-detail__header ck-card'>
+        {meal && <Text className='order-detail__meal'>{meal}</Text>}
         <View className='order-detail__row'>
-          <Text className='order-detail__no'>预约单 #{currentOrder.orderNo}</Text>
+          <Text className='order-detail__no' onClick={() => Taro.setClipboardData({data: String(currentOrder.orderNo)})}>
+            #{currentOrder.orderNo} · 复制
+          </Text>
           <StatusBadge status={currentOrder.status} />
         </View>
         <Text className='order-detail__time'>
-          下单时间：{String(currentOrder.createTime || '').replace('T', ' ').slice(0, 16)}
+          预约提交于 {String(currentOrder.createTime || '').replace('T', ' ').slice(0, 16)}
         </Text>
         {tip && <Text className='order-detail__tip'>{tip}</Text>}
       </View>
 
       <View className='order-detail__items ck-card'>
-        <Text className='order-detail__section-title'>菜品清单</Text>
+        <Text className='order-detail__section-title'>菜品清单 · {currentOrder.items.length} 道</Text>
         {currentOrder.items.map((item) => {
           const commented =
             item.commented === true ||
@@ -145,9 +151,6 @@ export default function OrderDetailPage() {
               )}
               <View className='order-detail__item-info'>
                 <Text className='order-detail__item-name'>{item.dishName}</Text>
-                <Text className='order-detail__item-qty'>
-                  × {item.quantity}{item.unit ? ` ${item.unit}` : ''}
-                </Text>
                 {(item.note || item.remark) && (
                   <Text className='order-detail__item-note'>{item.note || item.remark}</Text>
                 )}

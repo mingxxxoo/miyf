@@ -74,7 +74,7 @@ public interface DishRepository extends BaseMapper<DishEntity> {
 
     /**
      * 有限量模式下原子扣减可提供份数。
-     * SQL 条件包含 stock &gt;= qty，影响行数为 0 表示并发下库存不足。
+     * 更新时同时确认菜品已上架、审核通过且库存充足。
      *
      * @param id  菜品 ID
      * @param qty 扣减数量

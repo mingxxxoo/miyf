@@ -45,10 +45,12 @@ export default function DishLibraryPage() {
   const [keywordInput, setKeywordInput] = useState('')
   const filtersRef = useRef<LibraryFilters>({tab: 'all', made: undefined, keyword: ''})
   const requestIdRef = useRef(0)
+  const [failed, setFailed] = useState(false)
 
   const load = async (reset: boolean, filters: LibraryFilters = filtersRef.current) => {
     if (!reset && (loadingMore || loading)) return
     const requestId = ++requestIdRef.current
+    setFailed(false)
     const nextPage = reset ? 1 : page + 1
     if (reset) {
       setLoading(true)
@@ -73,7 +75,9 @@ export default function DishLibraryPage() {
       setTotal(result.total)
       setPage(nextPage)
     } catch {
-      if (reset && requestId === requestIdRef.current) setList([])
+      if (requestId !== requestIdRef.current) return
+      if (reset) setFailed(true)
+      else Taro.showToast({ title: '加载失败，请再次上拉', icon: 'none' })
     } finally {
       if (requestId === requestIdRef.current) {
         setLoading(false)
@@ -174,6 +178,10 @@ export default function DishLibraryPage() {
           onInput={(e) => setKeywordInput(e.detail.value)}
           onConfirm={submitSearch}
         />
+        {keywordInput && <Text className='tpl-page__clear' onClick={() => {
+          setKeywordInput('')
+          applyFilters({keyword: ''})
+        }}>清空</Text>}
         <Text className='tpl-page__search-btn' onClick={submitSearch}>
           搜索
         </Text>
@@ -209,7 +217,9 @@ export default function DishLibraryPage() {
         ))}
       </View>
 
-      {loading && list.length === 0 ? (
+      {failed ? (
+        <EmptyState title='菜品库加载失败' actionText='重试' onAction={() => void load(true)} />
+      ) : loading && list.length === 0 ? (
         <Loading text='正在读取菜品库…' />
       ) : list.length === 0 ? (
         <EmptyState
@@ -245,9 +255,6 @@ export default function DishLibraryPage() {
                     {item.steps.length > 0 ? `${item.steps.length} 步` : '未配置步骤'}
                   </Text>
                   <Text className='tpl-card__meta-item'>{formatDuration(item.estimatedTotalSeconds)}</Text>
-                  {item.servings ? (
-                    <Text className='tpl-card__meta-item'>{item.servings} 人份</Text>
-                  ) : null}
                 </View>
                 <View className='tpl-card__foot'>
                   <View className='tpl-card__tags'>

@@ -1,8 +1,8 @@
-import { get } from '@/api/request'
-import type { Comment, Dish, PageResult, Recipe, RecipeStep } from '@/types'
-import { pageRecords } from '@/types'
-import { asId, asOptionalId } from '@/utils/id'
-import { toResourceUrl, toResourceUrlOrEmpty } from '@/utils/resourceUrl'
+import {get} from '@/api/request'
+import type {Comment, Dish, PageResult, Recipe, RecipeStep} from '@/types'
+import {pageRecords} from '@/types'
+import {asId, asOptionalId} from '@/utils/id'
+import {toResourceUrl, toResourceUrlOrEmpty} from '@/utils/resourceUrl'
 
 interface DishRaw {
   id: string
@@ -74,8 +74,9 @@ function mapRecipe(raw: RecipeRaw): Recipe {
     tips: raw.tips,
     ingredients: raw.ingredients,
     seasonings: raw.seasonings,
-    steps: (raw.steps || []).map((s) => ({
+    steps: (raw.steps || []).map((s, index) => ({
       ...s,
+      step: s.step > 0 ? s.step : index + 1,
       description: s.description || s.content,
       imageUrl: s.imageUrl || s.image
     })),

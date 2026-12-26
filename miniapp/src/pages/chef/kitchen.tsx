@@ -75,7 +75,11 @@ export default function ChefKitchenPage() {
       <View className='chef-page__svc-switch'>
         <ServiceSwitcher compact activeKey='chef' />
       </View>
-      <View className='chef-page__cover' onClick={() => void pickCover()}>
+      <View className='chef-page__hero'>
+        <Text className='chef-page__title'>厨房名片</Text>
+        <Text className='chef-page__sub'>轻点封面，换一张厨房照片</Text>
+      </View>
+      <View className='chef-page__cover' onClick={() => !uploading && void pickCover()}>
         {coverPreview ? (
           <Image className='chef-page__cover-img' src={coverPreview} mode='aspectFill' />
         ) : null}
