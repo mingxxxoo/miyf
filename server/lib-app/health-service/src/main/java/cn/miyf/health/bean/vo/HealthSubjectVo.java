@@ -51,9 +51,6 @@ public class HealthSubjectVo {
     @Schema(description = "外部用户 ID", type = "string")
     private Long externalUserId;
 
-    @JsonSerialize(using = ToStringSerializer.class)
-    @Schema(description = "所属组织 ID", type = "string")
-    private Long orgUnitId;
 
     @JsonSerialize(using = ToStringSerializer.class)
     @Schema(description = "创建人用户 ID", type = "string")

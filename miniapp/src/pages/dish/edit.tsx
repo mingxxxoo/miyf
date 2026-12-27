@@ -37,6 +37,7 @@ const TIMER_OPTIONS: { value: DishTimerType; label: string }[] = [
 ]
 
 interface IngredientForm {
+  iconKey?: string
   showOptions?: boolean
   name: string
   amount: string
@@ -78,6 +79,7 @@ function toIngredientForm(item: DishTemplateIngredient): IngredientForm {
   return {
     showOptions: Boolean(item.substitute || item.required === false),
     name: item.name || '',
+    iconKey: item.iconKey,
     amount: item.amount || '',
     unit: item.unit || '',
     processing: item.processing || '',
@@ -354,6 +356,7 @@ export default function DishTemplateEditPage() {
       if (!item.name.trim()) continue
       payloadIngredients.push({
         name: item.name.trim(),
+        iconKey: item.iconKey,
         amount: item.amount.trim() || undefined,
         unit: item.unit.trim() || undefined,
         processing: item.processing.trim() || undefined,
@@ -424,7 +427,7 @@ export default function DishTemplateEditPage() {
         content:
           aiDraft.uncertainFields && aiDraft.uncertainFields.length > 0
             ? `AI 标出了 ${aiDraft.uncertainFields.length} 处待核对内容，确认已逐项核对后再发布。`
-            : '请确认已核对 AI 生成的内容，发布后将进入组织菜品库。',
+            : '请确认已核对 AI 生成的内容，发布后将进入厨房菜品库。',
         confirmText: '确认发布'
       })
       if (!modal.confirm) return
@@ -637,7 +640,7 @@ export default function DishTemplateEditPage() {
         </View>
 
         {!readOnly && <IngredientPicker allowManual={!fromAi && sourceType === 'MANUAL'} saveDraft={draft.save} names={ingredients.map(item => item.name)} onPick={(item, amount) => {
-          const next = toIngredientForm({name: item.name, amount, unit: item.unit, processing: item.processing})
+          const next = toIngredientForm({name: item.name, amount, unit: item.unit, processing: item.processing, iconKey: item.iconKey})
           setIngredients(prev => prev.some(row => row.name.trim().toLowerCase() === next.name.trim().toLowerCase())
             ? prev : [...prev, next])
         }} />}
@@ -645,7 +648,7 @@ export default function DishTemplateEditPage() {
           <View id={`ingredient-${index}`} key={`ing-${index}`} className='tpl-edit__item'>
             <View className='tpl-edit__item-head'>
               <View className='tpl-edit__item-index'>
-                <IngredientIcon name={item.name} />
+                <IngredientIcon name={item.name} iconKey={item.iconKey} />
                 <Text>{item.name}</Text>
               </View>
               {!readOnly && <Text

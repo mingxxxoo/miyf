@@ -1,45 +1,45 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import {useCallback, useEffect, useMemo, useState} from 'react';
 import {
-  Button,
-  Form,
-  Input,
-  List,
-  Popconfirm,
-  Select,
-  Space,
-  Spin,
-  Table,
-  Tabs,
-  Tag,
-  TreeSelect,
-  Typography,
-  message,
+    Button,
+    Form,
+    Input,
+    List,
+    message,
+    Popconfirm,
+    Select,
+    Space,
+    Spin,
+    Table,
+    Tabs,
+    Tag,
+    TreeSelect,
+    Typography,
 } from 'antd';
-import type { ColumnsType } from 'antd/es/table';
+import type {ColumnsType} from 'antd/es/table';
 import {
-  iamPermGroupApi,
-  iamRoleApi,
-  iamUserApi,
-  type IamPermGroup,
-  type IamRole,
-  type IamRoleUser,
-  type IamUser,
+    type IamPermGroup,
+    iamPermGroupApi,
+    type IamRole,
+    iamRoleApi,
+    type IamRoleUser,
+    type IamUser,
+    iamUserApi,
 } from '@/modules/iam/api';
-import { sysAppApi } from '@/modules/system/api';
-import { notifyError } from '@/api/errors';
-import { useSubmitting } from '@/hooks/useSubmitting';
-import { USER_STATUS } from '@/constants/status';
+import {sysAppApi} from '@/modules/system/api';
+import {notifyError} from '@/api/errors';
+import {useSubmitting} from '@/hooks/useSubmitting';
+import {USER_STATUS} from '@/constants/status';
 import {
-  ChangeSummaryModal,
-  EmptyState,
-  FormItem,
-  FormModal,
-  PageHeader,
-  PageToolbar,
-  SettingSection,
-  SplitWorkspace,
-  StatusBadge,
-  type ChangeItem,
+    type ChangeItem,
+    ChangeSummaryModal,
+    EmptyState,
+    FormItem,
+    FormModal,
+    PageHeader,
+    PageToolbar,
+    SettingSection,
+    SplitWorkspace,
+    StatusBadge,
 } from '@/ui';
 
 const FALLBACK_PRODUCTS = [
@@ -50,15 +50,11 @@ const FALLBACK_PRODUCTS = [
 
 const DATA_SCOPE_OPTIONS = [
   { value: 'ALL', label: '全部数据' },
-  { value: 'ORG_CHILD', label: '本组织及下级' },
-  { value: 'ORG', label: '仅本组织' },
   { value: 'SELF', label: '仅本人' },
 ];
 
 const DATA_SCOPE_HINT: Record<string, string> = {
-  ALL: '可查看与操作全部组织下的用户/组织数据',
-  ORG_CHILD: '限本人所属组织及其下级组织',
-  ORG: '仅限本人所属组织',
+  ALL: '可管理全平台数据',
   SELF: '仅限本人账号',
 };
 
@@ -217,7 +213,7 @@ export default function RolesPage() {
 
   const openCreate = () => {
     form.resetFields();
-    form.setFieldsValue({ product: productFilter || 'system', dataScope: 'ALL', groupIds: [] });
+    form.setFieldsValue({ product: productFilter || 'system', dataScope: 'SELF', groupIds: [] });
     setCreateOpen(true);
   };
 

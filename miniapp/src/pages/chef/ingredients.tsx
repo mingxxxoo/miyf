@@ -10,7 +10,7 @@ import {
     saveIngredient
 } from '@/api/ingredient'
 import EmptyState from '@/components/EmptyState'
-import IngredientIcon from '@/components/IngredientIcon'
+import IngredientIcon, {refreshIcons, useIconOptions} from '@/components/IngredientIcon'
 import Loading from '@/components/Loading'
 import MiniIcon from '@/components/MiniIcon'
 import {useChefWorkbench} from '@/hooks/useChefWorkbench'
@@ -30,6 +30,12 @@ export default function IngredientsPage() {
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState('')
   const [saving, setSaving] = useState(false)
+  const submitting = useRef(false)
+  const [savedForPicker, setSavedForPicker] = useState(false)
+  const [choosingIcon, setChoosingIcon] = useState(false)
+  const [iconGroup, setIconGroup] = useState(0)
+  const {iconGroups, labelFor} = useIconOptions()
+  const activeGroup = iconGroups[iconGroup] ? iconGroup : 0
   const [form, setForm] = useState<IngredientInput | null>(() => {
     if (!fromPicker) return null
     try {
@@ -59,7 +65,7 @@ export default function IngredientsPage() {
       if (id === request.current) setLoading(false)
     }
   }
-  useDidShow(() => { void load() })
+  useDidShow(() => { void load(); void refreshIcons() })
   usePullDownRefresh(async () => {
     try { await load() } finally { Taro.stopPullDownRefresh() }
   })
@@ -67,15 +73,25 @@ export default function IngredientsPage() {
   const open = (item?: Ingredient) => {
     if (saving) return
     setEditing(item?.id || '')
+    setChoosingIcon(false)
+    setIconGroup(Math.max(0, iconGroups.findIndex(group => group.keys.includes(item?.iconKey || ''))))
     setForm(item ? {...item} : {...blank, category: group})
     Taro.pageScrollTo({scrollTop: 0, duration: 180})
   }
 
+  const returnToPicker = async () => {
+    try {
+      await Taro.navigateBack()
+    } catch {
+      Taro.showToast({title: '原料已保存，请返回选料页', icon: 'none'})
+    }
+  }
+
   const submit = async (remove = false) => {
-    if (!form || saving) return
+    if (!form || submitting.current || savedForPicker) return
     const item = {
       name: form.name.trim(), category: form.category.trim(),
-      unit: form.unit.trim(), processing: form.processing.trim()
+      unit: form.unit.trim(), processing: form.processing.trim(), iconKey: form.iconKey || '自动'
     }
     if (!remove) {
       if (!item.name || !item.category || !item.unit) {
@@ -88,6 +104,7 @@ export default function IngredientsPage() {
         return Taro.showToast({title: '厨房里已有同名原料', icon: 'none'})
       }
     }
+    submitting.current = true
     setSaving(true)
     try {
       if (remove) {
@@ -100,8 +117,10 @@ export default function IngredientsPage() {
       } else {
         await saveIngredient(item, editing)
         if (fromPicker) {
+          // 原料已写入，返回页面失败时只能重试导航，不能再次提交。
+          setSavedForPicker(true)
           Taro.getCurrentInstance().page?.getOpenerEventChannel?.()?.emit('ingredientCreated', item)
-          await Taro.navigateBack()
+          await returnToPicker()
           return
         }
       }
@@ -113,6 +132,7 @@ export default function IngredientsPage() {
     } catch {
       // 请求失败时保留表单，以便修正或重试。
     } finally {
+      submitting.current = false
       setSaving(false)
     }
   }
@@ -128,12 +148,44 @@ export default function IngredientsPage() {
           <View className='pantry__add ck-pressable' onClick={() => open()}>＋ 新增</View>
         )}
       </View>
-      {form ? (
+      {savedForPicker ? (
+        <EmptyState title='原料已保存' actionText='返回选料页' onAction={() => void returnToPicker()} />
+      ) : form ? (
         <View className='pantry__editor'>
-          <View className='pantry__preview'>
-            <IngredientIcon name={form.name} category={form.category} size={30} />
-            <Text>原料名称</Text>
+          <View className='pantry__preview ck-pressable' onClick={() => !saving && setChoosingIcon(!choosingIcon)}>
+            <View className='pantry__stamp'>
+              <IngredientIcon name={form.name} category={form.category} iconKey={form.iconKey} size={32} />
+            </View>
+            <View className='pantry__copy'>
+              <Text className='pantry__name'>食材图标</Text>
+              <Text>{form.iconKey && form.iconKey !== '自动' ? labelFor(form.iconKey) : '自动匹配'}</Text>
+            </View>
+            <Text className='pantry__change'>{choosingIcon ? '收起' : '选择图标 ›'}</Text>
           </View>
+          {choosingIcon && (
+            <View className='pantry__icons'>
+              <ScrollView scrollX className='pantry__filters' enhanced showScrollbar={false}>
+                {iconGroups.map((group, index) => (
+                  <Text key={group.label} className={activeGroup === index ? 'is-active' : ''}
+                    onClick={() => setIconGroup(index)}>{group.label}</Text>
+                ))}
+              </ScrollView>
+              <View className='pantry__grid'>
+                {['自动', ...iconGroups[activeGroup].keys].map(key => (
+                  <View key={key} className={key === (form.iconKey || '自动') ? 'pantry__icon is-selected' : 'pantry__icon'}
+                    onClick={() => {
+                      if (saving) return
+                      setForm({...form, iconKey: key})
+                      setChoosingIcon(false)
+                    }}>
+                    <IngredientIcon name={form.name} category={form.category} iconKey={key} size={28} />
+                    <Text>{labelFor(key)}</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+          )}
+          <Text>原料名称</Text>
           <Input value={form.name} maxlength={64} placeholder='例如 番茄' disabled={saving}
             onInput={e => setForm({...form, name: e.detail.value})} />
           {(['category', 'unit'] as const).map(key => (
@@ -182,7 +234,7 @@ export default function IngredientsPage() {
           {visible.map(item => (
             <View key={item.id} className='pantry__row ck-pressable' onClick={() => open(item)}>
               <View className='pantry__stamp'>
-                <IngredientIcon name={item.name} category={item.category} size={30} />
+                <IngredientIcon name={item.name} category={item.category} iconKey={item.iconKey} size={30} />
               </View>
               <View className='pantry__copy'>
                 <Text className='pantry__name'>{item.name}</Text>

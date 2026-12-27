@@ -39,4 +39,14 @@ public class KitchenIngredientDto {
 
     @Size(max = 200)
     private String processing;
+
+    @Schema(description = "食材图标标识，旧客户端未传时保留原图标")
+    @Size(max = 32)
+    @Pattern(regexp = "[一-龥]+|img_[0-9]{1,19}")
+    private String iconKey;
+
+    /** 兼容未指定图标的原料录入。 */
+    public KitchenIngredientDto(String name, String category, String unit, String processing) {
+        this(name, category, unit, processing, null);
+    }
 }

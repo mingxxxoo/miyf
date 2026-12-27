@@ -6,7 +6,7 @@ import cn.miyf.common.PageResult;
 import cn.miyf.kitchen.bean.dto.DishTemplateSaveDto;
 import cn.miyf.kitchen.bean.qo.DishTemplatePageQo;
 import cn.miyf.kitchen.bean.vo.DishTemplateVo;
-import cn.miyf.kitchen.security.KitchenPersonalPopedom;
+import cn.miyf.kitchen.security.KitchenOrgPopedom;
 import cn.miyf.kitchen.service.DishTemplateApplicationService;
 import cn.miyf.oss.bean.vo.UploadedFileVo;
 import io.swagger.v3.oas.annotations.Operation;
@@ -36,7 +36,7 @@ import org.springframework.web.multipart.MultipartFile;
  * @history 1.00 2026-10-31 12:00 XieMingJie Created.
  */
 @Tag(name = "菜品库")
-@KitchenPersonalPopedom
+@KitchenOrgPopedom
 @RestController
 @RequestMapping("/dishes/templates")
 @RequiredArgsConstructor

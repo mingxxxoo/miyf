@@ -40,9 +40,6 @@ public class SysUserVo extends BaseVo {
     @Schema(description = "用户 ID", type = "string")
     private Long id;
 
-    @JsonSerialize(using = ToStringSerializer.class)
-    @Schema(description = "所属单位 ID", type = "string")
-    private Long orgUnitId;
 
     @Schema(description = "登录名")
     private String username;

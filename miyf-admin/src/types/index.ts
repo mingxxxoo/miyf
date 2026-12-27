@@ -95,8 +95,15 @@ export interface DishImage {
 export interface RecipeIngredient {
 
   name: string;
+  iconKey?: string;
 
   amount?: string;
+
+  unit?: string;
+  processing?: string;
+  required?: boolean;
+  substitute?: string;
+  note?: string;
 
 }
 
@@ -115,6 +122,15 @@ export interface RecipeStep {
   imageUrl?: string;
 
   image?: string;
+
+  video?: string;
+  durationSeconds?: number;
+  timerType?: string;
+  parallelGroup?: string;
+  completionHint?: string;
+  warning?: string;
+  required?: boolean;
+  canUndo?: boolean;
 
 }
 

@@ -30,8 +30,6 @@ import java.util.List;
 @Schema(name = "SysUserSaveDto", description = "系统用户保存")
 public class SysUserSaveDto {
 
-    @Schema(description = "所属单位 ID", type = "string")
-    private String orgUnitId;
 
     @NotBlank
     @Schema(description = "登录名")

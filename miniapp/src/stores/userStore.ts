@@ -163,7 +163,9 @@ export const useUserStore = create<UserState>((set, get) => ({
         void get().refreshProfile()
       }
 
+      if (!get().isLoggedIn || token !== getToken()) return false
       setTimeout(() => {
+        if (token !== getToken()) return
         Taro.showToast({ title: '登录成功', icon: 'success' })
       }, 80)
       get().goHome()
@@ -179,7 +181,7 @@ export const useUserStore = create<UserState>((set, get) => ({
     if (!get().isLoggedIn) return null
     const token = getToken()
     if (!token) {
-      get().logout()
+      if (get().isLoggedIn) get().logout()
       return null
     }
     try {
@@ -232,9 +234,9 @@ export const useUserStore = create<UserState>((set, get) => ({
   },
 
   requireLogin: async () => {
-    if (get().isLoggedIn) return true
+    if (get().isLoggedIn && getToken()) return true
     Taro.showToast({ title: '请先登录', icon: 'none' })
-    setTimeout(() => get().goLogin(), 300)
+    setTimeout(() => { if (!get().isLoggedIn) get().goLogin() }, 300)
     return false
   }
 }))

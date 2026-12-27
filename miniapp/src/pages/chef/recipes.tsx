@@ -1,4 +1,4 @@
-import {Button, Input, Picker, Text, Textarea, View} from '@tarojs/components'
+import {Button, Image, Input, Picker, Text, Textarea, View} from '@tarojs/components'
 import Taro, {useDidShow, useRouter} from '@tarojs/taro'
 import {useMemo, useRef, useState} from 'react'
 import {
@@ -13,6 +13,8 @@ import EmptyState from '@/components/EmptyState'
 import Loading from '@/components/Loading'
 import type {DishTemplateIngredient, DishTemplateStep} from '@/types'
 import {formatSeconds} from '@/utils/cookingTask'
+import {timerTypeLabel} from '@/utils/format'
+import {toAbsoluteResourceUrl} from '@/utils/resourceUrl'
 import IngredientPicker from '@/components/IngredientPicker'
 import IngredientIcon from '@/components/IngredientIcon'
 import {useIngredientDraft} from '@/hooks/useIngredientDraft'
@@ -334,12 +336,12 @@ export default function ChefRecipesPage() {
             <IngredientPicker allowManual saveDraft={draft.save} names={materials.map(row => row.name)} onPick={(item, amount) => {
               setMaterials(prev => [...prev, {
                 name: item.name, amount: amount ? amount + item.unit : '适量',
-                processing: item.processing, seasoning: item.category === '调料'
+                processing: item.processing, seasoning: item.category === '调料', iconKey: item.iconKey
               }])
             }} />
             {materials.map((row, index) => (
               <View key={index} className='chef-page__material'>
-                <IngredientIcon name={row.name} />
+                <IngredientIcon name={row.name} iconKey={row.iconKey} />
                 <Text className='chef-page__material-name'>{row.name}{row.unit ? `（${row.unit}）` : ''}</Text>
                 <Text className='chef-page__material-kind' onClick={() => setMaterials(prev =>
                   prev.map((item, i) => i === index ? {...item, seasoning: !item.seasoning} : item)
@@ -365,8 +367,21 @@ export default function ChefRecipesPage() {
                 {detailedSteps.map((step, index) => (
                   <View key={index} className='chef-page__field'>
                     <Text className='chef-page__label'>
-                      第 {index + 1} 步 {step.title || ''}{step.durationSeconds ? ` · ${formatSeconds(step.durationSeconds)}` : ''}
+                      第 {index + 1} 步 {step.title || ''}
+                      {step.timerType && step.timerType !== 'none' ? ` · ${timerTypeLabel(step.timerType)}` : ''}
+                      {step.durationSeconds ? ` · ${formatSeconds(step.durationSeconds)}` : ''}
                     </Text>
+                    {step.image && (
+                      <Image className='chef-page__step-image' mode='aspectFill' lazyLoad
+                        src={toAbsoluteResourceUrl(step.image) || step.image}
+                        onClick={() => {
+                          const url = toAbsoluteResourceUrl(step.image)
+                          if (url) void Taro.previewImage({urls: [url]}).catch(() =>
+                            Taro.showToast({title: '图片预览失败，请重试', icon: 'none'}))
+                        }} />
+                    )}
+                    {step.warning && <Text className='chef-page__tip'>注意事项　{step.warning}</Text>}
+                    {step.completionHint && <Text className='chef-page__tip'>完成标准　{step.completionHint}</Text>}
                     <Textarea className='chef-page__textarea' value={step.description} maxlength={-1}
                       disabled={saving} placeholder='填写操作说明'
                       onInput={e => {

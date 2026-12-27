@@ -92,7 +92,7 @@ public class AuthApplicationService extends BaseApplicationService {
                     PrincipalType.ADMIN,
                     permissionCodes,
                     true,
-                    user.getOrgUnitId(),
+                    null,
                     dataScope
             );
             boolean cleared = loginProtectService.clear(principalKey);

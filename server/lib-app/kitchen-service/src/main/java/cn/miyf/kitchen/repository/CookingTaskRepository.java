@@ -110,22 +110,22 @@ public interface CookingTaskRepository extends BaseMapper<CookingTaskEntity> {
     CookingTaskEntity selectBySubmitToken(@Param("submitToken") String submitToken);
 
     /**
-     * 任务池：组织内未完结的任务，包含未被领取的任务、本人领取/提交的任务。
+     * 任务池：厨房内未完结的任务，包含未被领取的任务、本人领取/提交的任务。
      *
-     * @param orgUnitId 组织单元 ID
+     * @param kitchenId 厨房 ID
      * @param userId    当前用户 ID
      * @param limit     最大条数
      * @return 任务列表
      * @history 1.00 2026-10-31 15:00 XieMingJie Created.
      */
-    List<CookingTaskEntity> selectPool(@Param("orgUnitId") Long orgUnitId,
+    List<CookingTaskEntity> selectPool(@Param("kitchenId") Long kitchenId,
                                        @Param("userId") Long userId,
                                        @Param("limit") int limit);
 
     /**
      * 任务分页：按提交人、领取人、状态筛选，创建时间倒序。
      *
-     * @param orgUnitId   组织单元 ID
+     * @param kitchenId   厨房 ID
      * @param status      状态，可空
      * @param submitterId 提交人，可空
      * @param chefId      领取人，可空
@@ -134,7 +134,7 @@ public interface CookingTaskRepository extends BaseMapper<CookingTaskEntity> {
      * @return 任务列表
      * @history 1.00 2026-10-31 15:00 XieMingJie Created.
      */
-    List<CookingTaskEntity> selectTaskPage(@Param("orgUnitId") Long orgUnitId,
+    List<CookingTaskEntity> selectTaskPage(@Param("kitchenId") Long kitchenId,
                                            @Param("status") String status,
                                            @Param("submitterId") Long submitterId,
                                            @Param("chefId") Long chefId,
@@ -144,14 +144,14 @@ public interface CookingTaskRepository extends BaseMapper<CookingTaskEntity> {
     /**
      * 任务分页总数。
      *
-     * @param orgUnitId   组织单元 ID
+     * @param kitchenId   厨房 ID
      * @param status      状态，可空
      * @param submitterId 提交人，可空
      * @param chefId      领取人，可空
      * @return 总数
      * @history 1.00 2026-10-31 15:00 XieMingJie Created.
      */
-    long countTaskPage(@Param("orgUnitId") Long orgUnitId,
+    long countTaskPage(@Param("kitchenId") Long kitchenId,
                        @Param("status") String status,
                        @Param("submitterId") Long submitterId,
                        @Param("chefId") Long chefId);

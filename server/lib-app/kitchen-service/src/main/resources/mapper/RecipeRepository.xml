@@ -2,21 +2,32 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <!-- 菜谱 SQL @author XieMingJie @since 2026-09-04 16:41 -->
-<!-- JSONB 字段依赖实体 @TableName(autoResultMap=true) + JacksonTypeHandler，避免 XML resultMap 冲突 -->
 <mapper namespace="cn.miyf.kitchen.repository.RecipeRepository">
 
-    <select id="selectByDishId" resultType="cn.miyf.kitchen.bean.entity.RecipeEntity">
+    <!-- 自定义查询不会自动套用实体的 JSONB 映射，列表和详情必须使用相同的解析方式。 -->
+    <resultMap id="RecipeResultMap" type="cn.miyf.kitchen.bean.entity.RecipeEntity" autoMapping="true">
+        <result column="ingredients" property="ingredients"
+                typeHandler="com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler"/>
+        <result column="seasonings" property="seasonings"
+                typeHandler="com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler"/>
+        <result column="steps" property="steps"
+                typeHandler="com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler"/>
+        <result column="nutrition" property="nutrition"
+                typeHandler="com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler"/>
+    </resultMap>
+
+    <select id="selectByDishId" resultMap="RecipeResultMap">
         SELECT id, dish_id, description, difficulty, prepare_minutes, cook_minutes, servings,
                ingredients, seasonings, steps, tips, nutrition, create_time, last_modify_time
         FROM dish_recipe
-WHERE dish_id = #{dishId}
+        WHERE dish_id = #{dishId}
         LIMIT 1
     </select>
 
-    <select id="selectAll" resultType="cn.miyf.kitchen.bean.entity.RecipeEntity">
+    <select id="selectAll" resultMap="RecipeResultMap">
         SELECT id, dish_id, description, difficulty, prepare_minutes, cook_minutes, servings,
                ingredients, seasonings, steps, tips, nutrition, create_time, last_modify_time
         FROM dish_recipe
-ORDER BY last_modify_time DESC
+        ORDER BY last_modify_time DESC, id DESC
     </select>
 </mapper>

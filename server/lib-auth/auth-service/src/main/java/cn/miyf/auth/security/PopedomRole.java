@@ -11,7 +11,7 @@ import java.lang.annotation.Target;
  * 声明启动扫描可重建的角色定义。
  * <p>
  * 请标注在模块内 {@code @Component} 配置类上（可配合 {@link PopedomRoles} 重复），
- * 由 {@code PermissionBootstrap} 清空后重建 {@code sys_role}。
+ * 由 {@code PermissionBootstrap} 按产品和角色码补齐缺少的内置角色。
  *
  * @author XieMingJie
  * @since 2026-09-10

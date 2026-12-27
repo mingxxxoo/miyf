@@ -23,10 +23,10 @@ import org.springframework.stereotype.Component;
         ),
         @PopedomRole(
                 code = KitchenRoleCodes.ORG,
-                name = "厨房单位角色",
+                name = "厨房成员",
                 type = PopedomRoleType.ORG,
                 product = KitchenPopedomCodes.Org.PRODUCT,
-                description = "厨房单位端角色"
+                description = "厨房主人管理厨房，已绑定成员在本厨房协作"
         )
 })
 public class KitchenRoleDefinitions {

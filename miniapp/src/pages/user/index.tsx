@@ -321,7 +321,7 @@ export default function UserPage() {
             />
             <AccountMenuItem
               icon='cookbook'
-              title='组织菜品库'
+              title='厨房菜品库'
               hint='共建菜品 · 选菜开做'
               iconBg='#E4EEF8'
               onClick={() => Taro.navigateTo({ url: '/pages/dish/library' })}

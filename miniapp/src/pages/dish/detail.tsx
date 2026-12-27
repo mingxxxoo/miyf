@@ -276,7 +276,7 @@ export default function DishDetailPage() {
             <View className='dish-detail__ing-grid'>
               {ingredientCapsules.map((item, index) => (
                 <View key={index} className='dish-detail__ing-chip'>
-                  <IngredientIcon name={item.name} category={index >= (recipe?.ingredients?.length || 0) ? '调料' : ''} />
+                  <IngredientIcon name={item.name} iconKey={item.iconKey} category={index >= (recipe?.ingredients?.length || 0) ? '调料' : ''} />
                   <Text>{item.name}{item.amount ? ` ${item.amount}` : ''}</Text>
                 </View>
               ))}

@@ -6,7 +6,7 @@ import cn.miyf.common.PageResult;
 import cn.miyf.kitchen.bean.dto.CookingTaskCreateDto;
 import cn.miyf.kitchen.bean.qo.CookingTaskPageQo;
 import cn.miyf.kitchen.bean.vo.CookingTaskVo;
-import cn.miyf.kitchen.security.KitchenPersonalPopedom;
+import cn.miyf.kitchen.security.KitchenOrgPopedom;
 import cn.miyf.kitchen.service.CookingTaskApplicationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -20,16 +20,16 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 组织协作做菜任务成员端接口。
+ * 厨房协作做菜任务成员端接口。
  * <p>
- * 所有接口按组织单元隔离；领取只允许一个厨师成功，重复点击由服务端幂等处理。
+ * 所有接口按厨房隔离；领取只允许一个厨师成功，重复点击由服务端幂等处理。
  *
  * @author XieMingJie
  * @since 2026-10-31 15:00
  * @history 1.00 2026-10-31 15:00 XieMingJie Created.
  */
 @Tag(name = "做菜任务")
-@KitchenPersonalPopedom
+@KitchenOrgPopedom
 @RestController
 @RequestMapping("/cooking-tasks")
 @RequiredArgsConstructor
@@ -52,7 +52,7 @@ public class CookingTaskController {
     }
 
     /**
-     * 做菜任务分页：任务池 / 我提交的 / 我领取的 / 组织全部。
+     * 做菜任务分页：任务池 / 我提交的 / 我领取的 / 本厨房全部。
      *
      * @param qo 查询条件
      * @return 分页

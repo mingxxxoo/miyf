@@ -46,6 +46,16 @@ class KitchenIngredientServiceTest {
     }
 
     @Test
+    void disabledIconOnlyAllowedForOriginalRow() {
+        item.setIconKey("img_123");
+        assertThrows(BusinessException.class, () -> service.save(null, item));
+        when(repository.canUseIcon(12L, 9L, "img_123")).thenReturn(true);
+        when(repository.update(12L, 9L, item)).thenReturn(1);
+        service.save(9L, item);
+        verify(repository).update(12L, 9L, item);
+    }
+
+    @Test
     void translatesDuplicateName() {
         when(repository.update(12L, 9L, item)).thenThrow(new DuplicateKeyException("duplicate"));
         assertThrows(BusinessException.class, () -> service.save(9L, item));

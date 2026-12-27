@@ -1,6 +1,8 @@
 import {Button, Image, Input, Text, Textarea, View} from '@tarojs/components'
 import Taro, {useDidShow} from '@tarojs/taro'
-import {useState} from 'react'
+import {useRef, useState} from 'react'
+import Loading from '@/components/Loading'
+import EmptyState from '@/components/EmptyState'
 import {fetchInvite, fetchMyKitchen, type InviteVo, saveMyKitchen, uploadKitchenCover} from '@/api/kitchen'
 import ServiceSwitcher from '@/components/ServiceSwitcher'
 import {useChefWorkbench} from '@/hooks/useChefWorkbench'
@@ -16,37 +18,58 @@ export default function ChefKitchenPage() {
   const [invite, setInvite] = useState<InviteVo | null>(null)
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
+  const initialized = useRef(false)
+  const busy = useRef(false)
+  const request = useRef(0)
+
+  const load = async () => {
+    const current = ++request.current
+    setLoading(true)
+    setFailed(false)
+    try {
+      const kitchen = await fetchMyKitchen()
+      if (current !== request.current) return
+      initialized.current = true
+      if (!kitchen) return
+      setName(kitchen.name || '')
+      setIntro(kitchen.intro || '')
+      setCoverImage(kitchen.coverImage || '')
+      setCoverPreview(toAbsoluteResourceUrl(kitchen.coverImage) || '')
+      void fetchInvite().then(setInvite).catch(() => setInvite(null))
+    } catch {
+      if (current === request.current) setFailed(true)
+    } finally {
+      if (current === request.current) setLoading(false)
+    }
+  }
 
   useDidShow(() => {
-    void fetchMyKitchen().then((k) => {
-      if (!k) return
-      setName(k.name || '')
-      setIntro(k.intro || '')
-      setCoverImage(k.coverImage || '')
-      setCoverPreview(toAbsoluteResourceUrl(k.coverImage) || '')
-    })
-    void fetchInvite()
-      .then(setInvite)
-      .catch(() => setInvite(null))
+    // 从相册返回也会触发 onShow，避免覆盖尚未保存的名称和简介。
+    if (!initialized.current) void load()
   })
 
   const pickCover = async () => {
-    if (uploading) return
+    if (busy.current) return
+    busy.current = true
+    setUploading(true)
     try {
       const picked = await Taro.chooseImage({ count: 1, sizeType: ['compressed'] })
       const path = picked.tempFilePaths?.[0]
       if (!path) return
-      setUploading(true)
       const url = await uploadKitchenCover(path)
       setCoverImage(url)
       setCoverPreview(toAbsoluteResourceUrl(url) || path)
       Taro.showToast({ title: '封面已上传', icon: 'success' })
     } catch (err) {
+      if (/cancel/i.test(String((err as {errMsg?: string})?.errMsg || err))) return
       Taro.showToast({
         title: err instanceof Error ? err.message : '上传失败',
         icon: 'none'
       })
     } finally {
+      busy.current = false
       setUploading(false)
     }
   }
@@ -56,7 +79,8 @@ export default function ChefKitchenPage() {
       Taro.showToast({ title: '请填写厨房名', icon: 'none' })
       return
     }
-    if (saving) return
+    if (busy.current || failed || loading) return
+    busy.current = true
     setSaving(true)
     try {
       await saveMyKitchen({
@@ -65,10 +89,17 @@ export default function ChefKitchenPage() {
         coverImage: coverImage || undefined
       })
       Taro.showToast({ title: '已保存', icon: 'success' })
+      if (!invite) void fetchInvite().then(setInvite).catch(() => setInvite(null))
+    } catch {
+      // 请求层已提示失败，保留输入供重试。
     } finally {
+      busy.current = false
       setSaving(false)
     }
   }
+
+  if (loading) return <Loading />
+  if (failed) return <EmptyState title='厨房资料加载失败' actionText='重试' onAction={() => void load()} />
 
   return (
     <View className='chef-page'>
@@ -99,6 +130,8 @@ export default function ChefKitchenPage() {
           <Input
             className='chef-page__input'
             value={name}
+            maxlength={128}
+            disabled={saving}
             placeholder='例如：老王的灶'
             onInput={(e) => setName(e.detail.value)}
           />
@@ -108,12 +141,13 @@ export default function ChefKitchenPage() {
           <Textarea
             className='chef-page__textarea'
             value={intro}
+            disabled={saving}
             placeholder='风格、擅长菜系、取餐说明等'
-            maxlength={200}
+            maxlength={1000}
             onInput={(e) => setIntro(e.detail.value)}
           />
         </View>
-        <Button className='ck-btn-primary chef-page__btn' loading={saving} onClick={() => void save()}>
+        <Button className='ck-btn-primary chef-page__btn' disabled={saving || uploading} loading={saving} onClick={() => void save()}>
           保存资料
         </Button>
       </View>

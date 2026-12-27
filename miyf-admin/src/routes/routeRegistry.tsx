@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type {ReactNode} from 'react';
 import DishAuditsPage from '@/modules/kitchen/pages/audits/DishAuditsPage';
 import KitchensPage from '@/modules/kitchen/pages/kitchens/KitchensPage';
 import BindingsPage from '@/modules/kitchen/pages/bindings/BindingsPage';
@@ -17,7 +17,7 @@ import RolesPage from '@/modules/iam/pages/roles/RolesPage';
 import RoleAuthPage from '@/modules/iam/pages/roles/RoleAuthPage';
 import IamUsersPage from '@/modules/iam/pages/users/IamUsersPage';
 import PermissionsPage from '@/modules/iam/pages/permissions/PermissionsPage';
-import OrgUnitsPage from '@/modules/iam/pages/org-units/OrgUnitsPage';
+import IngredientCatalogPage from '@/modules/kitchen/pages/IngredientCatalogPage';
 import MenusPage from '@/modules/iam/pages/menus/MenusPage';
 import PermGroupsPage from '@/modules/iam/pages/perm-groups/PermGroupsPage';
 import SystemConfigPage from '@/pages/system/SystemConfigPage';
@@ -142,9 +142,9 @@ export const systemRouteDefs: RouteDef[] = [
     system: true,
   },
   {
-    path: 'org-units',
-    element: <OrgUnitsPage />,
-    fallbackPermissions: ['iam:org:list'],
+    path: 'ingredients',
+    element: <IngredientCatalogPage />,
+    fallbackPermissions: ['kitchen:admin:ingredient:manage'],
     system: true,
   },
   {

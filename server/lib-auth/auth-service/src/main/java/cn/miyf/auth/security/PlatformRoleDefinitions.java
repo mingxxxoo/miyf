@@ -12,9 +12,9 @@ import org.springframework.stereotype.Component;
 @Component
 @PopedomRole(
         code = PlatformRoles.SUPER_ADMIN,
-        name = "超级管理员",
+        name = "系统管理员",
         type = PopedomRoleType.SUPER,
-        description = "全局超管：绑定全部权限组"
+        description = "系统管理员管理全平台"
 )
 public class PlatformRoleDefinitions {
 }

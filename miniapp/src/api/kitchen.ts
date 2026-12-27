@@ -1,10 +1,8 @@
-import Taro from '@tarojs/taro'
-import {clearToken, del, get, getToken, post, put} from '@/api/request'
+import {del, get, post, put, uploadImageUrl} from '@/api/request'
 import {type DishTemplateIngredient, type DishTemplateStep, pageRecords, type PageResult} from '@/types'
 import {asId} from '@/utils/id'
 import {toAbsoluteResourceUrl, toResourceUrl} from '@/utils/resourceUrl'
 
-const BASE_URL = process.env.TARO_APP_API_BASE || 'https://www.miyf.cn'
 
 export interface KitchenVo {
   id: string
@@ -104,9 +102,7 @@ export async function activateOrSwitchRole(
 }
 
 export async function fetchMyKitchen(): Promise<KitchenVo | null> {
-  const raw = await get<KitchenVo | null>('/api/my-kitchen', undefined, { showError: false }).catch(
-    () => null
-  )
+  const raw = await get<KitchenVo | null>('/api/my-kitchen', undefined, { showError: false })
   if (!raw) return null
   const cover = raw.coverImage || raw.coverUrl
   return {
@@ -128,50 +124,16 @@ export async function saveMyKitchen(payload: {
 
 /** 上传厨房封面，返回可写入 DTO 的 /r/{id} 路径 */
 export async function uploadKitchenCover(filePath: string): Promise<string> {
-  const token = getToken()
-  const res = await Taro.uploadFile({
-    url: `${BASE_URL}/api/my-kitchen/cover/upload`,
-    filePath,
-    name: 'file',
-    header: token ? { Authorization: `Bearer ${token}` } : {}
-  })
-  if (res.statusCode === 401) {
-    clearToken()
-    try {
-      Taro.eventCenter.trigger('miyf:auth-expired')
-    } catch {
-      // ignore
-    }
-    throw new Error('请先登录')
-  }
-  let body: { code?: number; message?: string; data?: { url?: string } } | null = null
-  try {
-    body = typeof res.data === 'string' ? JSON.parse(res.data) : (res.data as typeof body)
-  } catch {
-    throw new Error('图片上传失败')
-  }
-  if (body && body.code === 40100) {
-    clearToken()
-    try {
-      Taro.eventCenter.trigger('miyf:auth-expired')
-    } catch {
-      // ignore
-    }
-    throw new Error('请先登录')
-  }
-  const url = body?.data?.url
-  if (!body || body.code !== 0 || !url) {
-    throw new Error(body?.message || '图片上传失败')
-  }
+  const url = await uploadImageUrl('/api/my-kitchen/cover/upload', filePath)
   return toResourceUrl(url) || url
 }
 
 export async function fetchInvite(): Promise<InviteVo> {
-  return get<InviteVo>('/api/my-kitchen/invite')
+  return get<InviteVo>('/api/my-kitchen/invite', undefined, { showError: false })
 }
 
 export async function rotateInvite(): Promise<InviteVo> {
-  return post<InviteVo>('/api/my-kitchen/invite/rotate')
+  return post<InviteVo>('/api/my-kitchen/invite/rotate', undefined, { showError: false })
 }
 
 export async function fetchMyBinding(): Promise<BindingVo | null> {
@@ -249,41 +211,7 @@ export async function deleteChefDish(id: string) {
 
 /** 上传厨师菜品图片，返回可写入 DTO 的 /r/{id} 路径 */
 export async function uploadChefDishImage(filePath: string): Promise<string> {
-  const token = getToken()
-  const res = await Taro.uploadFile({
-    url: `${BASE_URL}/api/chef/dishes/images/upload`,
-    filePath,
-    name: 'file',
-    header: token ? { Authorization: `Bearer ${token}` } : {}
-  })
-  if (res.statusCode === 401) {
-    clearToken()
-    try {
-      Taro.eventCenter.trigger('miyf:auth-expired')
-    } catch {
-      // ignore
-    }
-    throw new Error('请先登录')
-  }
-  let body: { code?: number; message?: string; data?: { url?: string } } | null = null
-  try {
-    body = typeof res.data === 'string' ? JSON.parse(res.data) : (res.data as typeof body)
-  } catch {
-    throw new Error('图片上传失败')
-  }
-  if (body && body.code === 40100) {
-    clearToken()
-    try {
-      Taro.eventCenter.trigger('miyf:auth-expired')
-    } catch {
-      // ignore
-    }
-    throw new Error('请先登录')
-  }
-  const url = body?.data?.url
-  if (!body || body.code !== 0 || !url) {
-    throw new Error(body?.message || '图片上传失败')
-  }
+  const url = await uploadImageUrl('/api/chef/dishes/images/upload', filePath)
   return toResourceUrl(url) || url
 }
 

@@ -18,7 +18,7 @@ export default function IngredientChecklist({items, kitchenId, ownRecipe}: {
   useEffect(() => {
     let active = true
     setLibrary(new Map())
-    // 组织内可跨厨房查看任务，仅补充自己厨房的同名原料提示，不修改快照。
+    // 仅补充本厨房的同名原料提示，不修改快照。
     if (!chef || (!kitchenId && !ownRecipe)) return
     void fetchIngredients().then(rows => {
       if (active) setLibrary(new Map(rows.filter(row => ownRecipe || row.kitchenId === kitchenId)
@@ -48,7 +48,7 @@ export default function IngredientChecklist({items, kitchenId, ownRecipe}: {
         return (
           <View key={index} className={done ? 'prep__row prep__row--done' : 'prep__row'} onClick={() => toggle(index)}>
             <Text className='prep__check'>{done ? '✓' : ''}</Text>
-            <IngredientIcon name={item.name} category={ingredient?.category} size={24} />
+            <IngredientIcon name={item.name} category={ingredient?.category} iconKey={item.iconKey || ingredient?.iconKey} size={24} />
             <View className='prep__copy'>
               <Text className='prep__name'>{item.name}{item.required === false ? '（可选）' : ''}</Text>
               {item.processing && <Text className='prep__note'>{item.processing}</Text>}

@@ -88,7 +88,7 @@ public class DataScopeService {
     }
 
     /**
-     * 是否可访问指定用户（SELF 按本人；ORG 系按用户所属组织）。
+     * 是否可访问指定用户。历史单位令牌也只允许访问本人。
      *
      * @param principal     主体
      * @param userId        目标用户 ID
@@ -101,11 +101,7 @@ public class DataScopeService {
         if (scope == DataScope.ALL) {
             return true;
         }
-        if (scope == DataScope.SELF) {
-            return Objects.equals(principal.getId(), userId);
-        }
-        Set<Long> allowed = resolveAllowedOrgIds(principal);
-        return userOrgUnitId != null && allowed != null && allowed.contains(userOrgUnitId);
+        return Objects.equals(principal.getId(), userId);
     }
 
     /**

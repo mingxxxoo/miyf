@@ -48,9 +48,6 @@ public class CookingTaskVo extends BaseVo {
     @Schema(description = "厨房 ID", type = "string")
     private Long kitchenId;
 
-    @JsonSerialize(using = ToStringSerializer.class)
-    @Schema(description = "组织单元 ID", type = "string")
-    private Long orgUnitId;
 
     @JsonSerialize(using = ToStringSerializer.class)
     @Schema(description = "菜品模板 ID", type = "string")

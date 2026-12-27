@@ -148,7 +148,7 @@ export default function DishLibraryPage() {
     <View className='tpl-page'>
       <View className='tpl-page__hero'>
         <View className='tpl-page__hero-copy'>
-          <Text className='tpl-page__hero-title'>组织菜品库</Text>
+          <Text className='tpl-page__hero-title'>厨房菜品库</Text>
           <Text className='tpl-page__hero-desc'>全员共建 · 做菜前先选菜</Text>
         </View>
         <View className='tpl-page__hero-count'>

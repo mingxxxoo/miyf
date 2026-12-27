@@ -206,7 +206,7 @@ export default function ChefHomePage() {
             <MiniIcon name='arrow' tone='pine' size='sm' />
           </View>
           <View className='chef-page__library-copy'>
-            <Text className='chef-page__library-title'>组织菜品库</Text>
+            <Text className='chef-page__library-title'>厨房菜品库</Text>
             <Text className='chef-page__library-desc'>选菜、建菜谱</Text>
           </View>
         </View>

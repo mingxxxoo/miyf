@@ -52,7 +52,7 @@ import java.util.Set;
 /**
  * 健康 CRUD 应用服务：主体 / 采样 / 绑定 / 概览与趋势。
  * <ul>
- *   <li>管理端：按管理员 DataScope 裁剪（orgUnitId / createdBy）</li>
+ *   <li>管理端：非全平台权限只能访问本人创建的主体</li>
  *   <li>个人端：仅 {@code externalUserId = 当前 USER} 的自己的主体</li>
  *   <li>OAuth 浏览器回跳：{@link #upsertBindingAfterOAuthRedirect} 仅校验主体存在</li>
  * </ul>
@@ -154,7 +154,6 @@ public class HealthCrudApplicationService {
         AuthPrincipal principal = dataScopeService.requireAdmin();
         Instant now = Instant.now();
         HealthSubjectEntity entity = mapSubject(new HealthSubjectEntity(), dto);
-        entity.setOrgUnitId(resolveOrgUnitIdForWrite(principal, dto.getOrgUnitId(), true));
         entity.setCreatedBy(principal.getId());
         entity.setId(snowflakeIdGenerator.nextId());
         entity.setCreateTime(now);
@@ -177,9 +176,6 @@ public class HealthCrudApplicationService {
         HealthSubjectEntity entity = requireAccessibleSubject(id, principal);
         mapSubject(entity, dto);
         // 仅 ALL 允许改组织；其它范围保持原组织，避免越权迁移
-        if (principal.getDataScope() == DataScope.ALL && StringUtils.hasText(dto.getOrgUnitId())) {
-            entity.setOrgUnitId(resolveOrgUnitIdForWrite(principal, dto.getOrgUnitId(), false));
-        }
         entity.setLastModifyTime(Instant.now());
         subjectRepository.updateById(entity);
         return toSubjectVo(entity);
@@ -544,7 +540,6 @@ public class HealthCrudApplicationService {
                 .setDisplayName(displayName)
                 .setGender("UNKNOWN")
                 .setExternalUserId(user.getId())
-                .setOrgUnitId(user.getOrgUnitId())
                 .setCreatedBy(user.getId())
                 .setStatus("ENABLED");
         entity.setId(snowflakeIdGenerator.nextId());
@@ -755,11 +750,7 @@ public class HealthCrudApplicationService {
         if (scope == DataScope.ALL) {
             return true;
         }
-        if (scope == DataScope.SELF) {
-            return Objects.equals(principal.getId(), subject.getCreatedBy());
-        }
-        Set<Long> allowed = dataScopeService.resolveAllowedOrgIds(principal);
-        return subject.getOrgUnitId() != null && allowed != null && allowed.contains(subject.getOrgUnitId());
+        return Objects.equals(principal.getId(), subject.getCreatedBy());
     }
 
     private boolean isUnrestricted(AuthPrincipal principal) {
@@ -772,17 +763,7 @@ public class HealthCrudApplicationService {
         if (scope == DataScope.ALL) {
             return;
         }
-        if (scope == DataScope.SELF) {
-            query.eq(HealthSubjectEntity::getCreatedBy, principal.getId());
-            return;
-        }
-        Set<Long> allowed = dataScopeService.resolveAllowedOrgIds(principal);
-        if (allowed == null || allowed.isEmpty()) {
-            // 无可见组织时强制无结果
-            query.eq(HealthSubjectEntity::getId, -1L);
-            return;
-        }
-        query.in(HealthSubjectEntity::getOrgUnitId, allowed);
+        query.eq(HealthSubjectEntity::getCreatedBy, principal.getId());
     }
 
     /**
@@ -822,23 +803,6 @@ public class HealthCrudApplicationService {
                 .toList();
     }
 
-    private Long resolveOrgUnitIdForWrite(AuthPrincipal principal, String rawOrgUnitId, boolean creating) {
-        DataScope scope = principal.getDataScope() == null ? DataScope.ALL : principal.getDataScope();
-        if (scope == DataScope.ALL) {
-            return parseOptionalId(rawOrgUnitId);
-        }
-        if (scope == DataScope.SELF) {
-            return principal.getOrgUnitId();
-        }
-        Long orgId = parseOptionalId(rawOrgUnitId);
-        if (orgId == null) {
-            orgId = principal.getOrgUnitId();
-        }
-        if (creating || orgId != null) {
-            dataScopeService.assertCanAssignOrg(principal, orgId);
-        }
-        return orgId;
-    }
 
     private Optional<HealthProviderBindingEntity> findBinding(Long subjectId, String providerCode) {
         return Optional.ofNullable(bindingRepository.selectOne(Wrappers.<HealthProviderBindingEntity>lambdaQuery()
@@ -864,7 +828,6 @@ public class HealthCrudApplicationService {
                 .setBirthDate(entity.getBirthDate())
                 .setHeightCm(entity.getHeightCm())
                 .setExternalUserId(entity.getExternalUserId())
-                .setOrgUnitId(entity.getOrgUnitId())
                 .setCreatedBy(entity.getCreatedBy())
                 .setStatus(entity.getStatus())
                 .setRemark(entity.getRemark())

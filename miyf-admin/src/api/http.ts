@@ -1,9 +1,5 @@
-import axios, {
-  type AxiosError,
-  type AxiosRequestConfig,
-  type InternalAxiosRequestConfig,
-} from 'axios';
-import type { ApiResult } from '@/types';
+import axios, {type AxiosError, type AxiosRequestConfig, type InternalAxiosRequestConfig,} from 'axios';
+import type {ApiResult} from '@/types';
 
 const TOKEN_KEY = 'miyf_admin_token';
 const AUTH_STORAGE_KEY = 'miyf-auth-storage';
@@ -38,6 +34,18 @@ export const clearToken = (): void => {
   localStorage.removeItem(LEGACY_TOKEN_KEY);
   localStorage.removeItem(LEGACY_AUTH_STORAGE_KEY);
 };
+
+/** 切换账号后丢弃上一会话的响应，避免覆盖新页面或错误登出。 */
+export function checkSession(authorization: unknown, expired = false): void {
+  const token = getToken();
+  if (authorization && authorization !== (token ? `Bearer ${token}` : null)) {
+    throw new ApiError('登录状态已变更', 40100);
+  }
+  if (expired && token && authorization) {
+    clearToken();
+    if (window.location.pathname !== '/login') window.location.href = '/login';
+  }
+}
 
 /** 带业务码与附加数据的 API 错误（登录风控等） */
 export class ApiError extends Error {
@@ -74,11 +82,8 @@ http.interceptors.request.use(
 http.interceptors.response.use(
   (response) => {
     const body = response.data as ApiResult<unknown> | undefined;
+    checkSession(response.config.headers.Authorization, body?.code === 40100);
     if (body && typeof body === 'object' && body.code === 40100) {
-      clearToken();
-      if (window.location.pathname !== '/login') {
-        window.location.href = '/login';
-      }
       return Promise.reject(new ApiError(body.message || '未登录或登录已过期', 40100, body.data));
     }
     return response;
@@ -87,12 +92,7 @@ http.interceptors.response.use(
     const status = error.response?.status;
     const body = error.response?.data;
     const code = body?.code;
-    if (status === 401 || code === 40100) {
-      clearToken();
-      if (window.location.pathname !== '/login') {
-        window.location.href = '/login';
-      }
-    }
+    checkSession(error.config?.headers?.Authorization, status === 401 || code === 40100);
     if (body && typeof body === 'object' && 'code' in body && body.code !== 0) {
       return Promise.reject(new ApiError(body.message || '请求失败', body.code, body.data));
     }
@@ -101,6 +101,9 @@ http.interceptors.response.use(
     }
     if (status && status >= 500) {
       return Promise.reject(new ApiError('服务暂时不可用，请稍后重试', status));
+    }
+    if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
+      return Promise.reject(new ApiError('请求超时，请稍后重试', -1));
     }
     if (!error.response) {
       return Promise.reject(new ApiError('网络异常，请检查连接后重试', -1));
@@ -116,12 +119,6 @@ export async function request<T>(config: AxiosRequestConfig): Promise<T> {
 
   if (body && typeof body === 'object' && 'code' in body) {
     if (body.code !== 0) {
-      if (body.code === 40100) {
-        clearToken();
-        if (window.location.pathname !== '/login') {
-          window.location.href = '/login';
-        }
-      }
       throw new ApiError(body.message || '请求失败', body.code, body.data);
     }
     return body.data;

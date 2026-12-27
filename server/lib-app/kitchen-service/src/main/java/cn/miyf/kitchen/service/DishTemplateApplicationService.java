@@ -75,7 +75,7 @@ public class DishTemplateApplicationService extends BaseApplicationService {
     /**
      * 上传菜品模板封面/步骤图片。
      * <p>
-     * 组织成员均可上传，文件公开可读，便于同组织成员查看菜品。
+     * 厨房成员均可上传，文件公开可读。
      *
      * @param file 图片文件
      * @return 上传结果（含 /r/{id}）
@@ -114,7 +114,6 @@ public class DishTemplateApplicationService extends BaseApplicationService {
      */
     public PageResult<DishTemplateVo> page(DishTemplatePageQo qo) {
         KitchenEntity kitchen = kitchenAccessService.requireMemberKitchen();
-        Long orgUnitId = kitchenAccessService.requireOrgUnitId(kitchen);
         Long currentUserId = SecurityUtils.currentUserId();
         String status = normalizeStatusFilter(qo.getStatus());
         Long creatorId = Boolean.TRUE.equals(qo.getMine()) ? currentUserId : null;
@@ -124,9 +123,9 @@ public class DishTemplateApplicationService extends BaseApplicationService {
         long offset = offset(page, pageSize);
 
         List<DishEntity> entities = dishRepository.selectTemplatePage(
-                orgUnitId, status, creatorId, recentUserId, qo.getMade(), qo.getKeyword(), offset, pageSize);
+                kitchen.getId(), status, creatorId, recentUserId, qo.getMade(), qo.getKeyword(), offset, pageSize);
         long total = dishRepository.countTemplatePage(
-                orgUnitId, status, creatorId, recentUserId, qo.getMade(), qo.getKeyword());
+                kitchen.getId(), status, creatorId, recentUserId, qo.getMade(), qo.getKeyword());
         if (entities.isEmpty()) {
             return emptyPage(page, pageSize);
         }
@@ -142,8 +141,7 @@ public class DishTemplateApplicationService extends BaseApplicationService {
      */
     public DishTemplateVo detail(Long id) {
         KitchenEntity kitchen = kitchenAccessService.requireMemberKitchen();
-        Long orgUnitId = kitchenAccessService.requireOrgUnitId(kitchen);
-        DishEntity dish = requireTemplate(id, orgUnitId, kitchen.getId());
+        DishEntity dish = requireTemplate(id, kitchen.getId());
         RecipeEntity recipe = recipeRepository.selectByDishId(id);
         UserEntity creator = dish.getCreatedBy() == null ? null : userRepository.selectById(dish.getCreatedBy());
         return toVo(dish, recipe, creator);
@@ -159,14 +157,12 @@ public class DishTemplateApplicationService extends BaseApplicationService {
     @Transactional
     public Long create(DishTemplateSaveDto dto) {
         KitchenEntity kitchen = kitchenAccessService.requireMemberKitchen();
-        Long orgUnitId = kitchenAccessService.requireOrgUnitId(kitchen);
         Long currentUserId = SecurityUtils.currentUserId();
         RecipeSaveDto recipeDto = normalize(dto);
         String targetStatus = normalizeTargetStatus(dto.getTargetStatus());
 
         DishEntity dish = new DishEntity();
         dish.setKitchenId(kitchen.getId());
-        dish.setOrgUnitId(orgUnitId);
         dish.setName(dto.getName().trim());
         dish.setSubtitle(null);
         dish.setDescription(recipeDto.getDescription());
@@ -203,8 +199,7 @@ public class DishTemplateApplicationService extends BaseApplicationService {
     @Transactional
     public void update(Long id, DishTemplateSaveDto dto) {
         KitchenEntity kitchen = kitchenAccessService.requireMemberKitchen();
-        Long orgUnitId = kitchenAccessService.requireOrgUnitId(kitchen);
-        DishEntity dish = requireTemplate(id, orgUnitId, kitchen.getId());
+        DishEntity dish = requireTemplate(id, kitchen.getId());
         RecipeSaveDto recipeDto = normalize(dto);
         String from = dish.getTemplateStatus();
         String target = normalizeOptionalStatus(dto.getTargetStatus());
@@ -240,8 +235,7 @@ public class DishTemplateApplicationService extends BaseApplicationService {
     @Transactional
     public void publish(Long id) {
         KitchenEntity kitchen = kitchenAccessService.requireMemberKitchen();
-        Long orgUnitId = kitchenAccessService.requireOrgUnitId(kitchen);
-        DishEntity dish = requireTemplate(id, orgUnitId, kitchen.getId());
+        DishEntity dish = requireTemplate(id, kitchen.getId());
         RecipeEntity recipe = recipeRepository.selectByDishId(id);
         requireTrue(recipe != null && recipe.getSteps() != null && !recipe.getSteps().isEmpty(),
                 ErrorCode.BAD_REQUEST, "请先配置至少一个做菜步骤");
@@ -260,8 +254,7 @@ public class DishTemplateApplicationService extends BaseApplicationService {
     @Transactional
     public void archive(Long id) {
         KitchenEntity kitchen = kitchenAccessService.requireMemberKitchen();
-        Long orgUnitId = kitchenAccessService.requireOrgUnitId(kitchen);
-        DishEntity dish = requireTemplate(id, orgUnitId, kitchen.getId());
+        DishEntity dish = requireTemplate(id, kitchen.getId());
         String from = dish.getTemplateStatus();
         DishTemplateStatusMachine.assertTransit(from, DishTemplateStatus.ARCHIVED);
         int rows = dishRepository.updateTemplateStatus(id, from, DishTemplateStatus.ARCHIVED);
@@ -277,8 +270,7 @@ public class DishTemplateApplicationService extends BaseApplicationService {
     @Transactional
     public void delete(Long id) {
         KitchenEntity kitchen = kitchenAccessService.requireMemberKitchen();
-        Long orgUnitId = kitchenAccessService.requireOrgUnitId(kitchen);
-        DishEntity dish = requireTemplate(id, orgUnitId, kitchen.getId());
+        DishEntity dish = requireTemplate(id, kitchen.getId());
         Long currentUserId = SecurityUtils.currentUserId();
         boolean sameKitchenOwner = Objects.equals(kitchen.getId(), dish.getKitchenId())
                 && kitchenAccessService.isOwner(kitchen);
@@ -299,21 +291,18 @@ public class DishTemplateApplicationService extends BaseApplicationService {
     }
 
     /**
-     * 读取并校验模板归属；非模板或跨组织一律拒绝。
+     * 读取并校验模板归属；非模板或跨厨房一律拒绝。
      *
      * @param id         模板 ID
-     * @param orgUnitId  当前用户组织单元 ID
-     * @param kitchenId  当前用户厨房 ID，用于兼容未回填组织的历史模板
+     * @param kitchenId  当前用户厨房 ID
      * @return 模板实体
      * @history 1.00 2026-10-31 12:00 XieMingJie Created.
      */
-    private DishEntity requireTemplate(Long id, Long orgUnitId, Long kitchenId) {
+    private DishEntity requireTemplate(Long id, Long kitchenId) {
         DishEntity dish = requireById(dishRepository, id, "菜品模板不存在");
         requireTrue(Boolean.TRUE.equals(dish.getIsTemplate()),
                 ErrorCode.NOT_FOUND, "菜品模板不存在");
-        boolean sameOrg = orgUnitId != null && orgUnitId.equals(dish.getOrgUnitId());
-        boolean legacySameKitchen = dish.getOrgUnitId() == null && kitchenId.equals(dish.getKitchenId());
-        requireTrue(sameOrg || legacySameKitchen,
+        requireTrue(kitchenId.equals(dish.getKitchenId()),
                 ErrorCode.FORBIDDEN, "无权访问该菜品模板");
         return dish;
     }
@@ -484,6 +473,7 @@ public class DishTemplateApplicationService extends BaseApplicationService {
             map.put("amount", item.getAmount());
             map.put("unit", item.getUnit());
             map.put("processing", item.getProcessing());
+            map.put("iconKey", item.getIconKey());
             map.put("required", item.getRequired() == null || item.getRequired());
             map.put("substitute", item.getSubstitute());
             map.put("note", item.getNote());
@@ -563,7 +553,6 @@ public class DishTemplateApplicationService extends BaseApplicationService {
         DishTemplateVo vo = new DishTemplateVo()
                 .setId(dish.getId())
                 .setKitchenId(dish.getKitchenId())
-                .setOrgUnitId(dish.getOrgUnitId())
                 .setName(dish.getName())
                 .setSubtitle(dish.getSubtitle())
                 .setCoverImage(dish.getCoverImage())
@@ -612,6 +601,7 @@ public class DishTemplateApplicationService extends BaseApplicationService {
                     .setAmount(asText(map.get("amount")))
                     .setUnit(asText(map.get("unit")))
                     .setProcessing(asText(map.get("processing")))
+                    .setIconKey(asText(map.get("iconKey")))
                     .setRequired(asBoolean(map.get("required"), true))
                     .setSubstitute(asText(map.get("substitute")))
                     .setNote(asText(map.get("note"))));

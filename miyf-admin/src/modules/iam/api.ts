@@ -1,4 +1,4 @@
-import { del, get, post, put } from '@/api/http';
+import {del, get, post, put} from '@/api/http';
 
 export interface MenuTreeNode {
   id: string;
@@ -15,7 +15,6 @@ export interface MenuTreeNode {
 
 export interface IamUser {
   id: string;
-  orgUnitId?: string;
   username: string;
   nickname?: string;
   status: string;
@@ -63,16 +62,6 @@ export interface IamPermission {
   children?: IamPermission[];
 }
 
-export interface IamOrgUnit {
-  id: string;
-  parentId?: string;
-  code: string;
-  name: string;
-  sortOrder?: number;
-  status: string;
-  createTime?: string;
-  children?: IamOrgUnit[];
-}
 
 export interface IamMenu {
   id: string;
@@ -109,7 +98,6 @@ function mapUser(raw: Record<string, unknown>): IamUser {
   const roleIdsRaw = Array.isArray(raw.roleIds) ? raw.roleIds : [];
   return {
     id: sid(raw.id),
-    orgUnitId: raw.orgUnitId != null ? sid(raw.orgUnitId) : undefined,
     username: String(raw.username ?? ''),
     nickname: raw.nickname ? String(raw.nickname) : undefined,
     status: String(raw.status ?? 'ENABLED').toUpperCase(),
@@ -195,7 +183,6 @@ export const iamUserApi = {
     password: string;
     nickname?: string;
     status?: string;
-    orgUnitId?: string;
     roleIds?: string[];
   }) => {
     const raw = await post<Record<string, unknown>>('/iam/users', {
@@ -203,7 +190,6 @@ export const iamUserApi = {
       password: data.password,
       nickname: data.nickname,
       status: data.status ?? 'ENABLED',
-      orgUnitId: data.orgUnitId || undefined,
       roleIds: data.roleIds,
     });
     return mapUser(raw);
@@ -215,7 +201,6 @@ export const iamUserApi = {
       password?: string;
       nickname?: string;
       status?: string;
-      orgUnitId?: string;
       roleIds?: string[];
     },
   ) => {
@@ -224,7 +209,6 @@ export const iamUserApi = {
       password: data.password || undefined,
       nickname: data.nickname,
       status: data.status,
-      orgUnitId: data.orgUnitId || undefined,
       roleIds: data.roleIds,
     });
     return mapUser(raw);
@@ -327,19 +311,6 @@ export const iamPermissionApi = {
   list: async (): Promise<IamPermission[]> => flattenTree(await iamPermissionApi.listTree()),
 };
 
-function mapOrgUnit(raw: Record<string, unknown>): IamOrgUnit {
-  const childrenRaw = Array.isArray(raw.children) ? raw.children : [];
-  return {
-    id: sid(raw.id),
-    parentId: raw.parentId != null ? sid(raw.parentId) : undefined,
-    code: String(raw.code ?? ''),
-    name: String(raw.name ?? ''),
-    sortOrder: raw.sortOrder != null ? Number(raw.sortOrder) : undefined,
-    status: String(raw.status ?? 'ENABLED').toUpperCase(),
-    createTime: raw.createTime ? String(raw.createTime) : undefined,
-    children: childrenRaw.map((c) => mapOrgUnit(c as Record<string, unknown>)),
-  };
-}
 
 function mapMenu(raw: Record<string, unknown>): IamMenu {
   const childrenRaw = Array.isArray(raw.children) ? raw.children : [];
@@ -410,50 +381,6 @@ export function buildMenuTree(list: IamMenu[]): IamMenu[] {
   return roots;
 }
 
-/** IAM 组织单位（列表为无限极树） */
-export const iamOrgUnitApi = {
-  listTree: async (): Promise<IamOrgUnit[]> => {
-    const list = await get<Record<string, unknown>[]>('/iam/org-units');
-    return (list || []).map(mapOrgUnit);
-  },
-  list: async (): Promise<IamOrgUnit[]> => flattenTree(await iamOrgUnitApi.listTree()),
-  create: async (data: {
-    code: string;
-    name: string;
-    parentId?: string;
-    sortOrder?: number;
-    status?: string;
-  }) => {
-    const raw = await post<Record<string, unknown>>('/iam/org-units', {
-      code: data.code,
-      name: data.name,
-      parentId: data.parentId || undefined,
-      sortOrder: data.sortOrder ?? 0,
-      status: data.status ?? 'ENABLED',
-    });
-    return mapOrgUnit(raw);
-  },
-  update: async (
-    id: string,
-    data: {
-      code: string;
-      name: string;
-      parentId?: string;
-      sortOrder?: number;
-      status?: string;
-    },
-  ) => {
-    const raw = await put<Record<string, unknown>>(`/iam/org-units/${id}`, {
-      code: data.code,
-      name: data.name,
-      parentId: data.parentId || undefined,
-      sortOrder: data.sortOrder ?? 0,
-      status: data.status ?? 'ENABLED',
-    });
-    return mapOrgUnit(raw);
-  },
-  remove: (id: string) => del<void>(`/iam/org-units/${id}`),
-};
 
 /** IAM 菜单（列表为无限极树） */
 export const iamMenuApi = {

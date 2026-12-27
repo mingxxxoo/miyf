@@ -7,12 +7,23 @@
         id, kitchen_id, code, token, expire_at, max_uses, used_count, status, create_time, last_modify_time
     </sql>
 
+    <select id="lockKitchen" resultType="long" flushCache="true">
+        SELECT id FROM kitchen WHERE id = #{kitchenId} FOR UPDATE
+    </select>
+
+    <update id="revokeActive">
+        UPDATE kitchen_invite SET status = 'REVOKED', last_modify_time = NOW()
+        WHERE kitchen_id = #{kitchenId} AND status = 'ACTIVE'
+    </update>
+
     <select id="selectActiveByKitchenId" resultType="cn.miyf.kitchen.bean.entity.KitchenInviteEntity">
         SELECT <include refid="Cols"/>
         FROM kitchen_invite
         WHERE kitchen_id = #{kitchenId}
           AND status = 'ACTIVE'
-        ORDER BY create_time DESC
+          AND (expire_at IS NULL OR expire_at > CURRENT_TIMESTAMP)
+          AND (max_uses IS NULL OR used_count &lt; max_uses)
+        ORDER BY create_time DESC, id DESC
         LIMIT 1
     </select>
 
@@ -35,5 +46,8 @@
         SET used_count = used_count + 1,
             last_modify_time = NOW()
         WHERE id = #{id}
+          AND status = 'ACTIVE'
+          AND (expire_at IS NULL OR expire_at > clock_timestamp())
+          AND (max_uses IS NULL OR used_count &lt; max_uses)
     </update>
 </mapper>

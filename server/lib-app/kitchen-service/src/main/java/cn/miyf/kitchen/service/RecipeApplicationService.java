@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -40,15 +41,24 @@ public class RecipeApplicationService extends BaseApplicationService {
     private final KitchenAccessService kitchenAccessService;
 
     /**
-     * 管理端菜谱列表。
+     * 管理端菜谱列表。批量补齐菜品名称，保留原有排序及关联菜品缺失的菜谱。
      *
      * @return 菜谱列表
      * @history 1.00 2026-09-04 XieMingJie Created.
      */
     public List<RecipeVo> listAll() {
-        return recipeRepository.selectAll().stream()
+        List<RecipeEntity> recipes = recipeRepository.selectAll();
+        List<Long> dishIds = recipes.stream().map(RecipeEntity::getDishId)
+                .filter(Objects::nonNull).distinct().toList();
+        Map<Long, String> names = new LinkedHashMap<>();
+        if (!dishIds.isEmpty()) {
+            for (DishEntity dish : dishRepository.selectBatchIds(dishIds)) {
+                names.put(dish.getId(), dish.getName());
+            }
+        }
+        return recipes.stream()
                 .map(EntityConverters::toRecipe)
-                .map(this::toVo)
+                .map(recipe -> toVo(recipe, names.get(recipe.getDishId())))
                 .toList();
     }
 
@@ -251,6 +261,7 @@ public class RecipeApplicationService extends BaseApplicationService {
             map.put("amount", item.getAmount());
             map.put("unit", item.getUnit());
             map.put("processing", item.getProcessing());
+            map.put("iconKey", item.getIconKey());
             map.put("required", item.getRequired() == null || item.getRequired());
             map.put("substitute", item.getSubstitute());
             map.put("note", item.getNote());
@@ -296,9 +307,22 @@ public class RecipeApplicationService extends BaseApplicationService {
      * @history 1.00 2026-09-04 XieMingJie Created.
      */
     private RecipeVo toVo(Recipe recipe) {
-        RecipeVo vo = new RecipeVo()
+        DishEntity dish = recipe.getDishId() == null ? null : dishRepository.selectById(recipe.getDishId());
+        return toVo(recipe, dish == null ? null : dish.getName());
+    }
+
+    /**
+     * 使用已查询的菜品名称装配菜谱，避免列表逐行查询。
+     *
+     * @param recipe 菜谱
+     * @param dishName 菜品名称，关联菜品不存在时为空
+     * @return 菜谱详情
+     */
+    private RecipeVo toVo(Recipe recipe, String dishName) {
+        return new RecipeVo()
                 .setId(recipe.getId())
                 .setDishId(recipe.getDishId())
+                .setDishName(dishName)
                 .setDescription(recipe.getDescription())
                 .setDifficulty(recipe.getDifficulty())
                 .setPrepareMinutes(recipe.getPrepareMinutes())
@@ -310,12 +334,5 @@ public class RecipeApplicationService extends BaseApplicationService {
                 .setTips(recipe.getTips())
                 .setNutrition(recipe.getNutrition())
                 .setLastModifyTime(recipe.getLastModifyTime());
-        if (recipe.getDishId() != null) {
-            DishEntity dish = dishRepository.selectById(recipe.getDishId());
-            if (dish != null) {
-                vo.setDishName(dish.getName());
-            }
-        }
-        return vo;
     }
 }

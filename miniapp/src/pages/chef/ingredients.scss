@@ -49,7 +49,24 @@
   &__copy { flex: 1; min-width: 0; font-size: 24px; color: #52695c; overflow-wrap: anywhere; }
   &__name { font-size: 32px; color: #193e32; font-weight: bold; margin-right: 16px; }
   &__note { display: block; margin-top: 10px; }
-  &__preview { display: flex; align-items: center; gap: 14px; }
+  &__preview { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; }
+  &__change { color: #216149; font-weight: 600; flex-shrink: 0; }
+  &__preview text { overflow-wrap: anywhere; }
+  &__icons { padding: 12px 0 24px; }
+  &__grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+  &__icon {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 16px 0;
+    border: 2px solid transparent;
+    background: #f7f6ed;
+    border-radius: 18px;
+    font-size: 22px;
+    text { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    &.is-selected { background: #e2f2dc; border-color: #216149; font-weight: 600; }
+  }
   &__stamp {
     display: flex;
     align-items: center;

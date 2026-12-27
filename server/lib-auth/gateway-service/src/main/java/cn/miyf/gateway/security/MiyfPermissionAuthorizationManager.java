@@ -24,7 +24,7 @@ import java.util.function.Supplier;
  * <ul>
  *   <li>匿名：放行（由 HttpSecurity 控制公开路径）</li>
  *   <li>管理员：必须持有对应权限码</li>
- *   <li>普通用户：仅允许访问 {@link PopedomScope#PERSONAL} 权限组接口；token 未挂权限码时登录即可，已挂码则校验</li>
+ *   <li>普通用户可访问个人和厨房接口，厨房归属由业务服务逐次校验。</li>
  * </ul>
  * 注意：{@link AuthPrincipal#getAuthorities()} 始终含 {@code ROLE_USER}/{@code ROLE_ADMIN}，
  * 判断「是否已挂权限码」必须看 {@link AuthPrincipal#getPermissions()}，不能用 authorities 是否为空。
@@ -67,8 +67,9 @@ public class MiyfPermissionAuthorizationManager implements AuthorizationManager<
 
         if (principal.getType() == PrincipalType.USER) {
             PopedomGroup popedom = resolvePopedomGroup(invocation);
-            // 按枚举配置判断个人域，禁止用展示名字符串比对
-            if (popedom == null || popedom.scope() != PopedomScope.PERSONAL) {
+            // 厨房接口还必须校验当前绑定，不能仅凭令牌中历史角色确定厨房归属。
+            if (popedom == null || (popedom.scope() != PopedomScope.PERSONAL
+                    && popedom.scope() != PopedomScope.KITCHEN)) {
                 return new AuthorizationDecision(false);
             }
             // 未挂 API 权限码（兼容旧 token / 默认角色尚未就绪）：个人接口登录即可

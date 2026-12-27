@@ -1,10 +1,8 @@
-import { get, post, put, getToken, clearToken } from '@/api/request'
-import type { LoginResult, User } from '@/types'
-import { asId } from '@/utils/id'
-import { toAbsoluteResourceUrl } from '@/utils/resourceUrl'
-import Taro from '@tarojs/taro'
+import {get, post, put, uploadImage} from '@/api/request'
+import type {LoginResult, User} from '@/types'
+import {asId} from '@/utils/id'
+import {toAbsoluteResourceUrl} from '@/utils/resourceUrl'
 
-const BASE_URL = process.env.TARO_APP_API_BASE || 'https://www.miyf.cn'
 
 interface LoginVoRaw {
   token: string
@@ -112,40 +110,5 @@ export async function updateMyProfile(payload: {
  * 上传头像（multipart POST），服务端落库并返回最新资料。
  */
 export async function uploadMyAvatar(filePath: string): Promise<User> {
-  const token = getToken()
-  const res = await Taro.uploadFile({
-    url: `${BASE_URL}/api/user/me/avatar`,
-    filePath,
-    name: 'file',
-    header: token ? { Authorization: `Bearer ${token}` } : {},
-    formData: {}
-  })
-  if (res.statusCode === 401) {
-    clearToken()
-    try {
-      Taro.eventCenter.trigger('miyf:auth-expired')
-    } catch {
-      // ignore
-    }
-    throw new Error('请先登录')
-  }
-  let body: { code?: number; message?: string; data?: UserVoRaw } | null = null
-  try {
-    body = typeof res.data === 'string' ? JSON.parse(res.data) : (res.data as typeof body)
-  } catch {
-    throw new Error('上传头像失败')
-  }
-  if (body && body.code === 40100) {
-    clearToken()
-    try {
-      Taro.eventCenter.trigger('miyf:auth-expired')
-    } catch {
-      // ignore
-    }
-    throw new Error('请先登录')
-  }
-  if (!body || body.code !== 0 || !body.data) {
-    throw new Error(body?.message || '上传头像失败')
-  }
-  return mapUser(body.data)
+  return mapUser(await uploadImage<UserVoRaw>('/api/user/me/avatar', filePath, '上传头像失败'))
 }

@@ -10,7 +10,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * 厨房单位端权限组（{@link KitchenPopedomCodes.Org}），展示名「单位-胡闹厨房」。
+ * 厨房协作权限组。个人账号可调用，实际访问受厨房绑定关系约束。
  *
  * @author XieMingJie
  * @since 2026-09-10
@@ -21,10 +21,10 @@ import java.lang.annotation.Target;
 @Documented
 @PopedomGroup(
         value = KitchenPopedomCodes.Org.CODE,
-        scope = PopedomScope.ORG,
+        scope = PopedomScope.KITCHEN,
         service = KitchenPopedomCodes.Org.SERVICE,
         product = KitchenPopedomCodes.Org.PRODUCT,
-        roles = {KitchenRoleCodes.ORG},
+        roles = {KitchenRoleCodes.DEFAULT, KitchenRoleCodes.ORG},
         sort = KitchenPopedomCodes.Org.SORT
 )
 public @interface KitchenOrgPopedom {

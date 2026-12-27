@@ -226,7 +226,7 @@
     <!-- 菜品模板（候选菜）：仅 is_template = TRUE，不参与点菜/预约链路 -->
     <sql id="TemplateConditions">
         AND d.is_template = TRUE
-        AND d.org_unit_id = #{orgUnitId}
+        AND d.kitchen_id = #{kitchenId}
         <if test="status != null and status != ''">
             AND d.template_status = #{status}
         </if>
@@ -240,11 +240,11 @@
             <choose>
                 <when test="made">
                     AND EXISTS (SELECT 1 FROM cooking_task t
-                                WHERE t.dish_id = d.id AND t.status = 'COMPLETED')
+                                WHERE t.dish_id = d.id AND t.kitchen_id = d.kitchen_id AND t.status = 'COMPLETED')
                 </when>
                 <otherwise>
                     AND NOT EXISTS (SELECT 1 FROM cooking_task t
-                                    WHERE t.dish_id = d.id AND t.status = 'COMPLETED')
+                                    WHERE t.dish_id = d.id AND t.kitchen_id = d.kitchen_id AND t.status = 'COMPLETED')
                 </otherwise>
             </choose>
         </if>
@@ -258,14 +258,14 @@
         SELECT
         <include refid="TemplateColumns"/>,
         (SELECT COUNT(1) FROM cooking_task t
-          WHERE t.dish_id = d.id AND t.status = 'COMPLETED') AS usage_count
+          WHERE t.dish_id = d.id AND t.kitchen_id = d.kitchen_id AND t.status = 'COMPLETED') AS usage_count
         FROM dish d
         <if test="recentUserId != null">
             LEFT JOIN LATERAL (
                 SELECT MAX(t.create_time) AS last_used
                 FROM cooking_task t
                 WHERE t.dish_id = d.id
-                  AND t.org_unit_id = d.org_unit_id
+                  AND t.kitchen_id = d.kitchen_id
                   AND (t.submitter_id = #{recentUserId} OR t.chef_id = #{recentUserId})
             ) u ON TRUE
         </if>

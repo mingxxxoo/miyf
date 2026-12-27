@@ -15,7 +15,6 @@ const TASK_URL = '/api/cooking-tasks'
 interface CookingTaskRaw {
   id: string | number
   kitchenId?: string | number
-  orgUnitId?: string | number
   dishId?: string | number
   dishSnapshot?: CookingDishSnapshot
   submitterId?: string | number
@@ -117,7 +116,6 @@ function mapTask(raw: CookingTaskRaw): CookingTask {
   return {
     id: asId(raw.id),
     kitchenId: asOptionalId(raw.kitchenId),
-    orgUnitId: asOptionalId(raw.orgUnitId),
     dishId: asId(raw.dishId),
     dishSnapshot: {
       ...(raw.dishSnapshot || {}),

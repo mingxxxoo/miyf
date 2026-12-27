@@ -7,6 +7,7 @@ import cn.miyf.kitchen.bean.dto.KitchenSaveDto;
 import cn.miyf.kitchen.bean.vo.KitchenIngredientVo;
 import cn.miyf.kitchen.bean.vo.KitchenInviteVo;
 import cn.miyf.kitchen.bean.vo.KitchenVo;
+import cn.miyf.kitchen.repository.IngredientCatalogRepository;
 import cn.miyf.kitchen.security.KitchenPersonalPopedom;
 import cn.miyf.kitchen.service.InviteApplicationService;
 import cn.miyf.kitchen.service.KitchenApplicationService;
@@ -29,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 厨师厨房与邀请。
@@ -47,6 +49,15 @@ public class KitchenController {
     private final KitchenApplicationService kitchenApplicationService;
     private final InviteApplicationService inviteApplicationService;
     private final KitchenIngredientService ingredientService;
+    private final IngredientCatalogRepository catalog;
+
+    /** 登录用户可解析历史图标，选择器仅展示启用项。 */
+    @Operation(summary = "查看食材图标")
+    @MiyfPermission(code = "kitchen:user:profile:view")
+    @GetMapping("/ingredient-icons")
+    public ApiResult<List<Map<String,Object>>> icons() {
+        return ApiResult.ok(catalog.icons());
+    }
 
     /** 查询本厨房的原料，供建菜和备菜使用。 */
     @MiyfPermission(code = "kitchen:user:profile:view")

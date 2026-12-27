@@ -583,6 +583,14 @@
     margin-bottom: 28px;
   }
 
+  &__step-image {
+    display: block;
+    width: 180px;
+    height: 132px;
+    margin-bottom: 16px;
+    border-radius: $ck-radius-md;
+  }
+
   &__material {
     display: flex;
     flex-wrap: wrap;

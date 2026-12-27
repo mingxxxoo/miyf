@@ -1,17 +1,57 @@
-import { useCallback, useEffect, useState } from 'react';
+import {useCallback, useEffect, useRef, useState} from 'react';
 
-import { Button, Form, Input, InputNumber, Modal, Select, Space, message } from 'antd';
+import {Button, Form, Input, InputNumber, message, Modal, Select, Space} from 'antd';
 
 import PageTable from '@/components/PageTable';
 
-import { confirmDialog } from '@/components/ConfirmDialog';
+import {confirmDialog} from '@/components/ConfirmDialog';
 
-import { dishApi, recipeApi } from '@/api';
+import {dishApi, recipeApi} from '@/api';
 
-import type { Dish, DishRecipe } from '@/types';
-import { EmptyState, PageHeader } from '@/ui';
+import type {Dish, DishRecipe, RecipeIngredient, RecipeStep} from '@/types';
+import {EmptyState, PageHeader} from '@/ui';
 
 
+function RecipeRows({ name, label }: { name: 'ingredients' | 'seasonings' | 'steps'; label: string }) {
+  const form = Form.useFormInstance();
+  const isStep = name === 'steps';
+  return (
+    <Form.List name={name} rules={[{
+      validator: async (_, rows) => {
+        if (name !== 'seasonings' && !rows?.length) throw new Error(`请添加${label}`);
+      },
+    }]}>
+      {(fields, { add, remove }, { errors }) => (
+        <Form.Item label={label}>
+          {fields.map(({ key, name: index }) => {
+            const row = form.getFieldValue([name, index]);
+            return (
+              <Space key={key} align="start" style={{ display: 'flex' }}>
+                <Form.Item name={[index, isStep ? 'description' : 'name']}
+                  rules={[{ required: true, whitespace: true, message: `请填写${label}` }]}>
+                  {isStep ? (
+                    <Input.TextArea autoSize={{ minRows: 2 }} style={{ width: 380 }} placeholder={`第 ${index + 1} 步`} />
+                  ) : <Input placeholder="名称" />}
+                </Form.Item>
+                {isStep ? (
+                  <span>{[row?.title, row?.durationSeconds ? `${row.durationSeconds} 秒` : '',
+                    row?.imageUrl && '有图', row?.video && '有视频'].filter(Boolean).join(' · ')}</span>
+                ) : (
+                  <Form.Item name={[index, 'amount']}>
+                    <Input placeholder="用量" suffix={row?.unit} />
+                  </Form.Item>
+                )}
+                <Button type="link" danger onClick={() => remove(index)}>移除</Button>
+              </Space>
+            );
+          })}
+          <Button type="dashed" onClick={() => add({})}>添加{label}</Button>
+          <Form.ErrorList errors={errors} />
+        </Form.Item>
+      )}
+    </Form.List>
+  );
+}
 
 export default function RecipesPage() {
 
@@ -32,16 +72,21 @@ export default function RecipesPage() {
   const [editing, setEditing] = useState<DishRecipe | null>(null);
 
   const [form] = Form.useForm();
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const latestRequest = useRef(0);
 
 
 
   const fetchData = useCallback(async () => {
 
+    const request = ++latestRequest.current;
     setLoading(true);
 
     try {
 
       const res = await recipeApi.page({ page, pageSize });
+      if (request !== latestRequest.current) return;
 
       setData(res.records ?? []);
 
@@ -49,6 +94,7 @@ export default function RecipesPage() {
 
     } catch (err) {
 
+      if (request !== latestRequest.current) return;
       setData([]);
 
       setTotal(0);
@@ -57,7 +103,7 @@ export default function RecipesPage() {
 
     } finally {
 
-      setLoading(false);
+      if (request === latestRequest.current) setLoading(false);
 
     }
 
@@ -114,6 +160,7 @@ export default function RecipesPage() {
   const openEdit = (record: DishRecipe) => {
 
     setEditing(record);
+    form.resetFields();
 
     form.setFieldsValue({
 
@@ -131,19 +178,9 @@ export default function RecipesPage() {
 
       tips: record.tips,
 
-      ingredientsText: (record.ingredients || [])
-
-        .map((i) => (i.amount ? `${i.name} ${i.amount}` : i.name))
-
-        .join('\n'),
-
-      seasoningsText: (record.seasonings || [])
-
-        .map((i) => (i.amount ? `${i.name} ${i.amount}` : i.name))
-
-        .join('\n'),
-
-      stepsText: (record.steps || []).map((s) => s.content || s.description || '').join('\n'),
+      ingredients: record.ingredients,
+      seasonings: record.seasonings,
+      steps: record.steps.map((s) => ({ ...s, description: s.description || s.content || '' })),
 
     });
 
@@ -167,7 +204,7 @@ export default function RecipesPage() {
 
         const [name, ...rest] = line.split(/\s+/);
 
-        // 后端 amount 必填；未写用量时默认「适量」
+        // 批量录入未写用量时沿用默认值。
         return { name, amount: rest.length ? rest.join(' ') : '适量' };
 
       });
@@ -176,13 +213,22 @@ export default function RecipesPage() {
 
   const handleSubmit = async () => {
 
-    const values = await form.validateFields();
+    if (savingRef.current) return;
+    const values = await form.validateFields().catch(() => null);
+    if (!values || savingRef.current) return;
 
-    const ingredients = parseLines(values.ingredientsText);
+    // 读取完整行，保留不在输入框内的图片、计时、替代食材等信息。
+    const materials = (key: 'ingredients' | 'seasonings') =>
+      (form.getFieldValue(key) as RecipeIngredient[]).map((item) => ({
+        ...item, name: item.name.trim(), amount: item.amount?.trim(),
+      }));
+    const ingredients = editing ? materials('ingredients') : parseLines(values.ingredientsText);
 
-    const seasonings = parseLines(values.seasoningsText);
+    const seasonings = editing ? materials('seasonings') : parseLines(values.seasoningsText);
 
-    const steps = String(values.stepsText || '')
+    const steps = editing ? (form.getFieldValue('steps') as RecipeStep[]).map((step, i) => ({
+      ...step, step: i + 1, description: step.description?.trim(),
+    })) : String(values.stepsText || '')
 
       .split('\n')
 
@@ -192,6 +238,10 @@ export default function RecipesPage() {
 
       .map((text, i) => ({ step: i + 1, description: text, content: text }));
 
+    if (!ingredients.length || !steps.length) {
+      message.warning('请至少填写一种食材和一个步骤');
+      return;
+    }
 
 
     const payload: Partial<DishRecipe> = {
@@ -209,6 +259,7 @@ export default function RecipesPage() {
       servings: values.servings,
 
       tips: values.tips,
+      nutrition: editing?.nutrition,
 
       ingredients,
 
@@ -220,8 +271,9 @@ export default function RecipesPage() {
 
 
 
+    savingRef.current = true;
+    setSaving(true);
     try {
-
       if (editing?.id) {
 
         await recipeApi.update(editing.id, payload);
@@ -244,6 +296,9 @@ export default function RecipesPage() {
 
       message.error(err instanceof Error ? err.message : '保存失败');
 
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
     }
 
   };
@@ -409,7 +464,8 @@ export default function RecipesPage() {
 
         onOk={() => void handleSubmit()}
 
-        onCancel={() => setOpen(false)}
+        confirmLoading={saving}
+        onCancel={() => { if (!savingRef.current) setOpen(false); }}
 
         width={720}
 
@@ -417,7 +473,7 @@ export default function RecipesPage() {
 
       >
 
-        <Form form={form} layout="vertical">
+        <Form form={form} layout="vertical" disabled={saving}>
 
           <Form.Item name="dishId" label="菜品" rules={[{ required: true, message: '请选择菜品' }]}>
 
@@ -481,6 +537,11 @@ export default function RecipesPage() {
 
           </Space>
 
+          {editing ? <>
+            <RecipeRows name="ingredients" label="食材" />
+            <RecipeRows name="seasonings" label="调味" />
+            <RecipeRows name="steps" label="步骤" />
+          </> : <>
           <Form.Item
 
             name="ingredientsText"
@@ -515,6 +576,7 @@ export default function RecipesPage() {
 
           </Form.Item>
 
+          </>}
           <Form.Item name="tips" label="小贴士">
 
             <Input.TextArea rows={2} />

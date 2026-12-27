@@ -20,13 +20,6 @@ import org.springframework.stereotype.Component;
                 type = PopedomRoleType.DEFAULT,
                 product = HealthPopedomCodes.Personal.PRODUCT,
                 description = "健康个人端默认角色"
-        ),
-        @PopedomRole(
-                code = HealthRoleCodes.ORG,
-                name = "健康单位角色",
-                type = PopedomRoleType.ORG,
-                product = HealthPopedomCodes.Org.PRODUCT,
-                description = "健康单位端角色"
         )
 })
 public class HealthRoleDefinitions {

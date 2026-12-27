@@ -1,21 +1,20 @@
-import type { MenuProps } from 'antd';
+import type {MenuProps} from 'antd';
 import {
-  AppstoreOutlined,
-  ApartmentOutlined,
-  BellOutlined,
-  BookOutlined,
-  ClusterOutlined,
-  ControlOutlined,
-  DashboardOutlined,
-  FileSearchOutlined,
-  HeartOutlined,
-  IdcardOutlined,
-  MenuOutlined,
-  MonitorOutlined,
-  SafetyOutlined,
-  ScheduleOutlined,
-  TeamOutlined,
-  UserOutlined,
+    AppstoreOutlined,
+    BellOutlined,
+    BookOutlined,
+    ClusterOutlined,
+    ControlOutlined,
+    DashboardOutlined,
+    FileSearchOutlined,
+    HeartOutlined,
+    IdcardOutlined,
+    MenuOutlined,
+    MonitorOutlined,
+    SafetyOutlined,
+    ScheduleOutlined,
+    TeamOutlined,
+    UserOutlined,
 } from '@ant-design/icons';
 
 export type SysMenuItem = {
@@ -50,12 +49,11 @@ export const SYSTEM_MENU_GROUPS: SysMenuGroup[] = [
   },
   {
     key: 'iam',
-    label: '权限与组织',
+    label: '账号与权限',
     children: [
       { key: '/system/users', label: '用户管理', icon: <IdcardOutlined />, permission: 'iam:user:list' },
       { key: '/system/role-auth', label: '用户授权', icon: <UserOutlined />, permission: 'iam:role:list' },
       { key: '/system/roles', label: '角色管理', icon: <TeamOutlined />, permission: 'iam:role:list' },
-      { key: '/system/org-units', label: '组织架构', icon: <ApartmentOutlined />, permission: 'iam:org:list' },
       { key: '/system/menus', label: '菜单管理', icon: <MenuOutlined />, permission: 'iam:menu:list' },
       {
         key: '/system/permissions',
@@ -76,6 +74,7 @@ export const SYSTEM_MENU_GROUPS: SysMenuGroup[] = [
     label: '系统配置',
     children: [
       { key: '/system/config', label: '基础设置', icon: <ControlOutlined />, permission: 'sys:config:list' },
+      { key: '/system/ingredients', label: '默认食材与图标', icon: <AppstoreOutlined />, permission: 'kitchen:admin:ingredient:manage' },
       { key: '/system/apps', label: '应用管理', icon: <AppstoreOutlined />, permission: 'sys:app:list' },
       { key: '/system/dicts', label: '数据字典', icon: <BookOutlined />, permission: 'sys:dict:list' },
       {

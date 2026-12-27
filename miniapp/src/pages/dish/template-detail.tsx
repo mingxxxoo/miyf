@@ -14,7 +14,7 @@ import './template-detail.scss'
 const STATUS_META: Record<DishTemplateStatus, { label: string; hint: string }> = {
   draft: { label: '草稿', hint: '仅自己可见，完善后可发布' },
   pre_created: { label: '预创建', hint: '已提前备好，随时可开做' },
-  published: { label: '已发布', hint: '组织成员都可以选它开做' },
+  published: { label: '已发布', hint: '厨房成员都可以选它开做' },
   archived: { label: '已归档', hint: '不再出现在菜品库' }
 }
 
@@ -86,7 +86,7 @@ export default function DishTemplateDetailPage() {
       items.push({
         label: '发布菜品',
         run: () =>
-          void confirmAndRun('发布菜品', '发布后组织成员都可以选它开做', '发布', () =>
+          void confirmAndRun('发布菜品', '发布后厨房成员都可以选它开做', '发布', () =>
             publishDishTemplate(detail.id)
           )
       })
@@ -284,7 +284,7 @@ export default function DishTemplateDetailPage() {
         <View className='tpl-detail__info'>
           <View className='tpl-detail__info-row'>
             <Text className='tpl-detail__info-label'>创建人</Text>
-            <Text className='tpl-detail__info-value'>{detail.creatorName || '组织成员'}</Text>
+            <Text className='tpl-detail__info-value'>{detail.creatorName || '厨房成员'}</Text>
           </View>
           <View className='tpl-detail__info-row'>
             <Text className='tpl-detail__info-label'>更新时间</Text>

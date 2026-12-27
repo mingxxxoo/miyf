@@ -123,7 +123,7 @@ export default function CookSubmitPage() {
       <View className='cook-submit'>
         <View className='cook-submit__head'>
           <Text className='cook-submit__title'>选择要做的菜</Text>
-          <Text className='cook-submit__sub'>从组织菜品库中选一道，提交后进入任务池</Text>
+          <Text className='cook-submit__sub'>从厨房菜品库中选一道，提交后进入任务池</Text>
         </View>
         {candidates.length === 0 ? (
           <EmptyState
@@ -245,7 +245,7 @@ export default function CookSubmitPage() {
         />
 
         <Text className='cook-submit__tip'>
-          提交后进入组织任务池，任何成员都可以领取并开始做菜
+          提交后进入本厨房任务池，厨房成员可以领取并开始做菜
         </Text>
       </View>
 

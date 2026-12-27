@@ -1,5 +1,5 @@
-import { getToken, ApiError, clearToken } from '@/api/http';
-import { toResourceUrl } from '@/api/resourceUrl';
+import {ApiError, checkSession, getToken} from '@/api/http';
+import {toResourceUrl} from '@/api/resourceUrl';
 
 export type UploadResult = {
   url: string;
@@ -52,13 +52,12 @@ export async function uploadFile(
     | { code?: number; message?: string; data?: UploadResult }
     | null;
 
-  if (res.status === 401 || body?.code === 40100) {
-    clearToken();
-    if (window.location.pathname !== '/login') {
-      window.location.href = '/login';
-    }
+  const expired = res.status === 401 || body?.code === 40100;
+  checkSession(token ? `Bearer ${token}` : null, expired);
+  if (expired) {
     throw new ApiError(body?.message || '未登录或登录已过期', 40100);
   }
+  if (res.status === 413) throw new ApiError('文件过大，请压缩后重试', 413);
   if (!res.ok) {
     throw new ApiError(body?.message || `上传失败(${res.status})`, body?.code ?? res.status);
   }

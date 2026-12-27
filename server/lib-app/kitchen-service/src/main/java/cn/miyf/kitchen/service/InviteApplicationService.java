@@ -38,10 +38,17 @@ public class InviteApplicationService extends BaseApplicationService {
      * @return 邀请 VO（含小程序 joinPath）
      * @history 1.00 2026-09-15 XieMingJie Created.
      */
+    @Transactional
     public KitchenInviteVo getMine() {
         KitchenEntity kitchen = kitchenAccessService.requireOwnedKitchen();
         KitchenInviteEntity invite = inviteRepository.selectActiveByKitchenId(kitchen.getId());
         if (invite == null) {
+            // 等待其他生成或换码事务完成后，重新查询最新的有效码。
+            inviteRepository.lockKitchen(kitchen.getId());
+            invite = inviteRepository.selectActiveByKitchenId(kitchen.getId());
+        }
+        if (invite == null) {
+            inviteRepository.revokeActive(kitchen.getId());
             invite = createActive(kitchen.getId());
         }
         return toVo(invite);
@@ -56,11 +63,8 @@ public class InviteApplicationService extends BaseApplicationService {
     @Transactional
     public KitchenInviteVo rotateMine() {
         KitchenEntity kitchen = kitchenAccessService.requireOwnedKitchen();
-        KitchenInviteEntity current = inviteRepository.selectActiveByKitchenId(kitchen.getId());
-        if (current != null) {
-            current.setStatus("REVOKED");
-            inviteRepository.updateById(current);
-        }
+        inviteRepository.lockKitchen(kitchen.getId());
+        inviteRepository.revokeActive(kitchen.getId());
         return toVo(createActive(kitchen.getId()));
     }
 
@@ -107,7 +111,10 @@ public class InviteApplicationService extends BaseApplicationService {
      */
     @Transactional
     public void markUsed(Long inviteId) {
-        inviteRepository.incrementUsedCount(inviteId);
+        // 初次校验到申请落库期间可能发生换码或名额耗尽，失败时连同申请一起回滚。
+        if (inviteRepository.incrementUsedCount(inviteId) != 1) {
+            throw new BusinessException(ErrorCode.INVALID_STATUS, "邀请码已失效或已达上限，请向厨主索取新码");
+        }
     }
 
     private KitchenInviteEntity createActive(Long kitchenId) {

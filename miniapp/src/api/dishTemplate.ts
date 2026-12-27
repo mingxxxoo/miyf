@@ -1,18 +1,15 @@
-import Taro from '@tarojs/taro'
-import {clearToken, del, get, getToken, post, put} from '@/api/request'
+import {del, get, post, put, uploadImageUrl} from '@/api/request'
 import type {DishTemplate, DishTemplateIngredient, DishTemplateStatus, DishTemplateStep, PageResult} from '@/types'
 import {pageRecords} from '@/types'
 import {asId, asOptionalId} from '@/utils/id'
 import {toResourceUrl} from '@/utils/resourceUrl'
 
-const BASE_URL = process.env.TARO_APP_API_BASE || 'https://www.miyf.cn'
 
 const TEMPLATE_URL = '/api/dishes/templates'
 
 interface DishTemplateRaw {
   id: string | number
   kitchenId?: string | number
-  orgUnitId?: string | number
   name?: string
   subtitle?: string
   coverImage?: string
@@ -79,7 +76,6 @@ function mapTemplate(raw: DishTemplateRaw): DishTemplate {
   return {
     id: asId(raw.id),
     kitchenId: asOptionalId(raw.kitchenId),
-    orgUnitId: asOptionalId(raw.orgUnitId),
     name: raw.name || '',
     subtitle: raw.subtitle,
     coverUrl: toResourceUrl(raw.coverImage) || '',
@@ -164,40 +160,6 @@ export async function archiveDishTemplate(id: string): Promise<void> {
 
 /** 上传菜品模板图片，返回可写入 DTO 的 /r/{id} 路径 */
 export async function uploadDishTemplateImage(filePath: string): Promise<string> {
-  const token = getToken()
-  const res = await Taro.uploadFile({
-    url: `${BASE_URL}${TEMPLATE_URL}/images/upload`,
-    filePath,
-    name: 'file',
-    header: token ? { Authorization: `Bearer ${token}` } : {}
-  })
-  if (res.statusCode === 401) {
-    clearToken()
-    try {
-      Taro.eventCenter.trigger('miyf:auth-expired')
-    } catch {
-      // ignore
-    }
-    throw new Error('请先登录')
-  }
-  let body: { code?: number; message?: string; data?: { url?: string } } | null = null
-  try {
-    body = typeof res.data === 'string' ? JSON.parse(res.data) : (res.data as typeof body)
-  } catch {
-    throw new Error('图片上传失败')
-  }
-  if (body && body.code === 40100) {
-    clearToken()
-    try {
-      Taro.eventCenter.trigger('miyf:auth-expired')
-    } catch {
-      // ignore
-    }
-    throw new Error('请先登录')
-  }
-  const url = body?.data?.url
-  if (!body || body.code !== 0 || !url) {
-    throw new Error(body?.message || '图片上传失败')
-  }
+  const url = await uploadImageUrl(`${TEMPLATE_URL}/images/upload`, filePath)
   return toResourceUrl(url) || url
 }

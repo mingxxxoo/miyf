@@ -5,7 +5,6 @@ import cn.miyf.auth.bean.entity.SysUserRoleEntity;
 import cn.miyf.auth.repository.mapper.SysUserMapper;
 import cn.miyf.auth.repository.mapper.SysUserRoleMapper;
 import cn.miyf.auth.security.AuthPrincipal;
-import cn.miyf.auth.security.DataScope;
 import cn.miyf.auth.security.SecurityUtils;
 import cn.miyf.common.BusinessException;
 import cn.miyf.common.ErrorCode;
@@ -497,7 +496,7 @@ public class PermissionApplicationService extends BaseApplicationService {
     }
 
     private static String normalizeDataScope(String dataScope) {
-        return DataScope.parse(dataScope).name();
+        return "ALL".equalsIgnoreCase(dataScope) ? "ALL" : "SELF";
     }
 
     private static String csv(Object value) {

@@ -1,20 +1,20 @@
-﻿import { get, post, put, del } from '@/api/http';
-import { asPage, sid, toPageParams } from '@/api/page';
-import { toResourceUrl } from '@/api/resourceUrl';
+﻿import {del, get, post, put} from '@/api/http';
+import {asPage, sid, toPageParams} from '@/api/page';
+import {toResourceUrl} from '@/api/resourceUrl';
 import type {
-  Category,
-  Comment,
-  DashboardStats,
-  Dish,
-  DishRecipe,
-  Order,
-  OrderItem,
-  OrderStatus,
-  PageQuery,
-  PageResult,
-  RecipeIngredient,
-  RecipeStep,
-  User,
+    Category,
+    Comment,
+    DashboardStats,
+    Dish,
+    DishRecipe,
+    Order,
+    OrderItem,
+    OrderStatus,
+    PageQuery,
+    PageResult,
+    RecipeIngredient,
+    RecipeStep,
+    User,
 } from '@/types';
 
 function mapCategory(raw: Record<string, unknown>): Category {
@@ -68,6 +68,12 @@ function mapMaterial(list: unknown): RecipeIngredient[] {
     return {
       name: String(o.name ?? ''),
       amount: o.amount != null ? String(o.amount) : undefined,
+      iconKey: o.iconKey ? String(o.iconKey) : undefined,
+      unit: o.unit == null ? undefined : String(o.unit),
+      processing: o.processing == null ? undefined : String(o.processing),
+      required: typeof o.required === 'boolean' ? o.required : undefined,
+      substitute: o.substitute == null ? undefined : String(o.substitute),
+      note: o.note == null ? undefined : String(o.note),
     };
   });
 }
@@ -81,6 +87,15 @@ function mapSteps(list: unknown): RecipeStep[] {
       title: o.title ? String(o.title) : undefined,
       content: String(o.content ?? o.description ?? ''),
       description: o.description ? String(o.description) : undefined,
+      image: o.image ? String(o.image) : undefined,
+      video: o.video ? String(o.video) : undefined,
+      durationSeconds: o.durationSeconds == null ? undefined : Number(o.durationSeconds),
+      timerType: o.timerType ? String(o.timerType) : undefined,
+      parallelGroup: o.parallelGroup ? String(o.parallelGroup) : undefined,
+      completionHint: o.completionHint ? String(o.completionHint) : undefined,
+      warning: o.warning ? String(o.warning) : undefined,
+      required: typeof o.required === 'boolean' ? o.required : undefined,
+      canUndo: typeof o.canUndo === 'boolean' ? o.canUndo : undefined,
       imageUrl: toResourceUrl(
         o.imageUrl ? String(o.imageUrl) : o.image ? String(o.image) : undefined,
       ),
@@ -307,6 +322,14 @@ function toRecipeSaveBody(data: Partial<DishRecipe>) {
       title: s.title,
       description: s.description || s.content || '',
       image: s.image || s.imageUrl,
+      video: s.video,
+      durationSeconds: s.durationSeconds,
+      timerType: s.timerType,
+      parallelGroup: s.parallelGroup,
+      completionHint: s.completionHint,
+      warning: s.warning,
+      required: s.required,
+      canUndo: s.canUndo,
     })),
     tips: data.tips,
     nutrition: typeof data.nutrition === 'string' ? undefined : data.nutrition,

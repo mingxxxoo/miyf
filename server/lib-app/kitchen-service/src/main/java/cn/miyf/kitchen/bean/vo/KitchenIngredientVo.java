@@ -23,4 +23,5 @@ public class KitchenIngredientVo {
     private String category;
     private String unit;
     private String processing;
+    private String iconKey;
 }

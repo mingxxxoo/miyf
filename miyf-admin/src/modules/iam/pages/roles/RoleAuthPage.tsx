@@ -1,39 +1,29 @@
-import { useCallback, useEffect, useMemo, useState, type Key } from 'react';
+import {type Key, useCallback, useEffect, useMemo, useState} from 'react';
+import {Button, Input, List, message, Select, Space, Spin, Tree, Typography,} from 'antd';
+import type {DataNode} from 'antd/es/tree';
 import {
-  Button,
-  Input,
-  List,
-  Select,
-  Space,
-  Spin,
-  Tree,
-  Typography,
-  message,
-} from 'antd';
-import type { DataNode } from 'antd/es/tree';
-import {
-  flattenTree,
-  iamPermGroupApi,
-  iamPermissionApi,
-  iamRoleApi,
-  iamUserApi,
-  type IamPermGroup,
-  type IamPermission,
-  type IamRole,
-  type IamUser,
+    flattenTree,
+    type IamPermGroup,
+    iamPermGroupApi,
+    type IamPermission,
+    iamPermissionApi,
+    type IamRole,
+    iamRoleApi,
+    type IamUser,
+    iamUserApi,
 } from '@/modules/iam/api';
-import { notifyError } from '@/api/errors';
-import { useSubmitting } from '@/hooks/useSubmitting';
-import { USER_STATUS } from '@/constants/status';
+import {notifyError} from '@/api/errors';
+import {useSubmitting} from '@/hooks/useSubmitting';
+import {USER_STATUS} from '@/constants/status';
 import {
-  ChangeSummaryModal,
-  EmptyState,
-  PageHeader,
-  PageToolbar,
-  SettingSection,
-  SplitWorkspace,
-  StatusBadge,
-  type ChangeItem,
+    type ChangeItem,
+    ChangeSummaryModal,
+    EmptyState,
+    PageHeader,
+    PageToolbar,
+    SettingSection,
+    SplitWorkspace,
+    StatusBadge,
 } from '@/ui';
 
 /**
@@ -212,7 +202,6 @@ export default function RoleAuthPage() {
           username: selectedUser.username,
           nickname: selectedUser.nickname,
           status: selectedUser.status,
-          orgUnitId: selectedUser.orgUnitId,
           roleIds: draftRoleIds,
         });
         message.success('用户角色已更新');

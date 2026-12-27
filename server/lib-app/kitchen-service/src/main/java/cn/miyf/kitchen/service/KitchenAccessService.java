@@ -144,7 +144,7 @@ public class KitchenAccessService extends BaseApplicationService {
     }
 
     /**
-     * 组织协作做菜：当前用户所属厨房，厨房主人与已绑定成员均可使用。
+     * 当前用户所属厨房，厨房主人与已绑定成员均可使用。
      * <p>
      * 一用户至多一个厨房：优先取本人作为主人的厨房，否则取已绑定厨房；
      * 两者都没有时提示加入厨房。厨房必须处于 OPEN，封禁/停业不可做菜。
@@ -166,32 +166,6 @@ public class KitchenAccessService extends BaseApplicationService {
         return kitchen;
     }
 
-    /**
-     * 组织协作做菜：当前成员所属组织单元 ID。
-     * <p>
-     * 组织归属来自厨房的 {@code org_unit_id}；未归属组织的厨房不可使用组织级菜品库/任务池。
-     *
-     * @return 组织单元 ID
-     * @history 1.00 2026-10-31 14:00 XieMingJie Created.
-     */
-    public Long requireMemberOrgUnitId() {
-        return requireOrgUnitId(requireMemberKitchen());
-    }
-
-    /**
-     * 取厨房所属组织单元 ID，未归属时抛出业务异常。
-     *
-     * @param kitchen 厨房实体
-     * @return 组织单元 ID
-     * @history 1.00 2026-10-31 14:00 XieMingJie Created.
-     */
-    public Long requireOrgUnitId(KitchenEntity kitchen) {
-        if (kitchen == null || kitchen.getOrgUnitId() == null) {
-            throw new BusinessException(ErrorCode.INVALID_STATUS,
-                    "当前厨房未归属组织，请先由管理员配置组织");
-        }
-        return kitchen.getOrgUnitId();
-    }
 
     /**
      * 校验当前用户属于指定厨房（主人或已绑定成员）。
@@ -305,7 +279,6 @@ public class KitchenAccessService extends BaseApplicationService {
         return new KitchenVo()
                 .setId(entity.getId())
                 .setOwnerUserId(entity.getOwnerUserId())
-                .setOrgUnitId(entity.getOrgUnitId())
                 .setName(entity.getName())
                 .setIntro(entity.getIntro())
                 .setCoverImage(entity.getCoverImage())

@@ -14,6 +14,12 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface KitchenInviteRepository extends BaseMapper<KitchenInviteEntity> {
 
+    /** 在生成邀请码前锁定厨房，防止两个首次访问同时创建有效码。 */
+    Long lockKitchen(@Param("kitchenId") Long kitchenId);
+
+    /** 换码时作废本厨房全部旧码，兼容历史上并发生成的重复有效码。 */
+    int revokeActive(@Param("kitchenId") Long kitchenId);
+
     /**
      * 厨房当前 ACTIVE 邀请。
      *
@@ -42,7 +48,7 @@ public interface KitchenInviteRepository extends BaseMapper<KitchenInviteEntity>
     KitchenInviteEntity selectByToken(@Param("token") String token);
 
     /**
-     * 使用次数 +1。
+     * 仅在邀请仍有效且未达上限时增加使用次数。
      *
      * @param id 邀请 ID
      * @return 影响行数

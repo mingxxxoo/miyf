@@ -4,51 +4,15 @@ import {useRef, useState} from 'react'
 import EmptyState from '@/components/EmptyState'
 import StarRating from '@/components/StarRating'
 import {createComment} from '@/api/comment'
-import {clearToken, getToken} from '@/api/request'
+import {uploadImageUrl} from '@/api/request'
 import {useUserStore} from '@/stores/userStore'
 import {markCommented} from '@/utils/commented'
 import './create.scss'
 
-const BASE_URL = process.env.TARO_APP_API_BASE || 'https://www.miyf.cn'
 const MAX_IMAGES = 3
 
 async function uploadCommentImage(filePath: string): Promise<string> {
-  const token = getToken()
-  const res = await Taro.uploadFile({
-    url: `${BASE_URL}/api/comments/images/upload`,
-    filePath,
-    name: 'file',
-    header: token ? { Authorization: `Bearer ${token}` } : {}
-  })
-  if (res.statusCode === 401) {
-    clearToken()
-    try {
-      Taro.eventCenter.trigger('miyf:auth-expired')
-    } catch {
-      // ignore
-    }
-    throw new Error('请先登录')
-  }
-  let body: { code?: number; message?: string; data?: { url?: string } } | null = null
-  try {
-    body = typeof res.data === 'string' ? JSON.parse(res.data) : (res.data as typeof body)
-  } catch {
-    throw new Error('图片上传失败')
-  }
-  if (body && body.code === 40100) {
-    clearToken()
-    try {
-      Taro.eventCenter.trigger('miyf:auth-expired')
-    } catch {
-      // ignore
-    }
-    throw new Error('请先登录')
-  }
-  const url = body?.data?.url
-  if (!body || body.code !== 0 || !url) {
-    throw new Error(body?.message || '图片上传失败')
-  }
-  return url
+  return uploadImageUrl('/api/comments/images/upload', filePath)
 }
 
 export default function CommentCreatePage() {

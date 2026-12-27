@@ -57,6 +57,9 @@ public class RecipeMaterialDto implements Serializable {
     @Schema(description = "备注")
     private String note;
 
+    @Schema(description = "选料时保存的食材图标标识")
+    private String iconKey;
+
     /**
      * 兼容旧代码的二元构造（仅名称与用量）。
      *

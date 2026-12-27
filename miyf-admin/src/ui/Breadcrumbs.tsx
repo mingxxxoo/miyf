@@ -1,5 +1,5 @@
-import { Breadcrumb } from 'antd';
-import { Link, useLocation } from 'react-router-dom';
+import {Breadcrumb} from 'antd';
+import {Link, useLocation} from 'react-router-dom';
 
 const LABEL_MAP: Record<string, string> = {
   dashboard: '数据概览',
@@ -19,8 +19,8 @@ const LABEL_MAP: Record<string, string> = {
   samples: '采样',
   providers: '数据源',
   trends: '趋势',
-  iam: '组织',
-  'org-units': '组织架构',
+  iam: '账号与权限',
+  ingredients: '默认食材与图标',
   system: '系统管理中心',
   roles: '角色管理',
   'role-auth': '用户授权',

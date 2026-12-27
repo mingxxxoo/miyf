@@ -3,8 +3,14 @@ package cn.miyf.kitchen.bean.dto;
 import cn.miyf.bean.dto.BaseDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import lombok.AllArgsConstructor;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.ToString;
+import lombok.experimental.Accessors;
 
 import java.io.Serial;
 
@@ -16,6 +22,11 @@ import java.io.Serial;
  */
 @Getter
 @Setter
+@ToString
+@NoArgsConstructor
+@EqualsAndHashCode(callSuper = true)
+@AllArgsConstructor
+@Accessors(chain = true)
 @Schema(name = "KitchenSaveDto")
 public class KitchenSaveDto extends BaseDto {
 
@@ -24,10 +35,13 @@ public class KitchenSaveDto extends BaseDto {
 
     /** 厨房名称 */
     @NotBlank
+    @Size(max = 128)
     private String name;
     /** 简介 */
+    @Size(max = 1000)
     private String intro;
     /** 封面图 */
+    @Size(max = 512)
     private String coverImage;
     /** 厨师可改：OPEN/CLOSED */
     @Schema(description = "OPEN/CLOSED")

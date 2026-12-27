@@ -1,30 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button, Form, Input, Popconfirm, Select, Space, message } from 'antd';
+import {useCallback, useEffect, useMemo, useState} from 'react';
+import {Button, Form, Input, message, Popconfirm, Select, Space} from 'antd';
 import PageTable from '@/components/PageTable';
-import {
-  EmptyState,
-  FormItem,
-  FormModal,
-  PageHeader,
-  PageToolbar,
-  StatusBadge,
-} from '@/ui';
-import {
-  iamOrgUnitApi,
-  iamRoleApi,
-  iamUserApi,
-  type IamOrgUnit,
-  type IamRole,
-  type IamUser,
-} from '@/modules/iam/api';
-import { useClientPager } from '@/hooks/useClientPager';
-import { useSubmitting } from '@/hooks/useSubmitting';
-import { USER_STATUS } from '@/constants/status';
-import { notifyError } from '@/api/errors';
-import { usePermissionStore } from '@/stores/permissionStore';
+import {EmptyState, FormItem, FormModal, PageHeader, PageToolbar, StatusBadge,} from '@/ui';
+import {type IamRole, iamRoleApi, type IamUser, iamUserApi,} from '@/modules/iam/api';
+import {useClientPager} from '@/hooks/useClientPager';
+import {useSubmitting} from '@/hooks/useSubmitting';
+import {USER_STATUS} from '@/constants/status';
+import {notifyError} from '@/api/errors';
+import {usePermissionStore} from '@/stores/permissionStore';
 
 /**
- * 系统用户：维护登录账号、组织、角色与状态（客户端分页）。
+ * 系统用户：维护登录账号、角色与状态（客户端分页）。
  */
 export default function IamUsersPage() {
   const canUpdate = usePermissionStore((s) => s.hasPermission('iam:user:update'));
@@ -32,7 +18,6 @@ export default function IamUsersPage() {
   const canDelete = usePermissionStore((s) => s.hasPermission('iam:user:delete'));
   const [loading, setLoading] = useState(false);
   const [all, setAll] = useState<IamUser[]>([]);
-  const [orgs, setOrgs] = useState<IamOrgUnit[]>([]);
   const [roles, setRoles] = useState<IamRole[]>([]);
   const [keyword, setKeyword] = useState('');
   const [open, setOpen] = useState(false);
@@ -40,38 +25,32 @@ export default function IamUsersPage() {
   const [form] = Form.useForm();
   const { submitting, run } = useSubmitting();
 
-  const orgMap = useMemo(() => new Map(orgs.map((o) => [o.id, o])), [orgs]);
   const roleMap = useMemo(() => new Map(roles.map((r) => [r.id, r])), [roles]);
 
   const filtered = useMemo(() => {
     const q = keyword.trim().toLowerCase();
     if (!q) return all;
     return all.filter((u) => {
-      const orgName = u.orgUnitId ? orgMap.get(u.orgUnitId)?.name ?? '' : '';
       return (
         u.username.toLowerCase().includes(q) ||
-        (u.nickname || '').toLowerCase().includes(q) ||
-        orgName.toLowerCase().includes(q)
+        (u.nickname || '').toLowerCase().includes(q)
       );
     });
-  }, [all, keyword, orgMap]);
+  }, [all, keyword]);
 
   const { data, pagination, setPage } = useClientPager(filtered);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const [userList, orgList, roleList] = await Promise.all([
+      const [userList, roleList] = await Promise.all([
         iamUserApi.list(),
-        iamOrgUnitApi.list(),
         iamRoleApi.list(),
       ]);
       setAll(userList);
-      setOrgs(orgList);
       setRoles(roleList);
     } catch (err) {
       setAll([]);
-      setOrgs([]);
       setRoles([]);
       notifyError(err, '加载用户列表失败');
     } finally {
@@ -83,10 +62,6 @@ export default function IamUsersPage() {
     void fetchData();
   }, [fetchData]);
 
-  const orgOptions = useMemo(
-    () => orgs.map((o) => ({ value: o.id, label: `${o.name} (${o.code})` })),
-    [orgs],
-  );
 
   const roleOptions = useMemo(
     () => roles.map((r) => ({ value: r.id, label: `${r.name} (${r.code})` })),
@@ -106,7 +81,6 @@ export default function IamUsersPage() {
       username: row.username,
       nickname: row.nickname,
       status: row.status,
-      orgUnitId: row.orgUnitId,
       roleIds: row.roleIds ?? [],
       password: undefined,
     });
@@ -121,7 +95,6 @@ export default function IamUsersPage() {
         password: values.password as string | undefined,
         nickname: (values.nickname as string | undefined) || undefined,
         status: values.status as string,
-        orgUnitId: values.orgUnitId as string | undefined,
         roleIds: (values.roleIds as string[] | undefined) ?? [],
       };
       try {
@@ -172,12 +145,12 @@ export default function IamUsersPage() {
 
   return (
     <div className="ck-page">
-      <PageHeader title="用户管理" description="维护系统登录账号、所属组织、角色与状态；可删除账号" />
+      <PageHeader title="用户管理" description="维护系统登录账号、角色与状态" />
       <PageToolbar
         left={
           <Input.Search
             allowClear
-            placeholder="搜索用户名 / 昵称 / 组织"
+            placeholder="搜索用户名 / 昵称"
             style={{ width: 260 }}
             onSearch={(v) => {
               setPage(1);
@@ -210,14 +183,6 @@ export default function IamUsersPage() {
             title: '昵称',
             dataIndex: 'nickname',
             render: (v?: string) => v || '—',
-          },
-          {
-            title: '所属组织',
-            dataIndex: 'orgUnitId',
-            render: (v?: string) => {
-              if (!v) return '—';
-              return orgMap.get(v)?.name || v;
-            },
           },
           {
             title: '角色',
@@ -298,9 +263,6 @@ export default function IamUsersPage() {
         </FormItem>
         <FormItem name="nickname" label="昵称">
           <Input placeholder="显示名称" />
-        </FormItem>
-        <FormItem name="orgUnitId" label="所属组织">
-          <Select allowClear options={orgOptions} placeholder="可选" showSearch optionFilterProp="label" />
         </FormItem>
         <FormItem name="roleIds" label="角色">
           <Select

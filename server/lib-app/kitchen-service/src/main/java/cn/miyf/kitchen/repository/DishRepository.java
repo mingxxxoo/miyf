@@ -138,7 +138,7 @@ public interface DishRepository extends BaseMapper<DishEntity> {
      * recentUserId 非空时按该用户最近一次做菜任务时间倒序（未使用过排后），
      * 用于「最近使用」筛选；为空时按更新时间倒序。
      *
-     * @param orgUnitId    组织单元 ID
+     * @param kitchenId    厨房 ID
      * @param status       模板状态，可空
      * @param creatorId    创建人 ID，可空
      * @param recentUserId 最近使用参考用户 ID，可空
@@ -148,7 +148,7 @@ public interface DishRepository extends BaseMapper<DishEntity> {
      * @return 模板实体列表
      * @history 1.00 2026-10-31 12:00 XieMingJie Created.
      */
-    List<DishEntity> selectTemplatePage(@Param("orgUnitId") Long orgUnitId,
+    List<DishEntity> selectTemplatePage(@Param("kitchenId") Long kitchenId,
                                         @Param("status") String status,
                                         @Param("creatorId") Long creatorId,
                                         @Param("recentUserId") Long recentUserId,
@@ -157,7 +157,7 @@ public interface DishRepository extends BaseMapper<DishEntity> {
                                         @Param("offset") long offset,
                                         @Param("limit") long limit);
 
-    long countTemplatePage(@Param("orgUnitId") Long orgUnitId,
+    long countTemplatePage(@Param("kitchenId") Long kitchenId,
                            @Param("status") String status,
                            @Param("creatorId") Long creatorId,
                            @Param("recentUserId") Long recentUserId,

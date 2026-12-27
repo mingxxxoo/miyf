@@ -106,11 +106,8 @@ public class SysUserApplicationService extends BaseApplicationService {
         if (!StringUtils.hasText(dto.getPassword())) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "密码不能为空");
         }
-        Long orgUnitId = parseId(dto.getOrgUnitId());
-        dataScopeService.assertCanAssignOrg(principal, orgUnitId);
         Instant now = Instant.now();
         SysUserEntity entity = new SysUserEntity()
-                .setOrgUnitId(orgUnitId)
                 .setUsername(dto.getUsername())
                 .setPasswordHash(passwordEncoder.encode(dto.getPassword()))
                 .setNickname(dto.getNickname())
@@ -141,10 +138,7 @@ public class SysUserApplicationService extends BaseApplicationService {
         AuthPrincipal principal = dataScopeService.requireAdmin();
         SysUserEntity entity = requireUser(id);
         dataScopeService.assertCanAccessUser(principal, entity.getId(), entity.getOrgUnitId());
-        Long orgUnitId = parseId(dto.getOrgUnitId());
-        dataScopeService.assertCanAssignOrg(principal, orgUnitId);
         String previousStatus = entity.getStatus();
-        entity.setOrgUnitId(orgUnitId);
         entity.setUsername(dto.getUsername());
         entity.setNickname(dto.getNickname());
         if (StringUtils.hasText(dto.getStatus())) {
@@ -229,16 +223,7 @@ public class SysUserApplicationService extends BaseApplicationService {
         if (scope == DataScope.ALL) {
             return users;
         }
-        if (scope == DataScope.SELF) {
-            return users.stream().filter(u -> Objects.equals(u.getId(), principal.getId())).toList();
-        }
-        Set<Long> allowedOrgs = dataScopeService.resolveAllowedOrgIds(principal);
-        if (allowedOrgs == null || allowedOrgs.isEmpty()) {
-            return List.of();
-        }
-        return users.stream()
-                .filter(u -> u.getOrgUnitId() != null && allowedOrgs.contains(u.getOrgUnitId()))
-                .toList();
+        return users.stream().filter(u -> Objects.equals(u.getId(), principal.getId())).toList();
     }
 
     private SysUserVo toUserVo(SysUserEntity entity) {
@@ -255,7 +240,6 @@ public class SysUserApplicationService extends BaseApplicationService {
     private SysUserVo toUserVo(SysUserEntity entity, List<String> roleIds) {
         return new SysUserVo()
                 .setId(entity.getId())
-                .setOrgUnitId(entity.getOrgUnitId())
                 .setUsername(entity.getUsername())
                 .setNickname(entity.getNickname())
                 .setStatus(entity.getStatus())

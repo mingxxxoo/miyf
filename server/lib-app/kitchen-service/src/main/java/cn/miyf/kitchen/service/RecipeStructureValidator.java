@@ -97,6 +97,7 @@ public final class RecipeStructureValidator {
                     .setAmount(amount)
                     .setUnit(unit)
                     .setProcessing(processing)
+                    .setIconKey(trimOptional(item.getIconKey(), 32, label + "图标"))
                     .setRequired(item.getRequired() == null || item.getRequired())
                     .setSubstitute(substitute)
                     .setNote(note));

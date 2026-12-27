@@ -37,6 +37,10 @@ public class KitchenIngredientService {
         if (item.getName().isBlank() || item.getCategory().isBlank() || item.getUnit().isBlank()) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "请填写原料名称、分类和单位");
         }
+        String key = item.getIconKey();
+        if (key != null && !"自动".equals(key) && !repository.canUseIcon(kitchenId, id, key)) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "图标已停用或不存在，请重新选择");
+        }
         try {
             if (id == null) {
                 repository.insert(kitchenId, IdWorker.getId(), item);

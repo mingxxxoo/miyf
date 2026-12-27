@@ -3,6 +3,7 @@ import {asId} from '@/utils/id'
 
 export interface IngredientInput {
   name: string
+  iconKey?: string
   category: string
   unit: string
   processing: string

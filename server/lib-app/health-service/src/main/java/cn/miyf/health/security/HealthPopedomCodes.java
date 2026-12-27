@@ -26,17 +26,6 @@ public final class HealthPopedomCodes {
         }
     }
 
-    /** 健康单位端（预留）。 */
-    public static final class Org {
-        public static final String CODE = "12020000";
-        public static final String SERVICE = "健康服务";
-        public static final String PRODUCT = "health";
-        public static final PopedomScope SCOPE = PopedomScope.ORG;
-        public static final int SORT = 20;
-
-        private Org() {
-        }
-    }
 
     /** 健康超管端。 */
     public static final class Admin {

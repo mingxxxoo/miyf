@@ -1,4 +1,7 @@
 import {Image} from '@tarojs/components'
+import {useEffect, useState} from 'react'
+import {get} from '@/api/request'
+import {toAbsoluteResourceUrl} from '@/utils/resourceUrl'
 
 // 统一使用 32 × 32 画布。图形只来自本地常量，用户录入的文字不拼进 SVG。
 const shape = (color: string, d: string) => `<path fill="#${color}" d="${d}"/>`
@@ -78,14 +81,74 @@ function lookup(value: string) {
   return sources.find(icon => icon.pattern.test(value))?.src
 }
 
-/** 优先按食材名称匹配，旧菜谱和自定义原料可以只提供名称。 */
-export default function IngredientIcon({name, category = '', size = 20}: {
+// 持久化固定名称而非列表下标，调整展示顺序时保留已选图标。
+export const iconGroups = [
+  {label: '蔬菜', keys: ['番茄', '白菜', '西兰花', '黄瓜', '茄子', '辣椒', '胡萝卜', '白萝卜', '土豆', '洋葱', '葱', '姜', '大蒜', '蘑菇', '莲藕', '南瓜', '豌豆']},
+  {label: '肉蛋水产', keys: ['猪肉', '牛肉', '鸡腿', '鸡蛋', '鱼', '虾', '螃蟹']},
+  {label: '主食乳品', keys: ['大米', '面条', '玉米', '豆腐', '牛奶', '黄油']},
+  {label: '调料', keys: ['盐', '糖', '生抽', '食用油', '胡椒', '番茄酱', '花生酱']},
+  {label: '水果及其他', keys: ['苹果', '香蕉', '柠檬', '葡萄', '西瓜', '草莓', '花生', '水', '通用']}
+]
+const choices = new Map(iconGroups.flatMap(group => group.keys.map(key => [key, lookup(key) || basket] as const)))
+
+type CatalogIcon = {iconKey: string; name: string; category: string; enabled: boolean; imagePath?: string}
+let catalog: Map<string, CatalogIcon> | undefined
+let pending: Promise<void> | undefined
+let refreshed = 0
+const listeners = new Set<() => void>()
+
+/** 多个原料共用一次请求。停用项只用于历史回显，旧服务器离线时沿用本地图标。 */
+export function refreshIcons() {
+  if (!pending) {
+    pending = get<CatalogIcon[]>('/api/my-kitchen/ingredient-icons', undefined, {showError: false})
+      .then(rows => {
+        catalog = new Map(rows.map(row => [row.iconKey, row]))
+        listeners.forEach(notify => notify())
+      })
+      .catch(() => undefined)
+      .finally(() => { pending = undefined; refreshed = Date.now() })
+  }
+  return pending
+}
+
+function useCatalog() {
+  const [icons, setIcons] = useState(catalog)
+  useEffect(() => {
+    const notify = () => setIcons(catalog)
+    listeners.add(notify)
+    notify()
+    if (Date.now() - refreshed > 60000) void refreshIcons()
+    return () => { listeners.delete(notify) }
+  }, [])
+  return icons
+}
+
+export function useIconOptions() {
+  const icons = useCatalog()
+  const groups = [...iconGroups, {label: '自定义', keys: []}].map(group => ({
+    label: group.label,
+    keys: icons ? Array.from(icons.values()).filter(i => i.enabled && i.category === group.label).map(i => i.iconKey) : group.keys
+  })).filter(group => group.keys.length)
+  return {
+    iconGroups: groups.length ? groups : [{label: '默认', keys: []}],
+    labelFor: (key: string) => icons?.get(key)?.name || (key.startsWith('img_') ? '自定义' : key)
+  }
+}
+
+/** 手选图标优先；旧记录及选择自动匹配的食材沿用名称和分类规则。 */
+export default function IngredientIcon({name, category = '', iconKey, size = 20}: {
   name: string
   category?: string
+  iconKey?: string
   size?: number
 }) {
   const group = category === '蛋奶' ? '鸡蛋' : /调料|调味/.test(category) ? '盐' : category
-  const src = lookup(name.trim()) || lookup(group) || basket
+  const icons = useCatalog()
+  const custom = icons?.get(iconKey || '')?.imagePath
+  const auto = lookup(name.trim()) || lookup(group) || basket
+  const disabled = icons && Array.from(icons.values()).some(i => !i.enabled && choices.get(i.iconKey) === auto)
+  const src = toAbsoluteResourceUrl(custom) || choices.get(iconKey || '') ||
+    (disabled || iconKey?.startsWith('img_') ? basket : auto)
   return <Image className='ingredient-icon' mode='aspectFit' src={src}
     style={{width: `${size}px`, height: `${size}px`, flexShrink: 0}} />
 }

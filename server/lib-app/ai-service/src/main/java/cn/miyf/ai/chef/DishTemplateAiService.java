@@ -163,7 +163,6 @@ public class DishTemplateAiService {
      */
     private KitchenEntity requireKitchen() {
         KitchenEntity kitchen = kitchenAccessService.requireMemberKitchen();
-        kitchenAccessService.requireOrgUnitId(kitchen);
         return kitchen;
     }
 

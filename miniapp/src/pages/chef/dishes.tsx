@@ -26,11 +26,12 @@ import IngredientIcon from '@/components/IngredientIcon'
 import EmptyState from '@/components/EmptyState'
 import ServiceSwitcher from '@/components/ServiceSwitcher'
 import {useChefWorkbench} from '@/hooks/useChefWorkbench'
-import type {Category} from '@/types'
+import type {Category, DishTemplateIngredient} from '@/types'
 import {toAbsoluteResourceUrl, toResourceUrl} from '@/utils/resourceUrl'
 import './chef.scss'
 
 const MAX_IMAGES = 6
+type PendingRecipe = Omit<ChefDishAiRecipeDraft, 'ingredients'> & {ingredients?: DishTemplateIngredient[]}
 
 const AUDIT_LABEL: Record<string, { text: string; tone: string }> = {
   DRAFT: { text: '草稿', tone: '' },
@@ -97,7 +98,7 @@ export default function ChefDishesPage() {
   const [aiSubmitting, setAiSubmitting] = useState(false)
   const [aiDrafts, setAiDrafts] = useState<ChefDishAiDraft[]>([])
   const [aiDraftIndex, setAiDraftIndex] = useState(0)
-  const [pendingRecipe, setPendingRecipe] = useState<ChefDishAiRecipeDraft | null>(null)
+  const [pendingRecipe, setPendingRecipe] = useState<PendingRecipe | null>(null)
   const draft = useIngredientDraft('chef-dish', {
     editingId, name, categoryId, stockType, stock, unit, recommend, description, images, aiDrafts, aiDraftIndex, pendingRecipe
   }, saved => {
@@ -378,7 +379,7 @@ export default function ChefDishesPage() {
     }
   }
 
-  const saveRecipeForDish = async (dishId: string, recipe: ChefDishAiRecipeDraft) => {
+  const saveRecipeForDish = async (dishId: string, recipe: PendingRecipe) => {
     try {
       await saveChefRecipe(dishId, {
         difficulty: recipe.difficulty || undefined,
@@ -387,7 +388,7 @@ export default function ChefDishesPage() {
         servings: recipe.servings,
         ingredients: (recipe.ingredients || [])
           .filter((i) => i.name?.trim())
-          .map((i) => ({ name: i.name.trim(), amount: (i.amount || '').trim(), processing: i.processing })),
+          .map((i) => ({ name: i.name.trim(), amount: (i.amount || '').trim(), processing: i.processing, iconKey: i.iconKey })),
         seasonings: (recipe.seasonings || [])
           .filter((i) => i.name?.trim())
           .map((i) => ({ name: i.name.trim(), amount: (i.amount || '').trim() })),
@@ -597,12 +598,12 @@ export default function ChefDishesPage() {
             <IngredientPicker allowManual={!aiDrafts.length} saveDraft={draft.save} names={(pendingRecipe?.ingredients || []).map(row => row.name)}
               onPick={(item, amount) => setPendingRecipe(prev => ({
                 ...prev, ingredients: [...(prev?.ingredients || []), {
-                  name: item.name, amount: amount ? amount + item.unit : '适量', processing: item.processing
+                  name: item.name, amount: amount ? amount + item.unit : '适量', processing: item.processing, iconKey: item.iconKey
                 }]
               }))} />
             {pendingRecipe?.ingredients?.map((row, index) => (
               <View key={index} className='chef-page__switch-row'>
-                <IngredientIcon name={row.name} />
+                <IngredientIcon name={row.name} iconKey={row.iconKey} />
                 <Text className='chef-dish__ingredient'>{row.name} · {row.amount || '适量'}</Text>
                 <Text className='ck-muted' onClick={() => {
                   const ingredients = pendingRecipe.ingredients?.filter((_, i) => i !== index)

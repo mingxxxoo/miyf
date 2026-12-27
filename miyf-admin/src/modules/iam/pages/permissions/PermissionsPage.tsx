@@ -1,34 +1,16 @@
-import { useCallback, useEffect, useMemo, useState, type Key } from 'react';
+import {type Key, useCallback, useEffect, useMemo, useState} from 'react';
+import {Button, Descriptions, Drawer, Input, message, Space, Spin, Tabs, Tag, Tree, Typography,} from 'antd';
+import type {DataNode} from 'antd/es/tree';
 import {
-  Button,
-  Descriptions,
-  Drawer,
-  Input,
-  Space,
-  Spin,
-  Tabs,
-  Tag,
-  Tree,
-  Typography,
-  message,
-} from 'antd';
-import type { DataNode } from 'antd/es/tree';
-import {
-  iamPermGroupApi,
-  iamPermissionApi,
-  iamRoleApi,
-  type IamPermGroup,
-  type IamRole,
-  type IamPermission,
+    type IamPermGroup,
+    iamPermGroupApi,
+    type IamPermission,
+    iamPermissionApi,
+    type IamRole,
+    iamRoleApi,
 } from '@/modules/iam/api';
-import {
-  EmptyState,
-  PageHeader,
-  PageToolbar,
-  SettingSection,
-  SplitWorkspace,
-} from '@/ui';
-import { notifyError } from '@/api/errors';
+import {EmptyState, PageHeader, PageToolbar, SettingSection, SplitWorkspace,} from '@/ui';
+import {notifyError} from '@/api/errors';
 
 type PermNode = IamPermission;
 
@@ -470,7 +452,7 @@ function shortName(p: PermNode): string {
   return (p.name || '').trim() || (p.treeName || '').trim() || p.code || p.permNo || p.id;
 }
 
-/** 工作台节点展示名：个人 / 单位 / 超管；框架域追加产品区分 */
+/** 工作台节点展示名：个人 / 厨房 / 系统管理员；框架域追加产品区分 */
 function workbenchLabel(p: PermNode, tab: WorkbenchTab): string {
   const scope = shortName(p);
   if (tab !== 'framework') return scope;
@@ -574,7 +556,7 @@ function buildWorkbenchTree(
       : list.filter((p) => p.nodeType === 'ROOT' || !p.parentId || !byId.has(p.parentId!));
 
   const ordered = roots.slice().sort(compareNodes);
-  // 工作台排序：个人 → 单位 → 超管
+  // 工作台排序：个人 → 厨房 → 系统管理员
   ordered.sort((a, b) => {
     if (a.nodeType === 'ROOT' && b.nodeType === 'ROOT') {
       return scopeOrder(a.name) - scopeOrder(b.name) || compareNodes(a, b);
@@ -595,7 +577,7 @@ function buildLegacyTree(list: PermNode[], selectedId: string | null): DataNode[
     if (!isApiNode(p)) continue;
     const parts = p.code.split(':');
     const biz = parts.length >= 2 ? parts[1] : 'default';
-    const wb = '超管';
+    const wb = '系统管理员';
     if (!workbenchMap.has(wb)) workbenchMap.set(wb, new Map());
     const bizMap = workbenchMap.get(wb)!;
     if (!bizMap.has(biz)) bizMap.set(biz, []);
@@ -630,8 +612,8 @@ function compareNodes(a: PermNode, b: PermNode) {
 function scopeOrder(name?: string) {
   const n = (name || '').trim();
   if (n === '个人') return 0;
-  if (n === '单位') return 1;
-  if (n === '超管') return 2;
+  if (n === '厨房') return 1;
+  if (n === '系统管理员') return 2;
   return 9;
 }
 

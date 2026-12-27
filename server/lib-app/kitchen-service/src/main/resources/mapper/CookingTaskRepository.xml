@@ -120,7 +120,7 @@
     <select id="selectPool" resultMap="TaskResultMap">
         SELECT <include refid="TaskColumns"/>
         FROM cooking_task
-        WHERE org_unit_id = #{orgUnitId}
+        WHERE kitchen_id = #{kitchenId}
           AND status IN ('PENDING', 'CLAIMED', 'PREPARING', 'COOKING', 'PAUSED')
           AND (chef_id IS NULL OR chef_id = #{userId} OR submitter_id = #{userId})
         ORDER BY create_time ASC
@@ -128,7 +128,7 @@
     </select>
 
     <sql id="TaskConditions">
-        AND org_unit_id = #{orgUnitId}
+        AND kitchen_id = #{kitchenId}
         <if test="status != null and status != ''">
             AND status = #{status}
         </if>

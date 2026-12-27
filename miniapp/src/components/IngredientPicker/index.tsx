@@ -105,7 +105,7 @@ export default function IngredientPicker({names, onPick, saveDraft, substitute, 
                   return (
                     <View key={row.name} className={`ingredient-pick__chip ${added ? 'used' : selected?.name === row.name ? 'active' : ''}`}
                       onClick={() => choose(row)}>
-                      <IngredientIcon name={row.name} category={row.category} />
+                      <IngredientIcon name={row.name} category={row.category} iconKey={row.iconKey} />
                       <Text>{row.name}{added ? ' ✓' : ''}</Text>
                     </View>
                   )

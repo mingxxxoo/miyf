@@ -26,12 +26,12 @@ public final class KitchenPopedomCodes {
         }
     }
 
-    /** 厨房单位端。 */
+    /** 厨房成员协作。 */
     public static final class Org {
         public static final String CODE = "11020000";
         public static final String SERVICE = "胡闹厨房";
         public static final String PRODUCT = "kitchen";
-        public static final PopedomScope SCOPE = PopedomScope.ORG;
+        public static final PopedomScope SCOPE = PopedomScope.KITCHEN;
         public static final int SORT = 10;
 
         private Org() {

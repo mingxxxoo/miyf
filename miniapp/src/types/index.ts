@@ -26,8 +26,8 @@ export interface Recipe {
   servings?: number
   steps: RecipeStep[]
   tips?: string
-  ingredients?: { name: string; amount?: string }[]
-  seasonings?: { name: string; amount?: string }[]
+  ingredients?: DishTemplateIngredient[]
+  seasonings?: DishTemplateIngredient[]
   nutrition?: Record<string, unknown>
 }
 
@@ -115,6 +115,7 @@ export type DishTimerType = 'countdown' | 'countup' | 'none'
 
 export interface DishTemplateIngredient {
   name: string
+  iconKey?: string
   amount?: string
   unit?: string
   processing?: string
@@ -143,7 +144,6 @@ export interface DishTemplateStep {
 export interface DishTemplate {
   id: string
   kitchenId?: string
-  orgUnitId?: string
   name: string
   subtitle?: string
   coverUrl: string
@@ -226,11 +226,10 @@ export interface CookingTaskStepState {
   canUndoNow?: boolean
 }
 
-/** 组织协作做菜任务 */
+/** 厨房协作做菜任务 */
 export interface CookingTask {
   id: string
   kitchenId?: string
-  orgUnitId?: string
   dishId: string
   dishSnapshot: CookingDishSnapshot
   submitterId?: string

@@ -227,7 +227,6 @@ public class DishApplicationService extends BaseApplicationService {
         applyDto(dish, dto, true);
         KitchenEntity kitchen = kitchenAccessService.requireAssignableKitchen(dto.getKitchenId());
         dish.setKitchenId(kitchen.getId());
-        dish.setOrgUnitId(kitchen.getOrgUnitId());
         dish.setStatus("DRAFT");
         dish.setAuditStatus("DRAFT");
         dish.setRating(BigDecimal.ZERO);
@@ -431,7 +430,6 @@ public class DishApplicationService extends BaseApplicationService {
         Dish dish = new Dish();
         applyDto(dish, dto, true);
         dish.setKitchenId(kitchenId);
-        dish.setOrgUnitId(kitchen.getOrgUnitId());
         dish.setStatus("DRAFT");
         dish.setAuditStatus("DRAFT");
         dish.setRating(BigDecimal.ZERO);
@@ -924,7 +922,6 @@ public class DishApplicationService extends BaseApplicationService {
                 .setId(dish.getId())
                 .setCategoryId(dish.getCategoryId())
                 .setKitchenId(dish.getKitchenId())
-                .setOrgUnitId(dish.getOrgUnitId())
                 .setCategoryName(dish.getCategoryName())
                 .setName(dish.getName())
                 .setSubtitle(dish.getSubtitle())

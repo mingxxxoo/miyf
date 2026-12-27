@@ -1,13 +1,13 @@
-import { Navigate, Route, Routes, useParams } from 'react-router-dom';
+import {Navigate, Route, Routes, useParams} from 'react-router-dom';
 import PermissionGuard from '@/components/PermissionGuard';
 import MenuAwareGuard from '@/routes/MenuAwareGuard';
-import { businessRouteDefs, systemRouteDefs } from '@/routes/routeRegistry';
+import {businessRouteDefs, systemRouteDefs} from '@/routes/routeRegistry';
 import AdminLayout from '@/layouts/AdminLayout';
-import SystemLayout, { firstSystemPath } from '@/layouts/SystemLayout';
+import SystemLayout, {firstSystemPath} from '@/layouts/SystemLayout';
 import LoginPage from '@/pages/login/LoginPage';
 import LegalPage from '@/pages/legal/LegalPage';
 import DashboardPage from '@/pages/dashboard/DashboardPage';
-import { usePermissionStore } from '@/stores/permissionStore';
+import {usePermissionStore} from '@/stores/permissionStore';
 
 /** 旧路径 /orders/:id → /kitchen/orders/:id */
 function LegacyOrderDetailRedirect() {
@@ -55,7 +55,6 @@ export default function AppRoutes() {
           />
         ))}
 
-        <Route path="/iam/org-units" element={<Navigate to="/system/org-units" replace />} />
 
         {/* 分类/菜品/菜谱已交厨师自管，旧路径回仪表盘 */}
         <Route path="/categories" element={<Navigate to="/dashboard" replace />} />

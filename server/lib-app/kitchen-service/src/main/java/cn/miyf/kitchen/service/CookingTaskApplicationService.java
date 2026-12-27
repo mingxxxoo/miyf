@@ -50,7 +50,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * 组织协作做菜任务应用服务。
+ * 厨房协作做菜任务应用服务。
  * <p>
  * 任务提交时固化菜品快照；领取使用条件 UPDATE 防并发双领；
  * 状态流转统一经过 {@link CookingTaskStatusMachine}；任务池排序由
@@ -78,7 +78,7 @@ public class CookingTaskApplicationService extends BaseApplicationService {
     private final KitchenAccessService kitchenAccessService;
 
     /**
-     * 提交做菜任务：校验组织与模板状态，固化菜品快照并初始化步骤计时记录。
+     * 提交做菜任务：校验厨房与模板状态，固化菜品快照并初始化步骤计时记录。
      * <p>
      * {@code submitToken} 相同且已存在任务时直接返回原任务 ID，保证重复点击幂等。
      *
@@ -89,13 +89,12 @@ public class CookingTaskApplicationService extends BaseApplicationService {
     @Transactional
     public Long create(CookingTaskCreateDto dto) {
         KitchenEntity kitchen = kitchenAccessService.requireMemberKitchen();
-        Long orgUnitId = kitchenAccessService.requireOrgUnitId(kitchen);
         Long currentUserId = SecurityUtils.currentUserId();
         String submitToken = trimOptional(dto.getSubmitToken(), 64, "提交令牌");
         if (submitToken != null) {
             CookingTaskEntity existing = cookingTaskRepository.selectBySubmitToken(submitToken);
             if (existing != null) {
-                requireTrue(orgUnitId.equals(existing.getOrgUnitId()), ErrorCode.FORBIDDEN,
+                requireTrue(kitchen.getId().equals(existing.getKitchenId()), ErrorCode.FORBIDDEN,
                         "无权访问该做菜任务");
                 return existing.getId();
             }
@@ -103,7 +102,7 @@ public class CookingTaskApplicationService extends BaseApplicationService {
 
         DishEntity dish = requireById(dishRepository, dto.getDishId(), "菜品不存在");
         requireTrue(Boolean.TRUE.equals(dish.getIsTemplate()), ErrorCode.NOT_FOUND, "菜品模板不存在");
-        requireTrue(orgUnitId.equals(dish.getOrgUnitId()), ErrorCode.FORBIDDEN, "无权使用该菜品");
+        requireTrue(kitchen.getId().equals(dish.getKitchenId()), ErrorCode.FORBIDDEN, "无权使用该菜品");
         requireTrue(SELECTABLE_TEMPLATE_STATUSES.contains(dish.getTemplateStatus()),
                 ErrorCode.INVALID_STATUS, "仅预创建或已发布的菜品可提交做菜任务");
 
@@ -116,7 +115,6 @@ public class CookingTaskApplicationService extends BaseApplicationService {
 
         CookingTaskEntity task = new CookingTaskEntity()
                 .setKitchenId(kitchen.getId())
-                .setOrgUnitId(orgUnitId)
                 .setDishId(dish.getId())
                 .setDishSnapshot(snapshot)
                 .setSubmitterId(currentUserId)
@@ -152,7 +150,7 @@ public class CookingTaskApplicationService extends BaseApplicationService {
      */
     public PageResult<CookingTaskVo> page(CookingTaskPageQo qo) {
         KitchenEntity kitchen = kitchenAccessService.requireMemberKitchen();
-        Long orgUnitId = kitchenAccessService.requireOrgUnitId(kitchen);
+        Long kitchenId = kitchen.getId();
         Long currentUserId = SecurityUtils.currentUserId();
         String scope = normalizeScope(qo.getScope());
         String status = normalizeStatus(qo.getStatus());
@@ -160,15 +158,15 @@ public class CookingTaskApplicationService extends BaseApplicationService {
         long pageSize = pageSizeOf(qo);
 
         if ("pool".equals(scope)) {
-            return poolPage(orgUnitId, currentUserId, status, qo.getKeyword(), page, pageSize);
+            return poolPage(kitchenId, currentUserId, status, qo.getKeyword(), page, pageSize);
         }
 
         Long submitterId = "submitted".equals(scope) ? currentUserId : null;
         Long chefId = "assigned".equals(scope) ? currentUserId : null;
         long offset = offset(page, pageSize);
         List<CookingTaskEntity> entities = cookingTaskRepository.selectTaskPage(
-                orgUnitId, status, submitterId, chefId, offset, pageSize);
-        long total = cookingTaskRepository.countTaskPage(orgUnitId, status, submitterId, chefId);
+                kitchenId, status, submitterId, chefId, offset, pageSize);
+        long total = cookingTaskRepository.countTaskPage(kitchenId, status, submitterId, chefId);
         if (entities.isEmpty()) {
             return emptyPage(page, pageSize);
         }
@@ -184,8 +182,7 @@ public class CookingTaskApplicationService extends BaseApplicationService {
      */
     public CookingTaskVo detail(Long id) {
         KitchenEntity kitchen = kitchenAccessService.requireMemberKitchen();
-        Long orgUnitId = kitchenAccessService.requireOrgUnitId(kitchen);
-        CookingTaskEntity task = requireTask(id, orgUnitId);
+        CookingTaskEntity task = requireTask(id, kitchen.getId());
         List<CookingTaskStepEntity> steps = cookingTaskStepRepository.selectByTaskId(id);
         return toVo(task, loadUsers(List.of(task)), SecurityUtils.currentUserId(), steps);
     }
@@ -201,9 +198,8 @@ public class CookingTaskApplicationService extends BaseApplicationService {
     @Transactional
     public void claim(Long id) {
         KitchenEntity kitchen = kitchenAccessService.requireMemberKitchen();
-        Long orgUnitId = kitchenAccessService.requireOrgUnitId(kitchen);
         Long currentUserId = SecurityUtils.currentUserId();
-        CookingTaskEntity task = requireTask(id, orgUnitId);
+        CookingTaskEntity task = requireTask(id, kitchen.getId());
         CookingTaskStatus status = CookingTaskStatus.from(task.getStatus());
         if (currentUserId.equals(task.getChefId()) && !status.terminal()) {
             return;
@@ -224,8 +220,7 @@ public class CookingTaskApplicationService extends BaseApplicationService {
     @Transactional
     public void release(Long id) {
         KitchenEntity kitchen = kitchenAccessService.requireMemberKitchen();
-        Long orgUnitId = kitchenAccessService.requireOrgUnitId(kitchen);
-        CookingTaskEntity task = requireTask(id, orgUnitId);
+        CookingTaskEntity task = requireTask(id, kitchen.getId());
         Long currentUserId = SecurityUtils.currentUserId();
         if (task.getChefId() == null && CookingTaskStatus.PENDING.name().equals(task.getStatus())) {
             return;
@@ -337,9 +332,8 @@ public class CookingTaskApplicationService extends BaseApplicationService {
     @Transactional
     public void cancel(Long id) {
         KitchenEntity kitchen = kitchenAccessService.requireMemberKitchen();
-        Long orgUnitId = kitchenAccessService.requireOrgUnitId(kitchen);
         Long userId = SecurityUtils.currentUserId();
-        CookingTaskEntity task = requireTask(id, orgUnitId);
+        CookingTaskEntity task = requireTask(id, kitchen.getId());
         boolean allowed = Objects.equals(userId, task.getSubmitterId())
                 || Objects.equals(userId, task.getChefId());
         requireTrue(allowed, ErrorCode.FORBIDDEN, "仅提交人或领取厨师可取消任务");
@@ -686,13 +680,13 @@ public class CookingTaskApplicationService extends BaseApplicationService {
         return 0;
     }
 
-    private PageResult<CookingTaskVo> poolPage(Long orgUnitId,
+    private PageResult<CookingTaskVo> poolPage(Long kitchenId,
                                                Long currentUserId,
                                                String status,
                                                String keyword,
                                                long page,
                                                long pageSize) {
-        List<CookingTaskEntity> pool = cookingTaskRepository.selectPool(orgUnitId, currentUserId, POOL_LIMIT);
+        List<CookingTaskEntity> pool = cookingTaskRepository.selectPool(kitchenId, currentUserId, POOL_LIMIT);
         String keywordLower = keyword == null ? null : keyword.trim().toLowerCase(Locale.ROOT);
         List<CookingTaskEntity> filtered = pool.stream()
                 .filter(task -> status == null || status.equals(task.getStatus()))
@@ -789,7 +783,6 @@ public class CookingTaskApplicationService extends BaseApplicationService {
         CookingTaskVo vo = new CookingTaskVo()
                 .setId(task.getId())
                 .setKitchenId(task.getKitchenId())
-                .setOrgUnitId(task.getOrgUnitId())
                 .setDishId(task.getDishId())
                 .setDishSnapshot(task.getDishSnapshot())
                 .setSubmitterId(task.getSubmitterId())
@@ -891,13 +884,12 @@ public class CookingTaskApplicationService extends BaseApplicationService {
 
     private CookingTaskEntity requireTaskOfCurrentUser(Long id) {
         KitchenEntity kitchen = kitchenAccessService.requireMemberKitchen();
-        Long orgUnitId = kitchenAccessService.requireOrgUnitId(kitchen);
-        return requireTask(id, orgUnitId);
+        return requireTask(id, kitchen.getId());
     }
 
-    private CookingTaskEntity requireTask(Long id, Long orgUnitId) {
+    private CookingTaskEntity requireTask(Long id, Long kitchenId) {
         CookingTaskEntity task = requireById(cookingTaskRepository, id, "做菜任务不存在");
-        requireTrue(orgUnitId.equals(task.getOrgUnitId()), ErrorCode.FORBIDDEN, "无权访问该做菜任务");
+        requireTrue(kitchenId.equals(task.getKitchenId()), ErrorCode.FORBIDDEN, "无权访问该做菜任务");
         return task;
     }
 

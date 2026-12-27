@@ -50,9 +50,6 @@ public class DishTemplateVo extends BaseVo {
     @Schema(description = "所属厨房 ID（创建人厨房）", type = "string")
     private Long kitchenId;
 
-    @JsonSerialize(using = ToStringSerializer.class)
-    @Schema(description = "所属组织单位 ID", type = "string")
-    private Long orgUnitId;
 
     @Schema(description = "菜品名称")
     private String name;

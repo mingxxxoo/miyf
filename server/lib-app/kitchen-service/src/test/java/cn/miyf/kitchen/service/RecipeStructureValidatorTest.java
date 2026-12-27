@@ -64,6 +64,7 @@ class RecipeStructureValidatorTest {
                 .setDishId(1L)
                 .setIngredients(List.of(new RecipeMaterialDto()
                         .setName(" 五花肉 ")
+                        .setIconKey("猪肉")
                         .setAmount("500")
                         .setUnit("g")
                         .setProcessing("切块")
@@ -82,6 +83,7 @@ class RecipeStructureValidatorTest {
 
         RecipeMaterialDto material = dto.getIngredients().get(0);
         assertEquals("五花肉", material.getName());
+        assertEquals("猪肉", material.getIconKey());
         assertEquals("g", material.getUnit());
         assertEquals("切块", material.getProcessing());
         assertFalse(material.getRequired());

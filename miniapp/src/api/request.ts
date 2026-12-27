@@ -1,5 +1,5 @@
 import Taro from '@tarojs/taro'
-import type { ApiResult } from '@/types'
+import type {ApiResult} from '@/types'
 
 const BASE_URL = process.env.TARO_APP_API_BASE || 'https://www.miyf.cn'
 
@@ -23,7 +23,7 @@ export function getToken(): string {
   if (!token) return ''
   const expireAt = Number(Taro.getStorageSync(TOKEN_EXPIRE_AT_KEY) || 0)
   if (expireAt > 0 && Date.now() >= expireAt) {
-    clearToken()
+    clearAuthState(token)
     return ''
   }
   return token
@@ -138,7 +138,11 @@ function showToastAfterLoading(title: string) {
 const USER_KEY = 'miyf_user'
 const LEGACY_USER_KEY = 'ck_user'
 
-function clearAuthState() {
+let pendingLoading = 0
+
+/** 并发请求只允许对应会话的首个失效响应清理登录态。 */
+function clearAuthState(token: string) {
+  if (!token || token !== Taro.getStorageSync(TOKEN_KEY)) return
   clearToken()
   try {
     Taro.removeStorageSync(USER_KEY)
@@ -159,7 +163,7 @@ async function request<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', options: Re
   const payload = sanitizeRequestData(data)
   const fullUrl = url.startsWith('http') ? url : `${BASE_URL}${url}`
 
-  if (showLoading) {
+  if (showLoading && ++pendingLoading === 1) {
     Taro.showLoading({ title: '加载中…', mask: true })
   }
 
@@ -180,8 +184,12 @@ async function request<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', options: Re
     const { statusCode } = res
     const body = res.data
 
+    if (token !== (Taro.getStorageSync(TOKEN_KEY) || '')) {
+      throw new Error('登录状态已变更')
+    }
+
     if (statusCode === 401 || (body && typeof body === 'object' && body.code === 40100)) {
-      clearAuthState()
+      clearAuthState(token)
       toastMessage = '请先登录'
       throw new Error('Unauthorized')
     }
@@ -193,9 +201,6 @@ async function request<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', options: Re
     }
 
     if (body && typeof body === 'object' && 'code' in body && body.code !== 0) {
-      if (body.code === 40100) {
-        clearAuthState()
-      }
       const message = toErrorText(body.message) || '请求失败'
       toastMessage = message
       throw new Error(message)
@@ -212,15 +217,50 @@ async function request<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', options: Re
     } else {
       toastMessage = friendlyRequestError(toastMessage)
     }
-    if (showError && toastMessage) {
+    const sameSession = token === (Taro.getStorageSync(TOKEN_KEY) || '')
+    if (showError && toastMessage && (sameSession || toastMessage === '请先登录')) {
       showToastAfterLoading(toastMessage)
     }
     throw err instanceof Error ? err : new Error(toastMessage || '请求失败')
   } finally {
-    if (showLoading) {
+    if (showLoading && --pendingLoading === 0) {
       Taro.hideLoading()
     }
   }
+}
+
+/** 微信上传返回的业务体通常为 JSON 字符串，统一校验状态和会话后再交给页面。 */
+export async function uploadImage<T>(path: string, filePath: string, fallback = '图片上传失败'): Promise<T> {
+  const token = getToken()
+  if (!token) throw new Error('请先登录')
+  const res = await Taro.uploadFile({
+    url: BASE_URL + path,
+    filePath,
+    name: 'file',
+    header: { Authorization: `Bearer ${token}` }
+  })
+  if (token !== Taro.getStorageSync(TOKEN_KEY)) throw new Error('登录状态已变更')
+  let body: ApiResult<T> | undefined
+  try {
+    body = typeof res.data === 'string' ? JSON.parse(res.data) : res.data
+  } catch {
+    // 网关可能以纯文本返回 401 或 413，仍需按 HTTP 状态处理。
+  }
+  if (res.statusCode === 401 || body?.code === 40100) {
+    clearAuthState(token)
+    throw new Error('请先登录')
+  }
+  if (res.statusCode === 413) throw new Error('图片过大，请压缩后重试')
+  if (res.statusCode < 200 || res.statusCode >= 300 || body?.code !== 0 || !body.data) {
+    throw new Error(body?.message || fallback)
+  }
+  return body.data
+}
+
+export async function uploadImageUrl(path: string, filePath: string): Promise<string> {
+  const {url} = await uploadImage<{url?: string}>(path, filePath)
+  if (typeof url !== 'string' || !url.trim()) throw new Error('图片上传失败')
+  return url
 }
 
 export function get<T>(url: string, data?: Record<string, unknown>, options?: Omit<RequestOptions, 'url' | 'data'>) {
