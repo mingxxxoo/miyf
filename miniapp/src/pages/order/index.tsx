@@ -24,7 +24,8 @@ import './index.scss'
 type TabKey = 'ACTIVE' | 'COMPLETED' | 'CANCELLED' | 'ALL'
 
 const ACTIVE_STATUSES: OrderStatus[] = ['PENDING', 'CONFIRMED', 'PREPARING', 'READY']
-const GUEST_COUNTS = [1, 2, 3, 4, 5, 6, 8, 10]
+const GUEST_COUNTS = Array.from({ length: 50 }, (_, index) => index + 1)
+const GUEST_LABELS = GUEST_COUNTS.map(count => `${count} 位`)
 
 const TABS: { key: TabKey; label: string }[] = [
   { key: 'ACTIVE', label: '进行中' },
@@ -182,6 +183,10 @@ export default function OrderIndexPage() {
     }
     if (!draft.items.length) {
       Taro.showToast({ title: '先选一道想吃的菜吧', icon: 'none' })
+      return
+    }
+    if (!GUEST_COUNTS.includes(draft.guestCount)) {
+      Taro.showToast({ title: '请选择 1 至 50 位用餐人数', icon: 'none' })
       return
     }
     const current = new Date()
@@ -369,7 +374,7 @@ export default function OrderIndexPage() {
               </Picker>
               <Picker
                 mode='selector'
-                range={GUEST_COUNTS.map(count => `${count} 位`)}
+                range={GUEST_LABELS}
                 value={Math.max(0, GUEST_COUNTS.indexOf(draft.guestCount))}
                 onChange={handlePickGuest}
               >

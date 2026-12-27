@@ -1,8 +1,10 @@
 import {Button, Text, View} from '@tarojs/components'
 import Taro, {useDidShow} from '@tarojs/taro'
-import {useState} from 'react'
+import {useRef, useState} from 'react'
 import {approveBinding, type BindingVo, fetchChefBindings, rejectBinding, unbindBinding} from '@/api/kitchen'
 import EmptyState from '@/components/EmptyState'
+import Loading from '@/components/Loading'
+import {pageRecords} from '@/types'
 import ServiceSwitcher from '@/components/ServiceSwitcher'
 import {useChefWorkbench} from '@/hooks/useChefWorkbench'
 import './chef.scss'
@@ -17,20 +19,55 @@ const STATUS_TEXT: Record<string, string> = {
 export default function ChefBindingsPage() {
   useChefWorkbench()
   const [list, setList] = useState<BindingVo[]>([])
+  const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
+  const [actingId, setActingId] = useState<string | null>(null)
+  const requestId = useRef(0)
+  const acting = useRef(false)
   const [pendingOnly, setPendingOnly] = useState(false)
   const pending = list.filter(item => item.status === 'PENDING')
   const visible = pendingOnly ? pending : list
 
   const load = async () => {
-    const page = await fetchChefBindings()
-    setList(page.records || [])
+    const request = ++requestId.current
+    setLoading(true)
+    setFailed(false)
+    try {
+      const first = await fetchChefBindings()
+      const records = [...pageRecords(first)]
+      // 全部和待确认共用本地列表，不能漏掉第一页之后的申请。
+      const pages = Math.ceil(first.total / (first.pageSize || 50))
+      for (let page = 2; page <= pages && request === requestId.current; page++) {
+        const rows = pageRecords(await fetchChefBindings(undefined, page))
+        if (!rows.length) break
+        records.push(...rows)
+      }
+      if (request === requestId.current) setList([...new Map(records.map(b => [b.id, b])).values()])
+    } catch {
+      if (request === requestId.current) setFailed(true)
+    } finally {
+      if (request === requestId.current) setLoading(false)
+    }
   }
 
   useDidShow(() => {
-    void load().catch(() => {
-      Taro.showToast({ title: '请先创建厨房', icon: 'none' })
-    })
+    void load()
   })
+
+  const processBinding = async (id: string, action: () => Promise<unknown>) => {
+    if (acting.current || loading) return
+    acting.current = true
+    setActingId(id)
+    try {
+      await action()
+      await load()
+    } catch {
+      // 请求层已提示处理失败，保留当前列表供重试。
+    } finally {
+      acting.current = false
+      setActingId(null)
+    }
+  }
 
   const unbind = async (b: BindingVo) => {
     const tip =
@@ -39,9 +76,10 @@ export default function ChefBindingsPage() {
         : `解除与「${b.dinerNickname || '食客'}」的绑定？有进行中的预约时无法解除。`
     const res = await Taro.showModal({ title: '确认', content: tip })
     if (!res.confirm) return
-    await unbindBinding(b.id)
-    Taro.showToast({ title: '已处理', icon: 'success' })
-    void load()
+    await processBinding(b.id, async () => {
+      await unbindBinding(b.id)
+      Taro.showToast({ title: '已处理', icon: 'success' })
+    })
   }
 
   return (
@@ -57,7 +95,9 @@ export default function ChefBindingsPage() {
         <Text className={!pendingOnly ? 'chef-page__tab chef-page__tab--on' : 'chef-page__tab'} onClick={() => setPendingOnly(false)}>全部 {list.length}</Text>
         <Text className={pendingOnly ? 'chef-page__tab chef-page__tab--on' : 'chef-page__tab'} onClick={() => setPendingOnly(true)}>待确认 {pending.length}</Text>
       </View>
-      {pendingOnly && !pending.length ? (
+      {loading ? <Loading text='正在读取食客申请…' /> : failed ? (
+        <EmptyState title='食客申请加载失败' actionText='重试' onAction={() => void load()} />
+      ) : pendingOnly && !pending.length ? (
         <EmptyState title='没有待确认的申请' actionText='查看全部' onAction={() => setPendingOnly(false)} />
       ) : list.length === 0 ? (
         <View className='chef-page__empty'>
@@ -75,20 +115,23 @@ export default function ChefBindingsPage() {
                   <Button
                     className='chef-page__action'
                     size='mini'
-                    onClick={() => void approveBinding(b.id).then(load)}
+                    disabled={actingId !== null}
+                    onClick={() => void processBinding(b.id, () => approveBinding(b.id))}
                   >
                     通过
                   </Button>
                   <Button
                     className='chef-page__action chef-page__action--danger'
                     size='mini'
-                    onClick={() => void rejectBinding(b.id, '暂不接收').then(load)}
+                    disabled={actingId !== null}
+                    onClick={() => void processBinding(b.id, () => rejectBinding(b.id, '暂不接收'))}
                   >
                     拒绝
                   </Button>
                   <Button
                     className='chef-page__action chef-page__action--ghost'
                     size='mini'
+                    disabled={actingId !== null}
                     onClick={() => void unbind(b)}
                   >
                     取消申请
@@ -102,6 +145,7 @@ export default function ChefBindingsPage() {
                 <Button
                   className='chef-page__action chef-page__action--danger'
                   size='mini'
+                  disabled={actingId !== null}
                   onClick={() => void unbind(b)}
                 >
                   解除绑定

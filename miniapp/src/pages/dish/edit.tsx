@@ -1,6 +1,6 @@
 import {Image, Input, Picker, Switch, Text, Textarea, View} from '@tarojs/components'
 import Taro, {useRouter} from '@tarojs/taro'
-import {useEffect, useMemo, useState} from 'react'
+import {useEffect, useMemo, useRef, useState} from 'react'
 import type {DishTemplateSavePayload} from '@/api/dishTemplate'
 import {
     createDishTemplate,
@@ -10,6 +10,7 @@ import {
     uploadDishTemplateImage
 } from '@/api/dishTemplate'
 import MiniIcon from '@/components/MiniIcon'
+import EmptyState from '@/components/EmptyState'
 import IngredientPicker from '@/components/IngredientPicker'
 import {useIngredientDraft} from '@/hooks/useIngredientDraft'
 import IngredientIcon from '@/components/IngredientIcon'
@@ -17,6 +18,7 @@ import type {DishTemplate, DishTemplateIngredient, DishTemplateStep, DishTimerTy
 import type {DishAiDraft} from '@/utils/dishAiDraft'
 import {clearDishAiDraft, loadDishAiDraft} from '@/utils/dishAiDraft'
 import {toAbsoluteResourceUrl} from '@/utils/resourceUrl'
+import {formatSeconds} from '@/utils/cookingTask'
 import './edit.scss'
 
 const MAX_TAGS = 10
@@ -86,7 +88,8 @@ function toIngredientForm(item: DishTemplateIngredient): IngredientForm {
 }
 
 function toStepForm(step: DishTemplateStep): StepForm {
-  const minutes = step.durationSeconds ? Math.round(step.durationSeconds / 60) : 0
+  // 保留秒级计时，三位小数分钟转回整秒时不会丢失精度。
+  const minutes = step.durationSeconds ? Number((step.durationSeconds / 60).toFixed(3)) : 0
   return {
     title: step.title || '',
     description: step.description || '',
@@ -118,6 +121,9 @@ export default function DishTemplateEditPage() {
 
   const [loading, setLoading] = useState(Boolean(templateId))
   const [saving, setSaving] = useState(false)
+  const saveLock = useRef(false)
+  const savedId = useRef(templateId)
+  const [reload, setReload] = useState(0)
   const [detail, setDetail] = useState<DishTemplate | null>(null)
   const [aiDraft, setAiDraft] = useState<DishAiDraft | null>(null)
 
@@ -166,7 +172,7 @@ export default function DishTemplateEditPage() {
     return () => {
       alive = false
     }
-  }, [templateId])
+  }, [templateId, reload])
 
   useEffect(() => {
     if (templateId || !fromAi) return
@@ -192,10 +198,10 @@ export default function DishTemplateEditPage() {
     )
   }, [templateId, fromAi])
 
-  const totalMinutes = useMemo(() => {
+  const totalSeconds = useMemo(() => {
     return steps.reduce((sum, step) => {
       const minutes = Number(step.durationMinutes)
-      return sum + (Number.isFinite(minutes) && minutes > 0 ? minutes : 0)
+      return sum + (Number.isFinite(minutes) && minutes > 0 ? Math.round(minutes * 60) : 0)
     }, 0)
   }, [steps])
 
@@ -312,6 +318,7 @@ export default function DishTemplateEditPage() {
   }
 
   const addTag = () => {
+    if (readOnly) return
     const value = tagInput.trim()
     if (!value) return
     if (tags.length >= MAX_TAGS) {
@@ -329,6 +336,17 @@ export default function DishTemplateEditPage() {
   const buildPayload = (targetStatus?: 'draft' | 'pre_created'): DishTemplateSavePayload | null => {
     if (!name.trim()) {
       Taro.showToast({ title: '请填写菜品名称', icon: 'none' })
+      return null
+    }
+    const pendingTag = tagInput.trim()
+    const payloadTags = pendingTag && !tags.includes(pendingTag) ? [...tags, pendingTag] : tags
+    if (payloadTags.length > MAX_TAGS || payloadTags.some(tag => tag.length > 16)) {
+      Taro.showToast({ title: '最多 10 个标签，每个不超过 16 字', icon: 'none' })
+      return null
+    }
+    if (sourceUrl.trim() && !/^https?:\/\//i.test(sourceUrl.trim())) {
+      setShowMore(true)
+      Taro.showToast({ title: '来源链接请以 http:// 或 https:// 开头', icon: 'none' })
       return null
     }
     const payloadIngredients: DishTemplateIngredient[] = []
@@ -362,15 +380,21 @@ export default function DishTemplateEditPage() {
         return null
       }
       const minutes = Number(step.durationMinutes)
-      const validMinutes = Number.isFinite(minutes) && minutes > 0 ? Math.min(minutes, MAX_STEP_MINUTES) : 0
+      if ((step.durationMinutes || step.timerType === 'countdown') &&
+        (!Number.isFinite(minutes) || minutes > MAX_STEP_MINUTES || Math.round(minutes * 60) < 1)) {
+        updateStep(i, {collapsed: false})
+        scrollToItem(`#step-${i}`)
+        Taro.showToast({ title: `第 ${i + 1} 步时长应在 1 秒至 1440 分钟之间`, icon: 'none' })
+        return null
+      }
       payloadSteps.push({
         step: payloadSteps.length + 1,
         order: payloadSteps.length + 1,
         title: step.title.trim() || undefined,
         description: step.description.trim(),
         image: step.image || undefined,
-        durationSeconds: validMinutes > 0 ? Math.round(validMinutes * 60) : undefined,
-        timerType: validMinutes > 0 ? step.timerType : 'none',
+        durationSeconds: minutes > 0 ? Math.round(minutes * 60) : undefined,
+        timerType: step.timerType,
         warning: step.warning.trim() || undefined,
         completionHint: step.completionHint.trim() || undefined,
         required: step.required,
@@ -383,7 +407,7 @@ export default function DishTemplateEditPage() {
       description: description.trim() || undefined,
       servings: Math.max(1, Number(servings) || 1),
       difficulty,
-      tags,
+      tags: payloadTags,
       ingredients: payloadIngredients,
       steps: payloadSteps,
       sourceType,
@@ -392,8 +416,8 @@ export default function DishTemplateEditPage() {
     }
   }
 
-  const save = async (publishAfter: boolean) => {
-    if (saving || readOnly) return
+  const save = async (publishAfter: boolean, preCreated = false) => {
+    if (saveLock.current || readOnly) return
     if (publishAfter && aiDraft && !templateId) {
       const modal = await Taro.showModal({
         title: '确认发布？',
@@ -405,73 +429,50 @@ export default function DishTemplateEditPage() {
       })
       if (!modal.confirm) return
     }
-    const targetStatus = templateId ? undefined : publishAfter ? undefined : 'draft'
-    const payload = buildPayload(publishAfter ? undefined : targetStatus)
+    const targetStatus = templateId || publishAfter ? undefined : preCreated ? 'pre_created' : 'draft'
+    const payload = buildPayload(targetStatus)
     if (!payload) return
     if (publishAfter && (!payload.steps || payload.steps.length === 0)) {
       Taro.showToast({ title: '发布前请至少配置一个步骤', icon: 'none' })
       return
     }
+    if (saveLock.current) return
+    saveLock.current = true
     setSaving(true)
     Taro.showLoading({ title: publishAfter ? '发布中…' : '保存中…', mask: true })
+    let publishing = false
     try {
-      if (templateId) {
-        await updateDishTemplate(templateId, payload)
-        draft.clear()
-        if (publishAfter) {
-          await publishDishTemplate(templateId)
-        }
-        Taro.showToast({ title: publishAfter ? '已发布' : '已保存', icon: 'success' })
-        setTimeout(() => Taro.navigateBack(), 400)
+      if (savedId.current) {
+        await updateDishTemplate(savedId.current, payload)
       } else {
-        const id = await createDishTemplate(payload)
-        draft.clear()
-        clearDishAiDraft()
-        if (publishAfter) {
-          await publishDishTemplate(id)
-        }
-        Taro.showToast({ title: publishAfter ? '已发布' : '已保存', icon: 'success' })
-        setTimeout(() => {
-          Taro.redirectTo({ url: `/pages/dish/template-detail?id=${id}` })
-        }, 400)
+        // 创建和发布是两次请求，发布失败后重试必须沿用已创建的菜品。
+        savedId.current = await createDishTemplate(payload)
+        if (fromAi) clearDishAiDraft()
+      }
+      draft.clear()
+      if (publishAfter) {
+        publishing = true
+        await publishDishTemplate(savedId.current)
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : '保存失败'
-      Taro.showToast({ title: message, icon: 'none' })
-    } finally {
       Taro.hideLoading()
+      saveLock.current = false
       setSaving(false)
+      const message = publishing ? '已保存，发布失败，请重试' : err instanceof Error ? err.message : '保存失败'
+      Taro.showToast({ title: message, icon: 'none' })
+      return
     }
-  }
-
-  const saveAsPreCreated = async () => {
-    if (saving || readOnly) return
-    const payload = buildPayload('pre_created')
-    if (!payload) return
-    setSaving(true)
-    Taro.showLoading({ title: '保存中…', mask: true })
-    try {
-      if (templateId) {
-        await updateDishTemplate(templateId, payload)
-        draft.clear()
-        Taro.showToast({ title: '已保存', icon: 'success' })
-        setTimeout(() => Taro.navigateBack(), 400)
-      } else {
-        const id = await createDishTemplate(payload)
-        draft.clear()
-        clearDishAiDraft()
-        Taro.showToast({ title: '已存为预创建', icon: 'success' })
-        setTimeout(() => {
-          Taro.redirectTo({ url: `/pages/dish/template-detail?id=${id}` })
-        }, 400)
+    Taro.hideLoading()
+    Taro.showToast({ title: publishAfter ? '已发布' : preCreated ? '已存为预创建' : '已保存', icon: 'success' })
+    setTimeout(() => {
+      const fail = () => {
+        saveLock.current = false
+        setSaving(false)
+        Taro.showToast({ title: '已保存，请返回菜品库查看', icon: 'none' })
       }
-    } catch (err) {
-      const message = err instanceof Error ? err.message : '保存失败'
-      Taro.showToast({ title: message, icon: 'none' })
-    } finally {
-      Taro.hideLoading()
-      setSaving(false)
-    }
+      if (templateId) Taro.navigateBack({fail})
+      else Taro.redirectTo({ url: `/pages/dish/template-detail?id=${savedId.current}`, fail })
+    }, 400)
   }
 
   if (loading) {
@@ -480,6 +481,13 @@ export default function DishTemplateEditPage() {
         <Text className='tpl-edit__loading-text'>正在读取菜品…</Text>
       </View>
     )
+  }
+
+  if (templateId && !detail) {
+    return <EmptyState title='菜品读取失败' actionText='重试' onAction={() => {
+      setLoading(true)
+      setReload(value => value + 1)
+    }} />
   }
 
   return (
@@ -565,6 +573,7 @@ export default function DishTemplateEditPage() {
             <Picker
               mode='selector'
               range={DIFFICULTIES.map((item) => item.label)}
+              disabled={readOnly}
               value={Math.max(0, DIFFICULTIES.findIndex((item) => item.value === difficulty))}
               onChange={(e) => setDifficulty(DIFFICULTIES[Number(e.detail.value)]?.value || 'EASY')}
             >
@@ -582,7 +591,7 @@ export default function DishTemplateEditPage() {
             <Text
               key={tag}
               className='tpl-edit__tag'
-              onClick={() => setTags((prev) => prev.filter((item) => item !== tag))}
+              onClick={() => !readOnly && setTags((prev) => prev.filter((item) => item !== tag))}
             >
               {tag} ×
             </Text>
@@ -590,6 +599,7 @@ export default function DishTemplateEditPage() {
           <Input
             className='tpl-edit__tag-input'
             value={tagInput}
+            maxlength={16}
             disabled={readOnly}
             placeholder={tags.length >= MAX_TAGS ? '已达上限' : '输入后点添加'}
             confirmType='done'
@@ -626,9 +636,10 @@ export default function DishTemplateEditPage() {
           </View>
         </View>
 
-        {!readOnly && <IngredientPicker saveDraft={draft.save} names={ingredients.map(item => item.name)} onPick={(item, amount) => {
+        {!readOnly && <IngredientPicker allowManual={!fromAi && sourceType === 'MANUAL'} saveDraft={draft.save} names={ingredients.map(item => item.name)} onPick={(item, amount) => {
           const next = toIngredientForm({name: item.name, amount, unit: item.unit, processing: item.processing})
-          setIngredients(prev => [...prev, next])
+          setIngredients(prev => prev.some(row => row.name.trim().toLowerCase() === next.name.trim().toLowerCase())
+            ? prev : [...prev, next])
         }} />}
         {ingredients.map((item, index) => (
           <View id={`ingredient-${index}`} key={`ing-${index}`} className='tpl-edit__item'>
@@ -699,7 +710,7 @@ export default function DishTemplateEditPage() {
           <View>
             <Text className='tpl-edit__section-title'>做菜步骤</Text>
             <Text className='tpl-edit__section-sub'>
-              {steps.length} 步 · 合计 {totalMinutes > 0 ? `${totalMinutes} 分钟` : '未估时'}
+              {steps.length} 步 · 合计 {totalSeconds > 0 ? formatSeconds(totalSeconds) : '未估时'}
             </Text>
           </View>
         </View>
@@ -752,7 +763,7 @@ export default function DishTemplateEditPage() {
               {(step.timerType !== 'none' || !!step.durationMinutes) && (
                 <View className='tpl-edit__duration'>
                   <Text>预计用时</Text>
-                  <Input className='tpl-edit__input tpl-edit__half' type='number' value={step.durationMinutes}
+                  <Input className='tpl-edit__input tpl-edit__half' type='digit' value={step.durationMinutes}
                     disabled={readOnly} placeholder='输入分钟数'
                     onInput={e => updateStep(index, {durationMinutes: e.detail.value})} />
                   <Text>分钟</Text>
@@ -830,7 +841,7 @@ export default function DishTemplateEditPage() {
             </>
           ) : (
             <>
-              <Text className='tpl-edit__btn tpl-edit__btn--ghost' onClick={() => void saveAsPreCreated()}>
+              <Text className='tpl-edit__btn tpl-edit__btn--ghost' onClick={() => void save(false, true)}>
                 存为预创建
               </Text>
               <Text className='tpl-edit__btn tpl-edit__btn--main' onClick={() => void save(false)}>

@@ -54,7 +54,7 @@ export default function DishDetailPage() {
   const isLoggedIn = useUserStore((s) => s.isLoggedIn)
   const requireLogin = useUserStore((s) => s.requireLogin)
 
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(Boolean(dishId))
   const [loadError, setLoadError] = useState(false)
   const [notFound, setNotFound] = useState(false)
   const [needJoin, setNeedJoin] = useState(false)

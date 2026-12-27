@@ -87,6 +87,10 @@ public class OrderApplicationService extends BaseApplicationService {
         Long userId = SecurityUtils.currentUserId();
         Long kitchenId = kitchenAccessService.requireBoundKitchen().getId();
         Map<Long, Integer> quantityByDish = mergeQuantities(dto.getItems());
+        // 先校验用餐安排，避免无效请求占用库存行锁后再回滚。
+        String mealType = normalizeMealType(dto.getMealType());
+        String mealTime = normalizeMealTime(dto.getMealTime());
+        Integer guestCount = normalizeGuestCount(dto.getGuestCount());
         Map<Long, String> remarkByDish = firstRemarkByDish(dto.getItems());
 
         List<OrderItem> items = new ArrayList<>();
@@ -123,9 +127,9 @@ public class OrderApplicationService extends BaseApplicationService {
         order.setStatus(OrderStatus.PENDING.name());
         order.setRemark(dto.getRemark());
         order.setMealDate(dto.getMealDate());
-        order.setMealType(normalizeMealType(dto.getMealType()));
-        order.setMealTime(normalizeMealTime(dto.getMealTime()));
-        order.setGuestCount(normalizeGuestCount(dto.getGuestCount()));
+        order.setMealType(mealType);
+        order.setMealTime(mealTime);
+        order.setGuestCount(guestCount);
         order.setItems(items);
         Order saved = insertWithItems(order);
         OrderVo vo = toVo(saved);
@@ -455,14 +459,18 @@ public class OrderApplicationService extends BaseApplicationService {
         requireTrue(principal.hasPermission(required), ErrorCode.FORBIDDEN, "没有权限执行该状态变更");
     }
 
+    /** 按首次选菜顺序合并份数，在扣库存前拦截无效明细和超出整数范围的总份数。 */
     private Map<Long, Integer> mergeQuantities(List<OrderItemCreateDto> items) {
+        requireTrue(items != null && !items.isEmpty(), ErrorCode.BAD_REQUEST, "请至少选择一道菜");
         Map<Long, Integer> merged = new LinkedHashMap<>();
         for (OrderItemCreateDto item : items) {
+            requireTrue(item != null && item.getDishId() != null, ErrorCode.BAD_REQUEST, "预约菜品不能为空");
             requireTrue(item.getQuantity() != null && item.getQuantity() > 0,
                     ErrorCode.BAD_REQUEST, "预约份数必须大于 0");
-            merged.merge(item.getDishId(), item.getQuantity(), Integer::sum);
+            long total = (long) merged.getOrDefault(item.getDishId(), 0) + item.getQuantity();
+            requireTrue(total <= Integer.MAX_VALUE, ErrorCode.BAD_REQUEST, "同一菜品的预约份数过多");
+            merged.put(item.getDishId(), (int) total);
         }
-        requireTrue(!merged.isEmpty(), ErrorCode.BAD_REQUEST, "请至少选择一道菜");
         return merged;
     }
 

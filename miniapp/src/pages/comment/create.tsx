@@ -1,6 +1,7 @@
 import {Button, Image, Text, Textarea, View} from '@tarojs/components'
 import Taro, {useRouter} from '@tarojs/taro'
-import {useState} from 'react'
+import {useRef, useState} from 'react'
+import EmptyState from '@/components/EmptyState'
 import StarRating from '@/components/StarRating'
 import {createComment} from '@/api/comment'
 import {clearToken, getToken} from '@/api/request'
@@ -66,6 +67,19 @@ export default function CommentCreatePage() {
   const [content, setContent] = useState('')
   const [images, setImages] = useState<string[]>([])
   const [submitting, setSubmitting] = useState(false)
+  const submitLock = useRef(false)
+
+  if (!orderId || !dishId) {
+    return (
+      <EmptyState
+        icon='order'
+        title='缺少预约或菜品信息'
+        description='请从已完成的预约中选择要评价的菜品'
+        actionText='查看预约'
+        onAction={() => Taro.switchTab({ url: '/pages/order/index' })}
+      />
+    )
+  }
 
   const chooseImages = async () => {
     const remain = MAX_IMAGES - images.length
@@ -93,16 +107,12 @@ export default function CommentCreatePage() {
   }
 
   const handleSubmit = async () => {
-    if (!orderId || !dishId) {
-      Taro.showToast({ title: '缺少预约或菜品信息', icon: 'none' })
-      return
-    }
-    if (!isLoggedIn) {
-      const ok = await requireLogin()
-      if (!ok) return
-    }
+    if (submitLock.current) return
+    submitLock.current = true
     setSubmitting(true)
+    let submitted = false
     try {
+      if (!isLoggedIn && !(await requireLogin())) return
       const uploaded: string[] = []
       for (const path of images) {
         const url = await uploadCommentImage(path)
@@ -115,16 +125,23 @@ export default function CommentCreatePage() {
         content: content.trim() || undefined,
         images: uploaded.length ? uploaded : undefined
       })
+      submitted = true
       markCommented(orderId, dishId)
       Taro.showToast({ title: '谢谢你的分享', icon: 'success' })
-      setTimeout(() => Taro.navigateBack(), 800)
+      setTimeout(() => Taro.navigateBack({
+        fail: () => Taro.switchTab({ url: '/pages/order/index' })
+      }), 800)
     } catch (err) {
       const msg = err instanceof Error ? err.message : ''
       if (msg && !msg.includes('fail')) {
         Taro.showToast({ title: msg.slice(0, 40), icon: 'none' })
       }
     } finally {
-      setSubmitting(false)
+      // 成功提示期间仍停留在本页，保持锁定直到返回。
+      if (!submitted) {
+        submitLock.current = false
+        setSubmitting(false)
+      }
     }
   }
 
@@ -180,6 +197,7 @@ export default function CommentCreatePage() {
       <Button
         className='ck-btn-primary comment-create__submit'
         loading={submitting}
+        disabled={submitting}
         onClick={() => void handleSubmit()}
       >
         提交反馈

@@ -1,6 +1,6 @@
-import { View, Text } from '@tarojs/components'
-import Taro, { useDidShow, usePullDownRefresh, useRouter } from '@tarojs/taro'
-import { useMemo, useState } from 'react'
+import {Text, View} from '@tarojs/components'
+import Taro, {useDidShow, usePullDownRefresh, useRouter} from '@tarojs/taro'
+import {useMemo, useRef, useState} from 'react'
 import EmptyState from '@/components/EmptyState'
 import Loading from '@/components/Loading'
 import TrendSpark from '@/components/TrendSpark'
@@ -12,17 +12,17 @@ import {
   fetchMyTrend,
   formatMeasuredTime,
   formatStatValue,
-  metricLabel,
-  metricUnit,
-  METRIC_OPTIONS,
-  providerLabel,
   type HealthSample,
   type HealthTrend,
   type HealthTrendPoint,
-  type MetricAlert
+  METRIC_OPTIONS,
+  type MetricAlert,
+  metricLabel,
+  metricUnit,
+  providerLabel
 } from '@/api/health'
-import { useAuthGuard } from '@/hooks/useAuthGuard'
-import { useProductStore } from '@/stores/productStore'
+import {useAuthGuard} from '@/hooks/useAuthGuard'
+import {useProductStore} from '@/stores/productStore'
 import './detail.scss'
 
 const RANGE_OPTIONS = [
@@ -32,7 +32,12 @@ const RANGE_OPTIONS = [
 ] as const
 
 function resolveMetric(raw?: string): string {
-  const code = decodeURIComponent(raw || '').trim()
+  let code = ''
+  try {
+    code = decodeURIComponent(raw || '').trim()
+  } catch {
+    return METRIC_OPTIONS[0].code
+  }
   if (METRIC_OPTIONS.some((m) => m.code === code)) return code
   return METRIC_OPTIONS[0].code
 }
@@ -48,6 +53,7 @@ export default function HealthDetailPage() {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [rangeDays, setRangeDays] = useState(30)
+  const latestRequest = useRef(0)
   const [samples, setSamples] = useState<HealthSample[]>([])
   const [trend, setTrend] = useState<HealthTrend | null>(null)
 
@@ -81,6 +87,7 @@ export default function HealthDetailPage() {
   }, [trend?.latest, metricCode])
 
   const load = async (days = rangeDays) => {
+    const request = ++latestRequest.current
     setLoading(true)
     setLoadError(false)
     try {
@@ -88,20 +95,23 @@ export default function HealthDetailPage() {
         fetchMySamples({ metricCode, limit: 50 }),
         fetchMyTrend(metricCode, days)
       ])
+      if (request !== latestRequest.current) return
       setSamples(sampleList)
       setTrend(trendData)
     } catch {
+      if (request !== latestRequest.current) return
       setLoadError(true)
       setSamples([])
       setTrend(null)
     } finally {
-      setLoading(false)
+      if (request === latestRequest.current) setLoading(false)
     }
   }
 
   const onRangeChange = (days: number) => {
     if (days === rangeDays) return
     setRangeDays(days)
+    setTrend(null)
     void load(days)
   }
 
@@ -201,7 +211,7 @@ export default function HealthDetailPage() {
 
       <Text className='health-detail__group-title'>趋势</Text>
       <View className='health-detail__group health-detail__group--pad'>
-        <TrendSpark points={displayPoints} unit={unit} />
+        {loading ? <Loading text='正在更新趋势…' /> : <TrendSpark points={displayPoints} unit={unit} />}
       </View>
 
       <View className='health-detail__stats'>

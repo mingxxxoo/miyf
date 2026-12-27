@@ -4,9 +4,11 @@ import {useState} from 'react'
 import IngredientChecklist from '@/components/IngredientChecklist'
 import {archiveDishTemplate, deleteDishTemplate, fetchDishTemplateDetail, publishDishTemplate} from '@/api/dishTemplate'
 import Loading from '@/components/Loading'
+import EmptyState from '@/components/EmptyState'
 import MiniIcon from '@/components/MiniIcon'
 import type {DishTemplate, DishTemplateStatus} from '@/types'
 import {DIFFICULTY_LABEL, formatDuration, timerTypeLabel} from '@/utils/format'
+import {formatSeconds} from '@/utils/cookingTask'
 import './template-detail.scss'
 
 const STATUS_META: Record<DishTemplateStatus, { label: string; hint: string }> = {
@@ -21,6 +23,7 @@ export default function DishTemplateDetailPage() {
   const templateId = router.params.id || ''
   const [detail, setDetail] = useState<DishTemplate | null>(null)
   const [loading, setLoading] = useState(true)
+  const [loadFailed, setLoadFailed] = useState(false)
   const [acting, setActing] = useState(false)
 
   const load = async () => {
@@ -30,10 +33,11 @@ export default function DishTemplateDetailPage() {
     }
     try {
       const tpl = await fetchDishTemplateDetail(templateId)
+      setLoadFailed(false)
       setDetail(tpl)
       Taro.setNavigationBarTitle({ title: tpl.name || '菜品详情' })
     } catch {
-      // request 层已提示
+      setLoadFailed(true)
     } finally {
       setLoading(false)
     }
@@ -43,32 +47,36 @@ export default function DishTemplateDetailPage() {
     void load()
   })
 
-  const runAction = async (label: string, action: () => Promise<void>) => {
+  const runAction = async (label: string, action: () => Promise<void>, returnAfter: boolean) => {
     if (acting) return
     setActing(true)
     Taro.showLoading({ title: `${label}中…`, mask: true })
     try {
       await action()
-      Taro.showToast({ title: `${label}成功`, icon: 'success' })
-      await load()
+      if (!returnAfter) await load()
     } catch (err) {
-      const message = err instanceof Error ? err.message : `${label}失败`
-      Taro.showToast({ title: message, icon: 'none' })
-    } finally {
       Taro.hideLoading()
       setActing(false)
+      const message = err instanceof Error ? err.message : `${label}失败`
+      Taro.showToast({ title: message, icon: 'none' })
+      return
     }
+    Taro.hideLoading()
+    setActing(false)
+    Taro.showToast({ title: `${label}成功`, icon: 'success' })
+    if (returnAfter) Taro.navigateBack({fail: () => Taro.redirectTo({url: '/pages/dish/library'})})
   }
 
   const confirmAndRun = async (
     title: string,
     content: string,
     label: string,
-    action: () => Promise<void>
+    action: () => Promise<void>,
+    returnAfter = false
   ) => {
     const res = await Taro.showModal({ title, content, confirmText: label, cancelText: '取消' })
     if (!res.confirm) return
-    await runAction(label, action)
+    await runAction(label, action, returnAfter)
   }
 
   const openMore = () => {
@@ -96,10 +104,8 @@ export default function DishTemplateDetailPage() {
       items.push({
         label: '删除菜品',
         run: () =>
-          void confirmAndRun('删除菜品', '删除后不可恢复，已有做菜记录时请改为归档', '删除', async () => {
-            await deleteDishTemplate(detail.id)
-            Taro.navigateBack()
-          })
+          void confirmAndRun('删除菜品', '删除后不可恢复，已有做菜记录时请改为归档', '删除',
+            () => deleteDishTemplate(detail.id), true)
       })
     }
     if (items.length === 0) {
@@ -128,6 +134,13 @@ export default function DishTemplateDetailPage() {
         <Loading text='正在读取菜品…' />
       </View>
     )
+  }
+
+  if (loadFailed) {
+    return <EmptyState title='菜品详情加载失败' actionText='重试' onAction={() => {
+      setLoading(true)
+      void load()
+    }} />
   }
 
   if (!detail) {
@@ -170,7 +183,11 @@ export default function DishTemplateDetailPage() {
           <Text className='tpl-detail__meta-label'>步骤</Text>
         </View>
         <View className='tpl-detail__meta-item'>
-          <Text className='tpl-detail__meta-num'>{formatDuration(detail.estimatedTotalSeconds)}</Text>
+        <Text className='tpl-detail__meta-num'>
+          {detail.estimatedTotalSeconds && detail.estimatedTotalSeconds % 60
+            ? formatSeconds(detail.estimatedTotalSeconds)
+            : formatDuration(detail.estimatedTotalSeconds)}
+        </Text>
           <Text className='tpl-detail__meta-label'>预计用时</Text>
         </View>
         <View className='tpl-detail__meta-item'>
@@ -233,7 +250,7 @@ export default function DishTemplateDetailPage() {
                     </Text>
                     {step.durationSeconds ? (
                       <Text className='tpl-detail__step-duration'>
-                        {Math.max(1, Math.round(step.durationSeconds / 60))} 分钟 ·{' '}
+                        {formatSeconds(step.durationSeconds)} ·{' '}
                         {timerTypeLabel(step.timerType)}
                       </Text>
                     ) : step.timerType && step.timerType !== 'none' ? (

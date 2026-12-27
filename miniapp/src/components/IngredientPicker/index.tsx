@@ -1,7 +1,7 @@
 import {Input, ScrollView, Text, View} from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import {useState} from 'react'
-import {fetchIngredients, type IngredientInput} from '@/api/ingredient'
+import {fetchIngredients, type IngredientInput, ingredientLoadHint} from '@/api/ingredient'
 import MiniIcon from '@/components/MiniIcon'
 import IngredientIcon from '@/components/IngredientIcon'
 import './index.scss'
@@ -11,14 +11,15 @@ interface Props {
   saveDraft: () => boolean
   onPick: (item: IngredientInput, amount: string) => void
   substitute?: boolean
+  allowManual?: boolean
 }
 
 /** 展开时读取本厨房的最新原料，选用时让厨师确认用量。 */
-export default function IngredientPicker({names, onPick, saveDraft, substitute}: Props) {
+export default function IngredientPicker({names, onPick, saveDraft, substitute, allowManual}: Props) {
   const [open, setOpen] = useState(false)
   const [rows, setRows] = useState<IngredientInput[]>([])
   const [loading, setLoading] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState('')
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<IngredientInput | null>(null)
   const [amount, setAmount] = useState('')
@@ -26,19 +27,28 @@ export default function IngredientPicker({names, onPick, saveDraft, substitute}:
     if (loading) return
     setOpen(true)
     setLoading(true)
-    setFailed(false)
+    setFailed('')
     setQuery('')
     setSelected(null)
     try {
       setRows(await fetchIngredients())
-    } catch {
-      setFailed(true)
+    } catch (error) {
+      setFailed(ingredientLoadHint(error))
     } finally {
       setLoading(false)
     }
   }
   const visible = rows.filter(row => (row.name + row.category).toLowerCase().includes(query.trim().toLowerCase()))
   const used = new Set(names.map(name => name.trim().toLowerCase()))
+  const addManual = () => {
+    const name = query.trim()
+    if (!name || /[|｜]/.test(name) || used.has(name.toLowerCase())) {
+      Taro.showToast({title: used.has(name.toLowerCase()) ? '这项食材已添加' : '请填写不含竖线的食材名称', icon: 'none'})
+      return
+    }
+    onPick({name, category: '', unit: '', processing: ''}, '')
+    setQuery('')
+  }
   const choose = (item: IngredientInput) => {
     if (used.has(item.name.toLowerCase())) return
     if (substitute) {
@@ -59,7 +69,7 @@ export default function IngredientPicker({names, onPick, saveDraft, substitute}:
         ingredientCreated: (item: IngredientInput) => {
           setRows(prev => [item, ...prev.filter(row => row.name !== item.name)])
           setQuery('')
-          setFailed(false)
+          setFailed('')
           choose(item)
         }
       }
@@ -75,7 +85,16 @@ export default function IngredientPicker({names, onPick, saveDraft, substitute}:
       {open && (
         <>
           {loading ? <Text>正在找原料…</Text> : failed ? (
-            <Text onClick={() => void load()}>读取失败，点此重试</Text>
+            <>
+              <Text onClick={() => void load()}>{failed}，点此重试</Text>
+              {allowManual && (
+                <View className='ingredient-pick__amount'>
+                  <Input maxlength={64} value={query} placeholder='食材名称（仅用于本菜）'
+                    onInput={e => setQuery(e.detail.value)} />
+                  <Text className='active' onClick={addManual}>加入</Text>
+                </View>
+              )}
+            </>
           ) : (
             <>
               <Input placeholder='搜索名称或分类' value={query} onInput={e => { setQuery(e.detail.value); setSelected(null) }} />

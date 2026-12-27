@@ -1,6 +1,6 @@
 import Taro from '@tarojs/taro'
 import {clearToken, del, get, getToken, post, put} from '@/api/request'
-import type {PageResult} from '@/types'
+import {type DishTemplateIngredient, type DishTemplateStep, pageRecords, type PageResult} from '@/types'
 import {asId} from '@/utils/id'
 import {toAbsoluteResourceUrl, toResourceUrl} from '@/utils/resourceUrl'
 
@@ -182,8 +182,8 @@ export async function applyBinding(payload: { code?: string; token?: string }) {
   return post<BindingVo>('/api/bindings/apply', payload)
 }
 
-export async function fetchChefBindings(status?: string): Promise<PageResult<BindingVo>> {
-  return get<PageResult<BindingVo>>('/api/bindings', { status, page: 1, rows: 50 })
+export async function fetchChefBindings(status?: string, page = 1): Promise<PageResult<BindingVo>> {
+  return get<PageResult<BindingVo>>('/api/bindings', { status, page, rows: 50 })
 }
 
 export async function approveBinding(id: string) {
@@ -198,12 +198,25 @@ export async function unbindBinding(id: string) {
   return post(`/api/bindings/${asId(id)}/unbind`)
 }
 
-export async function fetchChefDishes(): Promise<PageResult<ChefDish>> {
-  const page = await get<PageResult<ChefDish>>('/api/chef/dishes', { page: 1, rows: 50 })
+export async function fetchChefDishes(pageNumber = 1): Promise<PageResult<ChefDish>> {
+  const page = await get<PageResult<ChefDish>>('/api/chef/dishes', { page: pageNumber, rows: 50 })
   return {
     ...page,
-    records: (page.records || []).map(mapChefDish)
+    records: pageRecords(page).map(mapChefDish)
   }
+}
+
+/** 菜品筛选和菜谱选择器均在本地检索，按服务端实际分页大小读取完整菜单。 */
+export async function fetchAllChefDishes(): Promise<ChefDish[]> {
+  const first = await fetchChefDishes()
+  const dishes = new Map(pageRecords(first).map(dish => [dish.id, dish]))
+  const pages = Math.ceil(first.total / (first.pageSize || 50))
+  for (let page = 2; page <= pages; page++) {
+    const records = pageRecords(await fetchChefDishes(page))
+    if (!records.length) break
+    records.forEach(dish => dishes.set(dish.id, dish))
+  }
+  return [...dishes.values()]
 }
 
 export async function createChefDish(payload: ChefDishSavePayload) {
@@ -420,9 +433,10 @@ export interface ChefRecipe {
   cookMinutes?: number
   servings?: number
   tips?: string
-  ingredients?: { name: string; amount?: string; processing?: string }[]
-  seasonings?: { name: string; amount?: string; processing?: string }[]
-  steps?: { step: number; title?: string; description?: string }[]
+  ingredients?: DishTemplateIngredient[]
+  seasonings?: DishTemplateIngredient[]
+  steps?: DishTemplateStep[]
+  nutrition?: Record<string, unknown>
 }
 
 export async function fetchChefRecipe(dishId: string): Promise<ChefRecipe | null> {
@@ -446,9 +460,10 @@ export async function saveChefRecipe(
     cookMinutes?: number
     servings?: number
     tips?: string
-    ingredients?: { name: string; amount: string; processing?: string }[]
-    seasonings?: { name: string; amount: string; processing?: string }[]
-    steps?: { step: number; title?: string; description: string }[]
+    ingredients?: DishTemplateIngredient[]
+    seasonings?: DishTemplateIngredient[]
+    steps?: DishTemplateStep[]
+    nutrition?: Record<string, unknown>
   }
 ) {
   return put<ChefRecipe>(`/api/chef/dishes/${asId(dishId)}/recipe`, {

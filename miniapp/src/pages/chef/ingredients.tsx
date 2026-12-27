@@ -6,6 +6,7 @@ import {
     fetchIngredients,
     type Ingredient,
     type IngredientInput,
+    ingredientLoadHint,
     saveIngredient
 } from '@/api/ingredient'
 import EmptyState from '@/components/EmptyState'
@@ -27,7 +28,7 @@ export default function IngredientsPage() {
   const [keyword, setKeyword] = useState('')
   const [group, setGroup] = useState('')
   const [loading, setLoading] = useState(true)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState('')
   const [saving, setSaving] = useState(false)
   const [form, setForm] = useState<IngredientInput | null>(() => {
     if (!fromPicker) return null
@@ -46,14 +47,14 @@ export default function IngredientsPage() {
   const load = async () => {
     const id = ++request.current
     setLoading(true)
-    setFailed(false)
+    setFailed('')
     try {
       const rows = await fetchIngredients()
       if (id !== request.current) return
       setItems(rows)
       setGroup(prev => rows.some(item => item.category === prev) ? prev : '')
-    } catch {
-      if (id === request.current) setFailed(true)
+    } catch (error) {
+      if (id === request.current) setFailed(ingredientLoadHint(error))
     } finally {
       if (id === request.current) setLoading(false)
     }
@@ -164,7 +165,7 @@ export default function IngredientsPage() {
           </View>
         </View>
       ) : loading ? <Loading text='整理原料…' /> : failed ? (
-        <EmptyState title='暂时无法读取原料库' actionText='重新加载' onAction={() => void load()} />
+        <EmptyState title={failed} actionText='重新加载' onAction={() => void load()} />
       ) : !items.length ? (
         <EmptyState icon='basket' title='从一颗鸡蛋开始' description='添上常用食材和调料，下次建菜就能直接选。'
           actionText='添加第一种原料' onAction={() => open()} />

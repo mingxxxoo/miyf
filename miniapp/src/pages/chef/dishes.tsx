@@ -1,6 +1,6 @@
 import {Button, Image, Input, Picker, ScrollView, Switch, Text, Textarea, View} from '@tarojs/components'
 import Taro, {useDidShow} from '@tarojs/taro'
-import {useMemo, useState} from 'react'
+import {useMemo, useRef, useState} from 'react'
 import {type ChefDishAiDraft, type ChefDishAiRecipeDraft, extractChefDishes} from '@/api/ai'
 import {fetchCategories} from '@/api/category'
 import MiniIcon from '@/components/MiniIcon'
@@ -10,7 +10,7 @@ import {
     createChefCategory,
     createChefDish,
     deleteChefDish,
-    fetchChefDishes,
+    fetchAllChefDishes,
     publishChefDish,
     saveChefRecipe,
     submitChefDish,
@@ -46,6 +46,8 @@ const STATUS_LABEL: Record<string, string> = {
 }
 
 function isRemotePath(path: string) {
+  // 微信开发者工具会把本机临时文件表示为 http://tmp/...，需先上传。
+  if (/^https?:\/\/(tmp|usr)\//i.test(path)) return false
   return path.startsWith('/r/') || /^https?:\/\//i.test(path)
 }
 
@@ -72,6 +74,9 @@ export default function ChefDishesPage() {
   const [categories, setCategories] = useState<Category[]>([])
   const [editingId, setEditingId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const saveLock = useRef(false)
+  const latestLoad = useRef(0)
+  const [loadFailed, setLoadFailed] = useState(false)
 
   const [name, setName] = useState('')
   const [categoryId, setCategoryId] = useState('')
@@ -112,10 +117,7 @@ export default function ChefDishesPage() {
   })
 
   const categoryNames = useMemo(() => categories.map((c) => c.name), [categories])
-  const categoryIndex = Math.max(
-    0,
-    categories.findIndex((c) => c.id === categoryId)
-  )
+  const categoryIndex = categories.findIndex((c) => c.id === categoryId)
 
   const counts = useMemo(() => {
     const all = list.length
@@ -243,19 +245,21 @@ export default function ChefDishesPage() {
   }
 
   const load = async () => {
-    const [page, cats] = await Promise.all([
-      fetchChefDishes(),
-      fetchCategories().catch(() => [] as Category[])
-    ])
-    setList(page.records || [])
-    setCategories(cats)
-    if (cats.length > 0) setCategoryId(prev => prev || cats[0].id)
+    const request = ++latestLoad.current
+    try {
+      const [records, cats] = await Promise.all([fetchAllChefDishes(), fetchCategories()])
+      if (request !== latestLoad.current) return
+      setLoadFailed(false)
+      setList(records)
+      setCategories(cats)
+      if (cats.length > 0) setCategoryId(prev => prev || cats[0].id)
+    } catch {
+      if (request === latestLoad.current) setLoadFailed(true)
+    }
   }
 
   useDidShow(() => {
-    void load().catch(() => {
-      Taro.showToast({ title: '请先创建厨房', icon: 'none' })
-    })
+    void load()
   })
 
   const chooseImages = async () => {
@@ -310,8 +314,9 @@ export default function ChefDishesPage() {
       Taro.showToast({ title: '请填写菜名', icon: 'none' })
       return null
     }
-    if (!categoryId) {
-      Taro.showToast({ title: '暂无分类，请先去分类管理新建', icon: 'none' })
+    if (loadFailed || categoryIndex < 0) {
+      const title = loadFailed ? '请先重试加载菜品和分类' : categories.length ? '请重新选择有效分类' : '暂无分类，请先去分类管理新建'
+      Taro.showToast({ title, icon: 'none' })
       return null
     }
     Taro.showLoading({ title: '保存中…', mask: true })
@@ -335,7 +340,8 @@ export default function ChefDishesPage() {
   }
 
   const save = async () => {
-    if (saving) return
+    if (saveLock.current) return
+    saveLock.current = true
     setSaving(true)
     try {
       const payload = await buildPayload()
@@ -367,6 +373,7 @@ export default function ChefDishesPage() {
         icon: 'none'
       })
     } finally {
+      saveLock.current = false
       setSaving(false)
     }
   }
@@ -426,8 +433,11 @@ export default function ChefDishesPage() {
         <View
           className='chef-page__search-add ck-pressable'
           onClick={() => {
-            resetForm()
-            setCreating(true)
+            if (saveLock.current) return
+            if (!showForm || editingId || aiDrafts.length) {
+              resetForm()
+              setCreating(true)
+            }
             Taro.pageScrollTo({ scrollTop: 0, duration: 200 })
           }}
         >
@@ -469,6 +479,11 @@ export default function ChefDishesPage() {
         </View>
       </ScrollView>
 
+      {loadFailed && (
+        <View className='chef-page__card' onClick={() => void load()}>
+          <Text>菜品或分类加载失败，点击重试</Text>
+        </View>
+      )}
       {(showForm || editingId) && (
       <View className='chef-page__card'>
         <Text className='chef-dish__form-title'>{editingId ? '编辑菜品' : '新增菜品'}</Text>
@@ -528,11 +543,13 @@ export default function ChefDishesPage() {
 
         <View className='chef-page__field'>
           <Text className='chef-page__label'>分类</Text>
-          {categories.length > 0 ? (
+          {loadFailed ? (
+            <Text className='ck-muted' onClick={() => void load()}>重新加载分类 ›</Text>
+          ) : categories.length > 0 ? (
             <Picker
               mode='selector'
               range={categoryNames}
-              value={categoryIndex}
+              value={Math.max(0, categoryIndex)}
               onChange={(e) => {
                 const idx = Number(e.detail.value)
                 const cat = categories[idx]
@@ -577,7 +594,7 @@ export default function ChefDishesPage() {
         {(!editingId || pendingRecipe) && (
           <View className='chef-page__field'>
             <Text className='chef-page__label'>备菜原料（可选）</Text>
-            <IngredientPicker saveDraft={draft.save} names={(pendingRecipe?.ingredients || []).map(row => row.name)}
+            <IngredientPicker allowManual={!aiDrafts.length} saveDraft={draft.save} names={(pendingRecipe?.ingredients || []).map(row => row.name)}
               onPick={(item, amount) => setPendingRecipe(prev => ({
                 ...prev, ingredients: [...(prev?.ingredients || []), {
                   name: item.name, amount: amount ? amount + item.unit : '适量', processing: item.processing
@@ -596,11 +613,11 @@ export default function ChefDishesPage() {
             ))}
           </View>
         )}
-        <Button className='ck-btn-primary chef-page__btn' loading={saving} onClick={() => void save()}>
+        <Button className='ck-btn-primary chef-page__btn' loading={saving} disabled={saving || loadFailed} onClick={() => void save()}>
           {editingId ? '保存修改' : '保存为草稿'}
         </Button>
         {(editingId || (creating && list.length > 0)) && (
-          <Button className='chef-page__btn-ghost' onClick={resetForm}>
+          <Button className='chef-page__btn-ghost' disabled={saving} onClick={resetForm}>
             {editingId ? '取消编辑' : '取消新建'}
           </Button>
         )}

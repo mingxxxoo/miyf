@@ -124,6 +124,8 @@ function setDraft(set: (partial: Partial<OrderState>) => void, draft: OrderDraft
 // 页面显示和下拉刷新可能重叠，列表和详情各自只接收最后一次请求的结果。
 let listRequest = 0
 let detailRequest = 0
+let detailOrderId: string | undefined
+let listStatus: string | undefined
 
 export const useOrderStore = create<OrderState>((set, getState) => ({
   historyTarget: null,
@@ -140,6 +142,7 @@ export const useOrderStore = create<OrderState>((set, getState) => ({
 
   fetchOrders: async (status) => {
     const request = ++listRequest
+    listStatus = status
     set({ listLoading: true })
     try {
       const page = await orderApi.fetchMyOrders({
@@ -156,6 +159,7 @@ export const useOrderStore = create<OrderState>((set, getState) => ({
 
   fetchOrderDetail: async (id) => {
     const request = ++detailRequest
+    detailOrderId = id
     set({ detailLoading: true, detailError: false })
     try {
       const order = await orderApi.fetchOrderDetail(id)
@@ -272,11 +276,16 @@ export const useOrderStore = create<OrderState>((set, getState) => ({
     set({ loading: true })
     try {
       const order = await orderApi.cancelOrder(id)
+      // 取消前发出的查询可能仍返回旧状态，切换到其他预约后保留新详情请求。
+      const refreshList = getState().listLoading
+      const sameDetail = detailOrderId === id
+      if (sameDetail) ++detailRequest
       set({
         loading: false,
-        currentOrder: order,
+        ...(sameDetail ? { currentOrder: order, detailLoading: false, detailError: false } : {}),
         orders: getState().orders.map((o) => (o.id === order.id ? order : o))
       })
+      if (refreshList) void getState().fetchOrders(listStatus)
       return order
     } catch {
       set({ loading: false })

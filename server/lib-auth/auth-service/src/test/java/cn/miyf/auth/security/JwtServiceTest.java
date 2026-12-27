@@ -1,12 +1,16 @@
 package cn.miyf.auth.security;
 
+import cn.miyf.common.BusinessException;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /**
  * JWT 与 BCrypt 基础单测。
@@ -26,7 +30,10 @@ class JwtServiceTest {
         JwtProperties properties = new JwtProperties();
         properties.setSecret("unit-test-secret-key-32bytes-min!!");
         properties.setExpireSeconds(3600);
-        JwtService jwtService = new JwtService(properties);
+        TokenVersionService versions = mock(TokenVersionService.class);
+        when(versions.current(PrincipalType.ADMIN, 10001L)).thenReturn(3L);
+        when(versions.matches(PrincipalType.ADMIN, 10001L, 3L)).thenReturn(true, false);
+        JwtService jwtService = new JwtService(properties, versions);
 
         AuthPrincipal principal = new AuthPrincipal(
                 10001L,
@@ -45,6 +52,8 @@ class JwtServiceTest {
         assertEquals(DataScope.ORG_CHILD, parsed.getDataScope());
         assertEquals(100L, parsed.getOrgUnitId());
         assertTrue(parsed.hasPermission("kitchen:dish:list"));
+        // 版本失效后，同一令牌不能再用于登录。
+        assertThrows(BusinessException.class, () -> jwtService.parseToken(token));
     }
 
     /**
