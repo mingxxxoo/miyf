@@ -2,7 +2,9 @@ import {Button, Input, Picker, ScrollView, Text, View} from '@tarojs/components'
 import Taro, {useDidShow, usePullDownRefresh} from '@tarojs/taro'
 import {useMemo, useRef, useState} from 'react'
 import {draftOrderFromText} from '@/api/ai'
+import {openHomeMenu} from '@/utils/homeMenu'
 import {fetchMyBinding} from '@/api/kitchen'
+import ChefOrders from '@/pages/chef/ChefOrders'
 import AiPromptSheet from '@/components/AiPromptSheet'
 import DraftOrderLine from '@/components/DraftOrderLine'
 import OrderCard from '@/components/OrderCard'
@@ -89,6 +91,8 @@ export default function OrderIndexPage() {
   const [pending, setPending] = useState(false)
   const [kitchenName, setKitchenName] = useState('')
   const [gateLoading, setGateLoading] = useState(true)
+  const [chefReady, setChefReady] = useState(false)
+  const showChef = chefReady && isLoggedIn && user?.chef && user.activeRole === 'CHEF'
   const [gateError, setGateError] = useState(false)
   const [aiOpen, setAiOpen] = useState(false)
   const [aiText, setAiText] = useState('')
@@ -114,10 +118,9 @@ export default function OrderIndexPage() {
     setGateError(false)
     try {
       const profile = (await refreshProfile()) || user
-      if (profile?.activeRole === 'CHEF' || (profile?.chef && profile?.activeRole !== 'DINER')) {
-        Taro.redirectTo({ url: '/pages/chef/index' })
-        return
-      }
+      const chef = Boolean(profile?.chef && profile.activeRole === 'CHEF')
+      setChefReady(chef)
+      if (chef) return
       const binding = await fetchMyBinding()
       if (!binding || binding.status !== 'BOUND') {
         setNeedJoin(true)
@@ -158,6 +161,7 @@ export default function OrderIndexPage() {
   })
 
   usePullDownRefresh(async () => {
+    if (showChef) return
     try {
       if (isLoggedIn) await bootstrapGate()
     } finally {
@@ -235,10 +239,6 @@ export default function OrderIndexPage() {
     updateDraft({ guestCount: GUEST_COUNTS[Number(e.detail.value)] || 2 })
   }
 
-  const goCategory = () => {
-    Taro.switchTab({ url: '/pages/category/index' })
-  }
-
   const runAiOrderDraft = async () => {
     const text = aiText.trim()
     if (!text) {
@@ -299,6 +299,8 @@ export default function OrderIndexPage() {
     return <Loading fullscreen text='正在前往登录…' />
   }
 
+  if (showChef) return <ChefOrders />
+
   if (gateLoading || (loading && !orders.length && !draft.items.length && !loadError && !needJoin)) {
     return <Loading fullscreen text='整理预约单…' />
   }
@@ -335,7 +337,7 @@ export default function OrderIndexPage() {
           <Text className='order-page__hero-kicker'>{kitchenName || '我的厨房'}</Text>
           <Text className='order-page__hero-title'>安排下一餐</Text>
           <Text className='order-page__hero-sub'>选几道喜欢的菜，再告诉厨师什么时候开饭。</Text>
-          <Button className='order-page__cta-btn' onClick={goCategory}>
+          <Button className='order-page__cta-btn' onClick={openHomeMenu}>
             去选菜
           </Button>
         </View>
@@ -389,7 +391,7 @@ export default function OrderIndexPage() {
           <View className='order-page__draft'>
             <View className='order-page__draft-head'>
               <Text className='order-page__draft-title'>已选 {draft.items.length} 道菜</Text>
-              <View className='order-page__more ck-pressable' onClick={goCategory}>
+              <View className='order-page__more ck-pressable' onClick={openHomeMenu}>
                 <MiniIcon name='plus' tone='pine' size='sm' />
                 <Text>继续选菜</Text>
               </View>

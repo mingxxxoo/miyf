@@ -11,8 +11,16 @@
 
   &--grid {
     height: 100%;
+    min-width: 0;
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
+  }
+
+  &--selected {
+    border-color: #187353;
+    box-shadow: 0 0 0 2px #187353;
+    background: #f4fbf5;
   }
 
   &--cover {
@@ -271,7 +279,7 @@
   }
 
   &__grid-body {
-    padding: 16px 20px 20px;
+    padding: 16px 18px 14px;
     flex: 1;
     display: flex;
     flex-direction: column;
@@ -279,7 +287,7 @@
 
   &__grid-name {
     display: block;
-    font-size: 26px;
+    font-size: 28px;
     font-weight: 600;
     color: $ck-ink;
     overflow: hidden;
@@ -291,12 +299,29 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-top: 12px;
+    margin-top: 6px;
+    min-height: 80px;
+    gap: 12px;
+  }
+
+  &__grid-meta {
+    flex: 1;
+    min-width: 0;
+    font-size: 22px;
+    line-height: 1.5;
+    color: #58685d;
+  }
+
+  &__grid-detail {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   &__grid-rate {
     font-size: 22px;
-    color: #e8a33d;
+    color: #975522;
     font-weight: 600;
   }
 }

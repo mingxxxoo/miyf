@@ -14,7 +14,6 @@ export default defineAppConfig({
     'pages/chef/bindings',
     'pages/chef/orders',
     'pages/chef/stats',
-    'pages/category/index',
     'pages/dish/detail',
     'pages/dish/library',
     'pages/dish/ai',
@@ -34,7 +33,7 @@ export default defineAppConfig({
   window: {
     backgroundTextStyle: 'light',
     navigationBarBackgroundColor: '#FFFDF8',
-    navigationBarTitleText: 'miyf',
+    navigationBarTitleText: '开饭啦',
     navigationBarTextStyle: 'black',
     backgroundColor: '#FFFDF8'
   },
@@ -49,12 +48,6 @@ export default defineAppConfig({
         text: '首页',
         iconPath: 'assets/tabbar/home.png',
         selectedIconPath: 'assets/tabbar/home-active.png'
-      },
-      {
-        pagePath: 'pages/category/index',
-        text: '菜单',
-        iconPath: 'assets/tabbar/dish.png',
-        selectedIconPath: 'assets/tabbar/dish-active.png'
       },
       {
         pagePath: 'pages/order/index',

@@ -185,9 +185,12 @@ export const useUserStore = create<UserState>((set, get) => ({
       return null
     }
     try {
+      const roleAtStart = get().user?.activeRole
       const user = await fetchMyProfile()
       // 退出或切换账号后，忽略旧会话返回的资料。
       if (!get().isLoggedIn || token !== getToken()) return null
+      // 进入个人页时发出的请求可能比切换身份后的刷新更晚返回。
+      if (get().user?.activeRole !== roleAtStart) return get().user
       persistUser(user)
       set({ user, isLoggedIn: true })
       return user

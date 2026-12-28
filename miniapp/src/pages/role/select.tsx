@@ -21,13 +21,13 @@ export default function RoleSelectPage() {
     setBusy(true)
     try {
       await activateOrSwitchRole(picked, user)
-      await refreshProfile()
-      Taro.showToast({ title: '已确认身份', icon: 'success' })
-      if (picked === 'CHEF') {
-        Taro.redirectTo({ url: '/pages/chef/index' })
-      } else {
-        Taro.switchTab({ url: '/pages/index/index' })
+      const profile = await refreshProfile()
+      if (profile?.activeRole !== picked) {
+        Taro.showToast({ title: '身份尚未同步，请稍后重试', icon: 'none' })
+        return
       }
+      Taro.showToast({ title: '已确认身份', icon: 'success' })
+      Taro.switchTab({ url: '/pages/index/index' })
     } catch {
       // toast from request
     } finally {

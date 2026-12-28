@@ -1,3 +1,79 @@
+.chef-orders {
+  &__toolbar, &__summary, &__tabs, &__notify, &__metric {
+    display: flex;
+    align-items: center;
+  }
+
+  &__toolbar {
+    justify-content: space-between;
+    margin: 0 28px 20px;
+  }
+
+  &__notify {
+    margin: 0;
+    padding: 0 12px;
+    gap: 10px;
+    line-height: 72px;
+    font-size: 25px;
+    font-weight: 600;
+    color: $ck-primary-deep;
+    background: transparent;
+    &::after { border: none; }
+  }
+
+  &__summary {
+    margin: 0 28px;
+    padding: 26px 0;
+    border-radius: 26px;
+    background: linear-gradient(110deg, #123f32, #23604c);
+    color: #e2f1e8;
+    font-size: 25px;
+  }
+
+  &__metric {
+    flex: 1;
+    justify-content: center;
+    gap: 12px;
+    line-height: 52px;
+    & + & { border-left: 1px solid rgba(255,255,255,.2); }
+    &:first-child .chef-orders__count { color: #ffda91; }
+  }
+
+  &__count { font-size: 40px; font-weight: 700; color: white; }
+
+  &__tabs {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    padding: 0 20px;
+    background: #f6f6ef;
+  }
+
+  &__tab {
+    position: relative;
+    flex: 1;
+    text-align: center;
+    line-height: 88px;
+    white-space: nowrap;
+    color: #57655e;
+    font-size: 25px;
+    &.is-active {
+      color: $ck-primary-deep;
+      font-weight: 700;
+      &::after {
+        content: '';
+        position: absolute;
+        bottom: 6px;
+        left: 28%;
+        width: 44%;
+        height: 6px;
+        border-radius: 8px;
+        background: $ck-primary-deep;
+      }
+    }
+  }
+}
+
 .chef-page {
   min-height: 100vh;
   padding: 24px 0 calc(48px + env(safe-area-inset-bottom));
@@ -44,63 +120,8 @@
     }
   }
 
-  &__tools {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px;
-    margin: 24px 36px 0;
-  }
-
-  &__pantry {
-    grid-column: 1 / -1;
-    display: flex;
-    align-items: center;
-    gap: 24px;
-    padding: 28px;
-    border-radius: 32px 32px 12px 32px;
-    background: radial-gradient(circle at 88% 135%, #f9cb84 0 17%, transparent 17.5%), #fff1cf;
-    .chef-page__library-copy { flex: 1; }
-  }
-
-  &__library {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 16px;
-    padding: 24px 28px;
-    border-radius: 32px;
-    background: #e0efdb;
-
-    &--warm {
-      background: #ffe5d9;
-      .chef-page__library-title { color: #863921; }
-      .chef-page__library-desc { color: #754839; }
-    }
-  }
-
-  &__library-copy {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  &__library-title {
-    font-size: 32px;
-    font-weight: 800;
-    color: $ck-primary-d18;
-  }
-
-  &__library-desc {
-    font-size: 24px;
-    color: #505e52;
-  }
-
-  &__tool-icons {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
+  &__down { transform: rotate(90deg); }
+  &__up { transform: rotate(-90deg); }
 
   &__sec-row {
     display: flex;
@@ -125,6 +146,13 @@
 
   &__book-list {
     padding: 16px 0 48px;
+  }
+
+  &__order-footer {
+    padding: 24px 0;
+    text-align: center;
+    font-size: 25px;
+    color: $ck-primary-deep;
   }
 
   &__grid {
@@ -154,11 +182,26 @@
     display: flex;
   }
 
-  &__g8-ico &__symbol {
-    width: 90px;
-    height: 90px;
-    border-radius: 30px;
-    &.mini-icon--pine { background: #e0efdb; }
+  &__glyph {
+    width: 54px;
+    height: 54px;
+  }
+
+  &__symbol {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 88px;
+    height: 88px;
+    border-radius: 26px;
+    background: linear-gradient(145deg, #eff8f2, #dcefe5);
+    &--clay { background: linear-gradient(145deg, #fff4e9, #ffe1cd); }
+  }
+
+  &__g8:nth-child(n + 5) &__symbol {
+    height: 56px;
+    background: transparent;
+    .chef-page__glyph { width: 46px; height: 46px; }
   }
 
   &__g8:active {

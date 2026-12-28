@@ -89,7 +89,7 @@ function mealTypeLabel(value?: string) {
   return map[value] || map[value.toUpperCase()] || value
 }
 
-/** 厨师端预约卡：餐次优先、留白疏朗 */
+/** 厨师端预约卡，优先展示用餐时间、人数和备餐要求。 */
 export default function ChefRecentOrderCard({
   order,
   acting = false,
@@ -117,19 +117,15 @@ export default function ChefRecentOrderCard({
       onClick={() => onOpen?.(order)}
     >
       <View className='chef-book__head'>
-        <View className='chef-book__when'>
-          <Text className='chef-book__when-main'>{mealTitle}</Text>
-          {(mealType || guests) && (
-            <Text className='chef-book__when-sub'>
-              {[mealType, guests].filter(Boolean).join(' · ')}
-            </Text>
-          )}
-        </View>
+        <Text className='chef-book__when-main'>{mealTitle}</Text>
         <Text className={`chef-book__status chef-book__status--${status.tone}`}>{status.text}</Text>
       </View>
 
       <View className='chef-book__who'>
         <Text className='chef-book__who-name'>{nick}</Text>
+        {(mealType || guests) ? (
+          <Text className='chef-book__when-sub'>{[mealType, guests].filter(Boolean).join(' · ')}</Text>
+        ) : null}
         {submitted ? <Text className='chef-book__who-time'>{submitted}</Text> : null}
       </View>
 
@@ -162,9 +158,10 @@ export default function ChefRecentOrderCard({
           <Text className='chef-book__menu-empty'>暂无菜品</Text>
         ) : (
           items.map((it) => (
-            <View key={`${it.dishId}-${it.dishName}`} className='chef-book__dish'>
-              <Text className='chef-book__dish-dot'>·</Text>
+            <View key={it.id || `${it.dishId}-${it.dishName}`} className='chef-book__dish'>
               <Text className='chef-book__dish-name'>{it.dishName}</Text>
+              {it.quantity > 0 && <Text className='chef-book__dish-qty'>×{it.quantity}{it.unit || ''}</Text>}
+              {it.remark && <Text className='chef-book__dish-note'>{it.remark}</Text>}
             </View>
           ))
         )}

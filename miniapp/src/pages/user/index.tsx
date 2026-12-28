@@ -12,6 +12,7 @@ import {PRODUCT_META, useProductStore} from '@/stores/productStore'
 import {useOrderStore} from '@/stores/orderStore'
 import {useUserStore} from '@/stores/userStore'
 import {toAbsoluteResourceUrl} from '@/utils/resourceUrl'
+import {openHomeMenu} from '@/utils/homeMenu'
 import './index.scss'
 
 const ACTIVE = new Set(['PENDING', 'CONFIRMED', 'PREPARING', 'READY'])
@@ -44,18 +45,11 @@ export default function UserPage() {
   const [editingName, setEditingName] = useState(false)
   const [nameDraft, setNameDraft] = useState('')
   const [saving, setSaving] = useState(false)
+  const [switchingRole, setSwitchingRole] = useState(false)
   const [binding, setBinding] = useState<BindingVo | null>(null)
 
-  useDidShow(() => {
-    if (!isLoggedIn) {
-      void requireLogin()
-      return
-    }
-    Taro.setNavigationBarTitle({
-      title: product === 'health' ? '我的 · 健康' : '我的 · 胡闹厨房'
-    })
-    void refreshProfile()
-    void fetchOrders().catch(() => undefined)
+  const refreshRoleData = (role?: string) => {
+    if (role !== 'CHEF') void fetchOrders().catch(() => undefined)
     if (product === 'kitchen') {
       void fetchMyBinding().then(setBinding).catch(() => {
         Taro.showToast({title: '厨房信息加载失败，请稍后重试', icon: 'none'})
@@ -63,6 +57,18 @@ export default function UserPage() {
     } else {
       setBinding(null)
     }
+  }
+
+  useDidShow(() => {
+    if (!isLoggedIn) {
+      void requireLogin()
+      return
+    }
+    Taro.setNavigationBarTitle({
+      title: `我的 · ${PRODUCT_META[product].label}`
+    })
+    void refreshProfile()
+    refreshRoleData(user?.activeRole)
   })
 
   const goOrders = (target: 'ACTIVE' | 'COMPLETED' | null = null) => {
@@ -135,21 +141,6 @@ export default function UserPage() {
     logout()
   }
 
-  const enterChef = async () => {
-    try {
-      if (user?.activeRole !== 'CHEF') {
-        await activateOrSwitchRole('CHEF', user)
-        await refreshProfile()
-      }
-      Taro.navigateTo({ url: '/pages/chef/index' })
-    } catch (err) {
-      Taro.showToast({
-        title: err instanceof Error ? err.message : '无法进入厨房服务',
-        icon: 'none'
-      })
-    }
-  }
-
   const stats = useMemo(() => {
     const active = orders.filter((o) => ACTIVE.has(o.status)).length
     const done = orders.filter((o) => o.status === 'COMPLETED').length
@@ -161,7 +152,7 @@ export default function UserPage() {
         id: 'dishes-picked',
         value: draftN,
         label: '已选菜品',
-        onClick: () => Taro.switchTab({ url: '/pages/category/index' })
+        onClick: openHomeMenu
       }
     ]
   }, [orders, draft.items])
@@ -175,6 +166,44 @@ export default function UserPage() {
   }
 
   const meta = PRODUCT_META[product]
+  const isChef = user?.activeRole === 'CHEF'
+  const targetRole = isChef ? 'DINER' : 'CHEF'
+  const targetName = isChef ? '食客' : '厨师'
+  const switchLabel = user?.activeRole ? `切换为${targetName}` : '选择身份'
+
+  const handleRoleSwitch = async () => {
+    if (switchingRole) return
+    if (!user?.activeRole) {
+      Taro.navigateTo({ url: '/pages/role/select' })
+      return
+    }
+    setSwitchingRole(true)
+    try {
+      // 首次开通会新增身份，已有身份可直接切换。
+      if (!(isChef ? user.diner : user.chef)) {
+        const { confirm } = await Taro.showModal({
+          title: `开通${targetName}身份`,
+          content: `开通后将切换为${targetName}，可随时在“我的”切回。`,
+          confirmText: '确认开通'
+        })
+        if (!confirm) return
+      }
+      await activateOrSwitchRole(targetRole, user)
+      const profile = await refreshProfile()
+      if (profile?.activeRole !== targetRole) {
+        Taro.showToast({ title: '身份尚未同步，请稍后重试', icon: 'none' })
+        return
+      }
+      setBinding(null)
+      refreshRoleData(targetRole)
+      Taro.showToast({ title: `已切换为${targetName}`, icon: 'success' })
+    } catch (err) {
+      Taro.showToast({ title: err instanceof Error ? err.message : '身份切换失败，请重试', icon: 'none' })
+    } finally {
+      setSwitchingRole(false)
+    }
+  }
+
   const avatar = toAbsoluteResourceUrl(user?.avatarUrl)
   const canUnbind =
     binding &&
@@ -197,7 +226,7 @@ export default function UserPage() {
             ? `未通过 · ${binding.kitchenName || '厨房'}`
             : product === 'health'
               ? `${meta.label} · 可切回厨房`
-              : '微信已登录 · 用邀请码加入厨房'
+              : isChef ? '微信已登录 · 管理我的厨房' : '微信已登录 · 用邀请码加入厨房'
 
   const bindingAction = canUnbind
     ? binding?.status === 'PENDING'
@@ -253,7 +282,14 @@ export default function UserPage() {
 
   return (
     <ScrollView scrollY className={pageClass} enhanced showScrollbar={false}>
-      <ServiceSwitcher compact className='user-page__switch' />
+      <View className='user-page__toolbar'>
+        <ServiceSwitcher compact />
+        <View className='user-page__role-switch ck-pressable' ariaRole='button'
+          ariaLabel={switchLabel} onClick={() => void handleRoleSwitch()}>
+          <MiniIcon name='switch' tone='pine' size='sm' />
+          <Text>{switchingRole ? '切换中…' : switchLabel}</Text>
+        </View>
+      </View>
 
       <ProfileHero
         avatarUrl={avatar || undefined}
@@ -262,15 +298,15 @@ export default function UserPage() {
         roleBadge={roleBadge}
         subtitle={kitchenSub}
         tone={product === 'health' ? 'health' : 'kitchen'}
-        stats={product === 'kitchen' ? stats : undefined}
+        stats={product === 'kitchen' && !isChef ? stats : undefined}
         nameSlot={nameSlot}
         onAvatarClick={() => void onChooseAvatar()}
       />
 
-      {product === 'kitchen' && (
+      {product === 'kitchen' && !isChef && (
         <>
           <View className='user-page__quick'>
-            <View className='user-page__shortcut ck-pressable' onClick={() => Taro.switchTab({url: '/pages/category/index'})}>
+            <View className='user-page__shortcut ck-pressable' onClick={openHomeMenu}>
               <MiniIcon name='bowl' tone='pine' />
               <Text>厨房菜单</Text>
             </View>
@@ -286,32 +322,35 @@ export default function UserPage() {
             onAction={onBindingAction}
             onClick={() => Taro.navigateTo({ url: '/pages/join/index' })}
           />
+        </>
+      )}
 
-          <View className='user-page__sec'>
-            <Text className='user-page__sec-title'>服务入口</Text>
-            <Text className='user-page__sec-hint'>同一账号可切换</Text>
-          </View>
-          <View className='user-page__tiles'>
-            <ServiceTile
-              variant='chef'
-              icon='kitchen'
-              title='厨房工作台'
-              desc='管理菜品、处理预约'
-              onClick={() => void enterChef()}
-            />
-            <ServiceTile
-              variant='health'
-              icon='heart'
-              title='胡闹健康'
-              desc='评分、指标与数据源'
-              onClick={() => switchTo('health')}
-            />
-          </View>
+      <View className='user-page__sec'>
+        <Text className='user-page__sec-title'>服务入口</Text>
+      </View>
+      <View className='user-page__tiles'>
+        <ServiceTile
+          variant='chef'
+          icon='kitchen'
+          title={PRODUCT_META.kitchen.label}
+          desc={isChef ? '管理菜品、处理预约' : '点菜与预约'}
+          onClick={() => switchTo('kitchen')}
+        />
+        <ServiceTile
+          variant='health'
+          icon='heart'
+          title={PRODUCT_META.health.label}
+          desc='评分、指标与数据源'
+          onClick={() => switchTo('health')}
+        />
+      </View>
 
-          <View className='user-page__sec'>
-            <Text className='user-page__sec-title'>账户</Text>
-          </View>
-          <View className='user-page__list'>
+      <View className='user-page__sec'>
+        <Text className='user-page__sec-title'>账户</Text>
+      </View>
+      <View className='user-page__list'>
+        {product === 'kitchen' && (
+          <>
             <AccountMenuItem
               icon='pot'
               title='做菜任务'
@@ -326,68 +365,18 @@ export default function UserPage() {
               iconBg='#E4EEF8'
               onClick={() => Taro.navigateTo({ url: '/pages/dish/library' })}
             />
-            <AccountMenuItem
-              icon='switch'
-              title='切换身份'
-              hint='食客与厨师'
-              iconBg='#FFF0D5'
-              onClick={() => Taro.navigateTo({ url: '/pages/role/select' })}
-            />
-            <AccountMenuItem
-              icon='logout'
-              title='退出登录'
-              hint='清除本机登录态'
-              danger
-              onClick={() => void handleLogout()}
-            />
-          </View>
-        </>
-      )}
+          </>
+        )}
+        <AccountMenuItem
+          icon='logout'
+          title='退出登录'
+          hint='清除本机登录态'
+          danger
+          onClick={() => void handleLogout()}
+        />
+      </View>
 
-      {product === 'health' && (
-        <>
-          <View className='user-page__sec'>
-            <Text className='user-page__sec-title'>服务入口</Text>
-          </View>
-          <View className='user-page__tiles'>
-            <ServiceTile
-              variant='health'
-              icon='heart'
-              title='健康首页'
-              desc='指标、趋势与数据源'
-              onClick={() => Taro.navigateTo({ url: '/pages/health/index' })}
-            />
-            <ServiceTile
-              variant='chef'
-              icon='kitchen'
-              title='胡闹厨房'
-              desc='点菜与预约'
-              onClick={() => switchTo('kitchen')}
-            />
-          </View>
-          <View className='user-page__sec'>
-            <Text className='user-page__sec-title'>账户</Text>
-          </View>
-          <View className='user-page__list'>
-            <AccountMenuItem
-              icon='switch'
-              title='切换身份'
-              hint='吃饭的 / 干活的'
-              iconBg='#FFF1E2'
-              onClick={() => Taro.navigateTo({ url: '/pages/role/select' })}
-            />
-            <AccountMenuItem
-              icon='logout'
-              title='退出登录'
-              hint='清除本机登录态'
-              danger
-              onClick={() => void handleLogout()}
-            />
-          </View>
-        </>
-      )}
-
-      <Text className='user-page__brand'>miyf · 家庭厨房预约</Text>
+      <Text className='user-page__brand'>开饭啦 · 家庭厨房预约</Text>
     </ScrollView>
   )
 }

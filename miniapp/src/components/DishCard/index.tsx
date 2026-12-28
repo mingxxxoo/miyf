@@ -91,12 +91,12 @@ export default function DishCard({
   }
 
   if (mode === 'grid') {
+    const detail = dish.prepMinutes != null && dish.prepMinutes > 0
+      ? `约${dish.prepMinutes}分钟`
+      : dish.tags?.[0] || dish.categoryName
     return (
-      <View
-        className={`dish-card dish-card--grid ${soldOut ? 'dish-card--soldout' : ''} ck-pressable`}
-        onClick={handleTap}
-      >
-        <View className='dish-card__grid-cover'>
+      <View className={`dish-card dish-card--grid ${soldOut ? 'dish-card--soldout' : ''} ${selected ? 'dish-card--selected' : ''}`}>
+        <View className='dish-card__grid-cover ck-pressable' onClick={handleTap} ariaRole='button' ariaLabel={`查看${dish.name}详情`}>
           {dish.coverUrl ? (
             <Image
               className='dish-card__grid-img'
@@ -107,7 +107,7 @@ export default function DishCard({
           ) : (
             <MiniIcon name='dish' size='lg' tone='muted' className='dish-card__grid-emoji' />
           )}
-          {stock ? (
+          {stock && !soldOut ? (
             <Text
               className={`dish-card__stock-badge ${stock.hot ? 'dish-card__stock-badge--hot' : ''}`}
             >
@@ -121,11 +121,12 @@ export default function DishCard({
           ) : null}
         </View>
         <View className='dish-card__grid-body'>
-          <Text className='dish-card__grid-name'>{dish.name}</Text>
+          <Text className='dish-card__grid-name' onClick={handleTap}>{dish.name}</Text>
           <View className='dish-card__grid-foot'>
-            <Text className='dish-card__grid-rate'>
-              {dish.rating != null ? `★${dish.rating}` : '新菜'}
-            </Text>
+            <View className='dish-card__grid-meta' onClick={handleTap}>
+              {dish.rating != null && <Text className='dish-card__grid-rate'>★ {dish.rating}</Text>}
+              {detail && <Text className='dish-card__grid-detail'>{detail}</Text>}
+            </View>
             {toggle}
           </View>
         </View>

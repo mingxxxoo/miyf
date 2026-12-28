@@ -26,7 +26,7 @@ export default function LoginPage() {
         <View className='login-page__logo'>
           <Text>m</Text>
         </View>
-        <Text className='login-page__name'>欢迎来到 miyf</Text>
+        <Text className='login-page__name'>欢迎来到开饭啦</Text>
         <Text className='login-page__tagline'>
           预约家常菜，记录日常健康
         </Text>

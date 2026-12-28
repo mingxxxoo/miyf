@@ -1,5 +1,5 @@
 import Taro from '@tarojs/taro'
-import { create } from 'zustand'
+import {create} from 'zustand'
 
 export type ProductCode = 'kitchen' | 'health'
 
@@ -7,7 +7,6 @@ const PRODUCT_KEY = 'miyf_active_product'
 
 const TAB_ROUTES = new Set([
   'pages/index/index',
-  'pages/category/index',
   'pages/order/index',
   'pages/user/index'
 ])
@@ -26,18 +25,18 @@ export const PRODUCT_META: Record<
 > = {
   kitchen: {
     code: 'kitchen',
-    label: '胡闹厨房',
+    label: '烟火小灶',
     shortLabel: '厨房',
-    brand: '胡闹厨房',
+    brand: '烟火小灶',
     homeUrl: '/pages/index/index',
     homeIsTab: true,
     accent: 'kitchen'
   },
   health: {
     code: 'health',
-    label: '胡闹健康',
+    label: '健康小记',
     shortLabel: '健康',
-    brand: '胡闹健康',
+    brand: '健康小记',
     homeUrl: '/pages/health/index',
     homeIsTab: false,
     accent: 'health'

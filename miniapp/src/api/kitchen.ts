@@ -215,10 +215,10 @@ export async function uploadChefDishImage(filePath: string): Promise<string> {
   return toResourceUrl(url) || url
 }
 
-export async function fetchChefOrders(status?: string): Promise<PageResult<ChefOrder>> {
+export async function fetchChefOrders(status?: string, pageNo = 1, rows = 50): Promise<PageResult<ChefOrder>> {
   const page = await get<PageResult<ChefOrderRaw>>('/api/chef/orders', {
-    page: 1,
-    rows: 50,
+    page: pageNo,
+    rows,
     status: status || undefined
   })
   return {

@@ -43,9 +43,20 @@ export default function JoinKitchenPage() {
       if (!ok) return false
     }
     let profile = (await refreshProfile()) || user
-    await activateOrSwitchRole('DINER', profile)
-    profile = (await refreshProfile()) || profile
-    return Boolean(profile?.diner)
+    if (profile?.activeRole === 'CHEF') {
+      const { confirm } = await Taro.showModal({
+        title: '需要食客身份',
+        content: '请在“我的”切换为食客后，重新打开邀请或输入邀请码。',
+        confirmText: '去我的'
+      })
+      if (confirm) Taro.switchTab({ url: '/pages/user/index' })
+      return false
+    }
+    if (!profile?.activeRole) {
+      await activateOrSwitchRole('DINER', profile)
+      profile = (await refreshProfile()) || profile
+    }
+    return Boolean(profile?.diner && profile.activeRole === 'DINER')
   }
 
   const doApply = async (payload: { code?: string; token?: string }) => {

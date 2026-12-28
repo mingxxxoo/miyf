@@ -1,12 +1,10 @@
 import {Image, ScrollView, Text, View} from '@tarojs/components'
-import Taro from '@tarojs/taro'
+import Taro, {useDidHide} from '@tarojs/taro'
 import {useEffect, useMemo, useState} from 'react'
-import {activateOrSwitchRole} from '@/api/kitchen'
 import {useOrderStore} from '@/stores/orderStore'
-import {useUserStore} from '@/stores/userStore'
 import MiniIcon, {type MiniIconName} from '@/components/MiniIcon'
 import DraftOrderLine from '@/components/DraftOrderLine'
-import {type ProductCode, useProductStore} from '@/stores/productStore'
+import {PRODUCT_META, type ProductCode, useProductStore} from '@/stores/productStore'
 import './ServiceSwitcher.scss'
 
 export type SwitchTarget = ProductCode | 'chef'
@@ -44,10 +42,10 @@ function mealHint(scheduledTime: string, timeOfDay: string, guestCount: number) 
   return parts.join(' · ')
 }
 
-const LABELS: Record<SwitchTarget, { label: string; desc: string; icon: MiniIconName }> = {
-  kitchen: { label: '胡闹厨房', desc: '点菜与预约', icon: 'bowl' },
-  health: { label: '胡闹健康', desc: '查看健康指标', icon: 'heart' },
-  chef: { label: '厨师工作台', desc: '管理菜品与备餐', icon: 'kitchen' }
+const options: ProductCode[] = ['kitchen', 'health']
+const LABELS: Record<ProductCode, { label: string; desc: string; icon: MiniIconName }> = {
+  kitchen: { label: PRODUCT_META.kitchen.label, desc: '点菜预约与厨房管理', icon: 'bowl' },
+  health: { label: PRODUCT_META.health.label, desc: '查看健康指标', icon: 'heart' }
 }
 
 /** 预约单底部浮条 + 上展清单（贴底 sheet） */
@@ -187,48 +185,16 @@ export default function ServiceSwitcher({
   const product = useProductStore((s) => s.product)
   const switchTo = useProductStore((s) => s.switchTo)
   const setProduct = useProductStore((s) => s.setProduct)
-  const user = useUserStore((s) => s.user)
-  const refreshProfile = useUserStore((s) => s.refreshProfile)
   const [open, setOpen] = useState(false)
-  const [busy, setBusy] = useState(false)
+  useDidHide(() => setOpen(false))
 
-  const isChef = Boolean(user?.chef)
-  const current: SwitchTarget = activeKey || product
+  const current = activeKey === 'chef' ? 'kitchen' : activeKey || product
   const currentMeta = LABELS[current]
 
-  const options: SwitchTarget[] = ['kitchen', 'health']
-  if (isChef) options.push('chef')
-
-  const onPick = async (key: SwitchTarget) => {
-    if (busy) return
+  const onPick = (key: ProductCode) => {
     setOpen(false)
     if (key === current) return
-
-    if (key === 'chef') {
-      setBusy(true)
-      try {
-        if (user?.activeRole !== 'CHEF') {
-          await activateOrSwitchRole('CHEF', user)
-          await refreshProfile()
-        }
-        Taro.navigateTo({ url: '/pages/chef/index' })
-      } catch (err) {
-        Taro.showToast({
-          title: err instanceof Error ? err.message : '无法进入厨房服务',
-          icon: 'none'
-        })
-      } finally {
-        setBusy(false)
-      }
-      return
-    }
-
-    setBusy(true)
     try {
-      if (current === 'chef' && key === 'kitchen' && user?.diner) {
-        await activateOrSwitchRole('DINER', user)
-        await refreshProfile()
-      }
       if (navigate) {
         switchTo(key)
       } else {
@@ -239,8 +205,6 @@ export default function ServiceSwitcher({
         title: err instanceof Error ? err.message : '切换失败',
         icon: 'none'
       })
-    } finally {
-      setBusy(false)
     }
   }
 
@@ -252,10 +216,10 @@ export default function ServiceSwitcher({
         className='service-switcher__trigger ck-pressable'
         ariaRole='button'
         ariaLabel={`切换服务，当前为${currentMeta.label}`}
-        onClick={() => !busy && setOpen((v) => !v)}
+        onClick={() => setOpen((v) => !v)}
       >
         <MiniIcon name={currentMeta.icon} tone={current === 'health' ? 'mint' : 'pine'} size='sm' />
-        <Text className='service-switcher__current'>{busy ? '切换中…' : currentMeta.label}</Text>
+        <Text className='service-switcher__current'>{currentMeta.label}</Text>
         <MiniIcon name='down' size='sm' tone='bare' className={`service-switcher__chevron ${open ? 'is-open' : ''}`} />
       </View>
 
@@ -272,9 +236,9 @@ export default function ServiceSwitcher({
                   className={`service-switcher__option ck-pressable ${
                     active ? 'service-switcher__option--active' : ''
                   }`}
-                  onClick={() => void onPick(key)}
+                  onClick={() => onPick(key)}
                 >
-                  <MiniIcon name={opt.icon} tone={key === 'chef' ? 'clay' : key === 'health' ? 'mint' : 'pine'} size='sm' />
+                  <MiniIcon name={opt.icon} tone={key === 'health' ? 'mint' : 'pine'} size='sm' />
                   <View className='service-switcher__copy'>
                     <Text className='service-switcher__option-label'>{opt.label}</Text>
                     <Text className='service-switcher__option-desc'>{opt.desc}</Text>

@@ -1,4 +1,4 @@
 export default definePageConfig({
-  navigationBarTitleText: '胡闹厨房',
+  navigationBarTitleText: '开饭啦',
   enablePullDownRefresh: true
 })

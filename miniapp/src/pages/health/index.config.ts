@@ -1,5 +1,5 @@
 export default definePageConfig({
-  navigationBarTitleText: 'miyf 健康',
+  navigationBarTitleText: '健康小记',
   navigationBarBackgroundColor: '#EDEDED',
   backgroundColor: '#EDEDED',
   enablePullDownRefresh: true,

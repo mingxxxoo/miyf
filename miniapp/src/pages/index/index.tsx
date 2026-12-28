@@ -1,8 +1,9 @@
-import {Image, Swiper, SwiperItem, Text, View} from '@tarojs/components'
-import Taro, {useDidHide, useDidShow, usePullDownRefresh} from '@tarojs/taro'
+import {Input, ScrollView, Swiper, SwiperItem, Text, View} from '@tarojs/components'
+import Taro, {useDidHide, useDidShow, usePullDownRefresh, useReachBottom} from '@tarojs/taro'
 import {useEffect, useMemo, useRef, useState} from 'react'
 import {draftOrderFromText} from '@/api/ai'
-import {CATEGORY_KEY} from '@/api/category'
+import {CATEGORY_KEY, fetchCategories} from '@/api/category'
+import ChefHome from '@/pages/chef/ChefHome'
 import {fetchDishes, fetchRecommendDishes} from '@/api/dish'
 import {fetchMyBinding} from '@/api/kitchen'
 import AiPromptSheet from '@/components/AiPromptSheet'
@@ -17,8 +18,16 @@ import {useDraftDishActions} from '@/hooks/useDraftDishActions'
 import {useOrderStore} from '@/stores/orderStore'
 import {useProductStore} from '@/stores/productStore'
 import {useUserStore} from '@/stores/userStore'
-import type {Dish} from '@/types'
+import type {Category, Dish} from '@/types'
 import './index.scss'
+
+function BreakfastPlate() {
+  return (
+    <View className='index-page__plate'>
+      <View className='index-page__egg' />
+    </View>
+  )
+}
 
 function MealGuide() {
   return (
@@ -30,12 +39,10 @@ function MealGuide() {
   )
 }
 
-function openMenu(categoryId = 'all') {
-  Taro.setStorageSync(CATEGORY_KEY, categoryId)
-  Taro.switchTab({
-    url: '/pages/category/index',
-    fail: () => Taro.removeStorageSync(CATEGORY_KEY)
-  })
+const PAGE_SIZE = 20
+
+function scrollToMenu() {
+  Taro.nextTick(() => Taro.pageScrollTo({selector: '#menu-start', duration: 220}))
 }
 
 export default function IndexPage() {
@@ -47,9 +54,20 @@ export default function IndexPage() {
   const { selectedIds, toggleDish } = useDraftDishActions()
   const applyAiDraft = useOrderStore((s) => s.applyAiDraft)
   const [loading, setLoading] = useState(true)
+  const [chefReady, setChefReady] = useState(false)
+  const showChef = chefReady && isLoggedIn && user?.chef && user.activeRole === 'CHEF'
   const [dishes, setDishes] = useState<Dish[]>([])
   const [slide, setSlide] = useState(0)
-  const [batch, setBatch] = useState(0)
+  const [categories, setCategories] = useState<Category[]>([])
+  const [activeId, setActiveId] = useState('all')
+  const [search, setSearch] = useState('')
+  const [grid, setGrid] = useState(true)
+  const [showBackToRecommend, setShowBackToRecommend] = useState(false)
+  const [menu, setMenu] = useState<Dish[]>([])
+  const [menuState, setMenuState] = useState<'idle' | 'loading' | 'error' | 'end'>('end')
+  const requestId = useRef(0)
+  const nextPage = useRef(0)
+  const debounce = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [failed, setFailed] = useState(false)
   const busy = useRef(false)
   const [kitchenName, setKitchenName] = useState('')
@@ -68,22 +86,64 @@ export default function IndexPage() {
     return marked.length ? marked.slice(0, 6) : dishes.slice(0, dishes.length > 4 ? 3 : 1)
   }, [dishes])
   const currentSlide = slide < recommended.length ? slide : 0
+  const visibleCategoryId = activeId === 'all' ? categories[0]?.id : activeId
 
-  const categories = useMemo(() => {
-    const covers = new Map<string, Dish>()
-    for (const dish of dishes) {
-      if (!dish.categoryId || !dish.categoryName) continue
-      const current = covers.get(dish.categoryId)
-      if (!current || (!current.coverUrl && dish.coverUrl)) covers.set(dish.categoryId, dish)
+  const applyPage = (records: Dish[], total: number, page: number) => {
+    setMenu(prev => {
+      if (page === 1) return records
+      const seen = new Set(prev.map(dish => dish.id))
+      return prev.concat(records.filter(dish => !seen.has(dish.id)))
+    })
+    nextPage.current = records.length && page * PAGE_SIZE < total ? page + 1 : 0
+    setMenuState(nextPage.current ? 'idle' : 'end')
+  }
+
+  const loadMenu = async (categoryId: string, keyword: string, page: number) => {
+    if (!page || busy.current) return
+    const id = ++requestId.current
+    nextPage.current = 0
+    setMenuState('loading')
+    try {
+      const result = await fetchDishes({categoryId, keyword: keyword.trim(), page, rows: PAGE_SIZE})
+      if (id === requestId.current) applyPage(result.records || [], result.total, page)
+    } catch {
+      if (id !== requestId.current) return
+      nextPage.current = page
+      setMenuState('error')
     }
-    return Array.from(covers.values()).slice(0, 4)
-  }, [dishes])
+  }
 
-  const moreDishes = useMemo(() => {
-    const featured = new Set(recommended.map(dish => dish.id))
-    return dishes.filter(dish => !featured.has(dish.id))
-  }, [dishes, recommended])
-  const visibleDishes = moreDishes.slice(batch * 4, batch * 4 + 4)
+  const filterMenu = (categoryId: string, value: string, typing = false) => {
+    if (busy.current) return
+    if (debounce.current) clearTimeout(debounce.current)
+    setActiveId(categoryId)
+    setSearch(value)
+    setMenu([])
+    nextPage.current = 0
+    // 输入防抖期间也要使上一次筛选的响应失效。
+    requestId.current++
+    setMenuState('loading')
+    if (typing) {
+      debounce.current = setTimeout(() => void loadMenu(categoryId, value, 1), 350)
+    } else {
+      void loadMenu(categoryId, value, 1)
+    }
+  }
+
+  const browseCategory = (categoryId: string, keyword = '') => {
+    if (categoryId !== activeId || keyword !== search || menuState === 'error') {
+      filterMenu(categoryId, keyword)
+    }
+    scrollToMenu()
+  }
+
+  useEffect(() => () => {
+    if (debounce.current) clearTimeout(debounce.current)
+  }, [])
+
+  useReachBottom(() => {
+    if (menuState === 'idle' && isLoggedIn && !needJoin) void loadMenu(activeId, search, nextPage.current)
+  })
 
   const lowStockTip = useMemo(() => {
     const hot = dishes.find(
@@ -121,9 +181,17 @@ export default function IndexPage() {
 
   useDidShow(() => {
     setProduct('kitchen')
-    Taro.setNavigationBarTitle({ title: '首页' })
+    if (!isLoggedIn) Taro.setNavigationBarTitle({ title: '开饭啦' })
     if (bootstrapping) return
+    // 首页是缓存的 tab，切换身份或从健康服务返回时优先检查当前身份。
+    if (user?.activeRole === 'CHEF') hasLoadedRef.current = false
     if (hasLoadedRef.current) {
+      if (Taro.getStorageSync(CATEGORY_KEY)) {
+        Taro.removeStorageSync(CATEGORY_KEY)
+        filterMenu('all', '')
+        scrollToMenu()
+        return
+      }
       restoreScroll()
       return
     }
@@ -142,6 +210,7 @@ export default function IndexPage() {
   }, [bootstrapping, isLoggedIn])
 
   usePullDownRefresh(async () => {
+    if (showChef) return
     try {
       if (!bootstrapping) await bootstrapHome()
     } finally {
@@ -157,16 +226,21 @@ export default function IndexPage() {
     }
     if (busy.current) return
     busy.current = true
+    if (debounce.current) clearTimeout(debounce.current)
+    requestId.current++
     setFailed(false)
     setLoading(true)
     try {
       const profile = (await refreshProfile()) || user
-      if (!profile?.activeRole && !profile?.chef && !profile?.diner) {
-        Taro.navigateTo({ url: '/pages/role/select' })
+      // 保留原生 tabBar，身份刷新完成后只更新本页内容。
+      const chef = Boolean(profile?.chef && profile.activeRole === 'CHEF')
+      setChefReady(chef)
+      if (chef) {
+        hasLoadedRef.current = false
         return
       }
-      if (profile?.activeRole === 'CHEF' || (profile?.chef && profile?.activeRole !== 'DINER')) {
-        Taro.redirectTo({ url: '/pages/chef/index' })
+      if (!profile?.activeRole && !profile?.chef && !profile?.diner) {
+        Taro.navigateTo({ url: '/pages/role/select' })
         return
       }
       const binding = await fetchMyBinding()
@@ -184,12 +258,16 @@ export default function IndexPage() {
         setRejectReason('')
         setKitchenName(binding.kitchenName || '')
         try {
-          const [rec, page] = await Promise.all([
+          const [rec, page, cats] = await Promise.all([
             fetchRecommendDishes(6).catch(() => [] as Dish[]),
-            fetchDishes({ page: 1, rows: 20 })
+            fetchDishes({ page: 1, rows: PAGE_SIZE }),
+            fetchCategories().catch(() => [] as Category[])
           ])
           const all = page.records || []
-          setBatch(0)
+          setCategories(cats)
+          setActiveId('all')
+          setSearch('')
+          applyPage(all, page.total, 1)
           setSlide(0)
           setDishes(
             rec.length ? [...rec, ...all.filter((d) => !rec.some((r) => r.id === d.id))] : all
@@ -213,6 +291,10 @@ export default function IndexPage() {
     } finally {
       busy.current = false
       setLoading(false)
+      if (hasLoadedRef.current && Taro.getStorageSync(CATEGORY_KEY)) {
+        Taro.removeStorageSync(CATEGORY_KEY)
+        scrollToMenu()
+      }
     }
   }
 
@@ -268,6 +350,22 @@ export default function IndexPage() {
 
   const nick = user?.nickname || user?.username || '朋友'
 
+  const hasMenu = isLoggedIn && !showChef && !bootstrapping && !failed && !needJoin && dishes.length > 0
+  useEffect(() => {
+    const page = Taro.getCurrentInstance().page
+    if (!hasMenu || !page) return
+    const observer = Taro.createIntersectionObserver(page, { initialRatio: 1 })
+    // 排除吸顶搜索栏遮挡的 104rpx，推荐区完全离开可视范围后才显示入口。
+    const controlsHeight = Math.ceil(Taro.getWindowInfo().windowWidth * 104 / 750)
+    Taro.nextTick(() => {
+      observer.relativeToViewport({ top: -controlsHeight })
+        .observe('.index-page__section', res => setShowBackToRecommend(res.intersectionRatio === 0))
+    })
+    return () => observer.disconnect()
+  }, [hasMenu])
+
+  if (showChef) return <ChefHome />
+
   if (bootstrapping || (loading && !hasLoadedRef.current)) {
     return <Loading fullscreen text='打开冰箱看看…' />
   }
@@ -276,15 +374,15 @@ export default function IndexPage() {
     return (
       <View className='index-page index-page--guest'>
         <View className='index-page__welcome'>
-          <Text className='index-page__brand'>miyf　/　胡闹厨房</Text>
-          <View className='index-page__plate'><View className='index-page__egg' /></View>
+          <Text className='index-page__brand'>开饭啦</Text>
+          <BreakfastPlate />
           <Text className='index-page__greeting'>一起吃顿家常饭</Text>
-          <Text className='index-page__welcome-copy'>用邀请码加入家人的厨房，或自己掌勺。{'\n'}选好菜和时间，等大家一起开饭。</Text>
+          <Text className='index-page__welcome-copy'>用邀请码加入家人的厨房，或自己掌勺。</Text>
+          <View className='index-page__enter ck-pressable' ariaRole='button' onClick={() => Taro.navigateTo({ url: '/pages/login/index' })}>
+            登录，进入厨房 →
+          </View>
         </View>
         <MealGuide />
-        <View className='index-page__enter ck-pressable' onClick={() => Taro.navigateTo({ url: '/pages/login/index' })}>
-          登录，进入厨房 →
-        </View>
       </View>
     )
   }
@@ -342,58 +440,46 @@ export default function IndexPage() {
   }
 
   return (
-    <View className='index-page'>
-      <View className='index-page__hero'>
-        <View className='index-page__top'>
-          <ServiceSwitcher compact className='index-page__switch' />
-          {kitchenName ? (
-            <View className='index-page__kitchen-chip'>
-              <MiniIcon name='kitchen' size='sm' tone='pine' />
-              <Text className='index-page__kitchen-name'>{kitchenName}</Text>
-            </View>
-          ) : null}
-        </View>
-
-        <Text className='index-page__greeting'>今天吃点什么？</Text>
-        <Text className='index-page__subtitle'>
-          {nick}，选几道喜欢的菜，一起开饭。
-        </Text>
-
-        <View className='index-page__shortcuts'>
-          <View className='index-page__menu ck-pressable' onClick={() => openMenu()}>
-            <MiniIcon name='recipe' size='sm' tone='white' />
-            <Text>浏览菜单</Text>
+    <View className={`index-page${selectedIds.size ? ' index-page--with-draft' : ''}`}>
+      <View className='index-page__top'>
+        <ServiceSwitcher compact className='index-page__switch' />
+        {kitchenName ? (
+          <View className='index-page__kitchen-chip'>
+            <MiniIcon name='kitchen' size='sm' tone='pine' />
+            <Text className='index-page__kitchen-name'>{kitchenName}</Text>
           </View>
-          <View className='index-page__ai-ask ck-pressable' onClick={() => setAiOpen(true)}>
-            <MiniIcon name='spark' size='sm' tone='pine' />
-            <Text>说句话点菜</Text>
+        ) : null}
+      </View>
+
+      <View className='index-page__controls'>
+        {dishes.length > 0 && (
+          <View className='index-page__search'>
+            <MiniIcon name='search' size='sm' tone='pine' />
+            <Input className='index-page__input' placeholder='搜菜名或口味' confirmType='search'
+              value={search} disabled={loading}
+              onFocus={scrollToMenu}
+              onInput={event => filterMenu(activeId, event.detail.value, true)}
+              onConfirm={event => filterMenu(activeId, event.detail.value)} />
+            {!!search && <Text className='index-page__clear' onClick={() => browseCategory(activeId)}>清空</Text>}
           </View>
+        )}
+        <View className='index-page__ai-ask ck-pressable' onClick={() => setAiOpen(true)}>
+          <MiniIcon name='spark' size='sm' tone='white' />
+          <Text>说句话点菜</Text>
         </View>
       </View>
 
-      {categories.length > 1 && (
-        <View className='index-page__categories'>
-          {categories.map(dish => (
-            <View key={dish.categoryId} className='index-page__category ck-pressable'
-              onClick={() => openMenu(dish.categoryId)}>
-              {dish.coverUrl
-                ? <Image className='index-page__cover' src={dish.coverUrl} mode='aspectFill' />
-                : <MiniIcon name='bowl' tone='pine' />}
-              <Text>{dish.categoryName}</Text>
-            </View>
-          ))}
-        </View>
-      )}
-
       <View className='index-page__section'>
         <View className='index-page__sec-row'>
-          <Text className='index-page__section-title'>{recommended[0]?.recommend ? '今日推荐' : '今日菜单'}</Text>
-          <Text
-            className='index-page__sec-more'
-            onClick={() => openMenu()}
-          >
-            全部菜品 ›
-          </Text>
+          <View className='index-page__heading'>
+            <Text className='index-page__section-title'>今日推荐</Text>
+            {recommended.length > 1 && (
+              <Text className='index-page__counter'>{currentSlide + 1} / {recommended.length}</Text>
+            )}
+          </View>
+          {!!dishes.length && (
+            <Text className='index-page__sec-more' onClick={() => browseCategory('all')}>全部菜品 ›</Text>
+          )}
         </View>
 
         {!recommended.length ? (
@@ -402,37 +488,14 @@ export default function IndexPage() {
               actionText={loading ? '刷新中…' : '刷新菜单'} onAction={() => void bootstrapHome()} />
           </View>
         ) : (
-          <>
-            <Swiper className='index-page__gallery' current={currentSlide}
-              onChange={event => setSlide(event.detail.current)}>
-              {recommended.map((dish) => (
-                <SwiperItem key={dish.id}>
-                  <RecommendDishCard dish={dish} variant='hero' onOpen={openDish} selected={selectedIds.has(dish.id)} onToggle={toggleDish} />
-                </SwiperItem>
-              ))}
-            </Swiper>
-            {recommended.length > 1 && (
-              <View className='index-page__previews'>
-                {recommended.map((dish, index) => (
-                  <View
-                    key={dish.id}
-                    id={`preview-${index}`}
-                    className={`index-page__preview ck-pressable ${index === currentSlide ? 'is-current' : ''}`}
-                    ariaRole='button'
-                    ariaLabel={`${index === currentSlide ? '当前推荐' : '切换到'}${dish.name}`}
-                    onClick={() => setSlide(index)}
-                  >
-                    {dish.coverUrl
-                      ? <Image className='index-page__thumb' src={dish.coverUrl} mode='aspectFill' />
-                      : <MiniIcon name='dish' tone='pine' size='sm' />}
-                    {selectedIds.has(dish.id) && (
-                      <View className='index-page__picked'><MiniIcon name='check' tone='white' size='sm' /></View>
-                    )}
-                  </View>
-                ))}
-              </View>
-            )}
-          </>
+          <Swiper className='index-page__gallery' current={currentSlide}
+            onChange={event => setSlide(event.detail.current)}>
+            {recommended.map((dish) => (
+              <SwiperItem key={dish.id}>
+                <RecommendDishCard dish={dish} variant='hero' onOpen={openDish} selected={selectedIds.has(dish.id)} onToggle={toggleDish} />
+              </SwiperItem>
+            ))}
+          </Swiper>
         )}
 
         {lowStockTip ? (
@@ -443,23 +506,49 @@ export default function IndexPage() {
         ) : null}
       </View>
 
-      {moreDishes.length > 0 && (
-        <View className='index-page__section'>
-          <View className='index-page__sec-row'>
-            <Text className='index-page__section-title'>再挑几道</Text>
-            {moreDishes.length > 4 && (
-              <Text className='index-page__sec-more ck-pressable'
-                onClick={() => setBatch(value => (value + 1) % Math.ceil(moreDishes.length / 4))}>
-                换一批
-              </Text>
-            )}
+      {dishes.length > 0 && (
+        <View className='index-page__catalog'>
+          <View className='index-page__anchor' id='menu-start' />
+          <View className='index-page__filters'>
+            <View className='index-page__filter-row'>
+              <View className={`index-page__tab index-page__all ${activeId === 'all' ? 'is-active' : ''}`}
+                ariaRole='button' onClick={() => browseCategory('all', search)}>全部</View>
+              <ScrollView scrollX className='index-page__tabs'
+                scrollIntoView={visibleCategoryId ? `cat-${visibleCategoryId}` : undefined}>
+                {categories.map(cat => (
+                  <Text key={cat.id} id={`cat-${cat.id}`}
+                    className={`index-page__tab ${activeId === cat.id ? 'is-active' : ''}`}
+                    onClick={() => browseCategory(cat.id, search)}>{cat.name}</Text>
+                ))}
+              </ScrollView>
+              {showBackToRecommend && (
+                <View className='index-page__back ck-pressable' ariaRole='button' ariaLabel='返回今日推荐'
+                  onClick={() => Taro.pageScrollTo({scrollTop: 0, duration: 260})}>
+                  <Text>↑ 推荐</Text>
+                </View>
+              )}
+              <View className='index-page__layout ck-pressable' ariaRole='button'
+                ariaLabel={grid ? '切换大图' : '切换双列'} onClick={() => setGrid(!grid)}>
+                <MiniIcon name={grid ? 'image' : 'category'} tone='pine' size='sm' />
+                <Text>{grid ? '大图' : '双列'}</Text>
+              </View>
+            </View>
           </View>
-          <View className='index-page__grid'>
-            {visibleDishes.map(dish => (
-              <DishCard key={dish.id} dish={dish} variant='grid'
+          <View className={grid ? 'index-page__grid' : 'index-page__list'}>
+            {menu.map(dish => (
+              <DishCard key={dish.id} dish={dish} variant={grid ? 'grid' : 'cover'}
                 selected={selectedIds.has(dish.id)} onToggle={toggleDish} />
             ))}
           </View>
+          {menuState === 'end' && !menu.length ? (
+            <EmptyState icon='dish' title='没有匹配的菜品' actionText='查看全部'
+              onAction={() => filterMenu('all', '')} />
+          ) : (
+            <View className='index-page__more' onClick={() => void loadMenu(activeId, search, nextPage.current)}>
+              {menuState === 'loading' ? '正在加载…' : menuState === 'error' ? '加载失败，点击重试' :
+                menuState === 'idle' ? '加载更多菜品' : '已展示全部菜品'}
+            </View>
+          )}
         </View>
       )}
       {!selectedIds.size && (

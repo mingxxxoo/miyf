@@ -1,6 +1,6 @@
 .chef-book {
-  margin: 0 36px 24px;
-  padding: 32px;
+  margin: 0 28px 20px;
+  padding: 24px 26px;
   background: #fff;
   border-radius: 24px;
   border: 1px solid $ck-line;
@@ -17,19 +17,15 @@
 
   &__head {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: 20px;
   }
 
-  &__when {
+  &__when-main {
     flex: 1;
     min-width: 0;
-  }
-
-  &__when-main {
-    display: block;
-    font-size: 36px;
+    font-size: 34px;
     font-weight: 700;
     color: $ck-ink;
     letter-spacing: 0.5px;
@@ -37,16 +33,13 @@
   }
 
   &__when-sub {
-    display: block;
-    margin-top: 8px;
-    font-size: 24px;
-    color: $ck-muted;
+    font-size: 25px;
+    color: #57655e;
   }
 
   &__status {
     flex-shrink: 0;
-    margin-top: 6px;
-    font-size: 22px;
+    font-size: 24px;
     font-weight: 600;
     padding: 8px 18px;
     border-radius: 99px;
@@ -78,18 +71,21 @@
     align-items: baseline;
     flex-wrap: wrap;
     gap: 12px 20px;
-    margin-top: 20px;
+    margin-top: 10px;
   }
 
   &__who-name {
+    max-width: 100%;
+    word-break: break-all;
     font-size: 26px;
     font-weight: 600;
     color: $ck-ink;
   }
 
   &__who-time {
+    margin-left: auto;
     font-size: 22px;
-    color: $ck-faint;
+    color: #66736c;
   }
 
   &__flow {
@@ -157,8 +153,10 @@
   }
 
   &__menu {
-    margin-top: 24px;
-    padding-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 20px;
   }
 
   &__menu-empty {
@@ -169,45 +167,45 @@
   &__dish {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 10px 0;
-  }
-
-  &__dish-dot {
-    width: 20px;
-    text-align: center;
-    font-size: 28px;
-    color: $ck-primary;
-    line-height: 1;
-    flex-shrink: 0;
+    flex-wrap: wrap;
+    gap: 8px;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 10px 16px;
+    border-radius: 14px;
+    background: #f2f6f0;
+    line-height: 1.45;
+    word-break: break-all;
   }
 
   &__dish-name {
-    flex: 1;
     min-width: 0;
-    font-size: 28px;
+    font-size: 26px;
     color: $ck-ink;
     font-weight: 500;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   &__dish-qty {
     flex-shrink: 0;
-    font-size: 26px;
+    font-size: 24px;
     color: $ck-primary-deep;
     font-weight: 700;
   }
 
+  &__dish-note {
+    font-size: 24px;
+    color: #904819;
+  }
+
   &__remark {
+    word-break: break-all;
     display: block;
     margin-top: 16px;
     padding: 16px 20px;
     border-radius: 14px;
-    background: #faf6ef;
+    background: #fff4df;
     font-size: 24px;
-    color: $ck-muted;
+    color: #80471f;
     line-height: 1.5;
   }
 
