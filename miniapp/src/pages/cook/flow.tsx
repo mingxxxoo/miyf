@@ -9,6 +9,7 @@ import {
     pauseCookingTask,
     resumeCookingTask
 } from '@/api/cookingTask'
+import EmptyState from '@/components/EmptyState'
 import Loading from '@/components/Loading'
 import MiniIcon from '@/components/MiniIcon'
 import type {CookingTask, CookingTaskStepState} from '@/types'
@@ -217,6 +218,7 @@ export default function CookFlowPage() {
       setLoading(false)
       return
     }
+    if (!task) setLoading(true)
     try {
       const detail = await fetchCookingTaskDetail(taskId)
       applyTask(detail)
@@ -293,7 +295,11 @@ export default function CookFlowPage() {
   if (!task) {
     return (
       <View className='cook-flow cook-flow--loading'>
-        <Text className='cook-flow__missing'>任务不存在或无权查看</Text>
+        {taskId ? (
+          <EmptyState title='任务加载失败' actionText='重新加载' onAction={() => void load()} />
+        ) : (
+          <Text className='cook-flow__missing'>缺少任务编号，请从任务池重新进入</Text>
+        )}
       </View>
     )
   }

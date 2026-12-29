@@ -72,7 +72,7 @@ export default function CookPoolPage() {
   })
 
   useReachBottom(() => {
-    if (list.length >= total || loadingMore || loading) return
+    if (failed || list.length >= total || loadingMore || loading) return
     void load(false, scopeRef.current)
   })
 
@@ -105,7 +105,7 @@ export default function CookPoolPage() {
       Taro.showToast({ title: message, icon: 'none' })
       await load(true, scopeRef.current)
     } finally {
-      Taro.hideLoading()
+      Taro.hideLoading({ noConflict: true })
       setClaimingId(null)
     }
   }

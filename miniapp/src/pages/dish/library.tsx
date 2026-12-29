@@ -99,7 +99,7 @@ export default function DishLibraryPage() {
   })
 
   useReachBottom(() => {
-    if (list.length >= total || loadingMore || loading) return
+    if (failed || list.length >= total || loadingMore || loading) return
     void load(false, filtersRef.current)
   })
 

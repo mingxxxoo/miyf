@@ -101,7 +101,7 @@ export default function CookSubmitPage() {
       const message = err instanceof Error ? err.message : '提交失败'
       Taro.showToast({ title: message, icon: 'none' })
     } finally {
-      Taro.hideLoading()
+      Taro.hideLoading({ noConflict: true })
       setSubmitting(false)
     }
   }
