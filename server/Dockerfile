@@ -1,5 +1,5 @@
 # 多阶段构建：server-boot 可执行 jar
-# 国内拉不动 docker.io：Docker Desktop 配置阿里云 registry-mirrors（见 deploy/README 4.0）
+# 后端基础镜像统一从阿里云 ACR 拉取（见 deploy/README 4.0）
 # Maven 依赖默认走 .mvn/settings.xml（阿里云镜像），避免 Central SSL 握手失败
 # 用于 FROM 的 ARG 必须声明在第一个 FROM 之前（BuildKit 规则）
 #
@@ -7,10 +7,16 @@
 # 1) /root/.m2 cache mount：依赖跨构建复用，改业务代码不再重下 jar
 # 2) 先只 COPY pom.xml 再 resolve：pom 未变时跳过依赖层
 # 3) -T 1C：多模块并行编译
-ARG MAVEN_IMAGE=maven:3.9.9-eclipse-temurin-21
-ARG JRE_IMAGE=eclipse-temurin:21-jre-alpine
+ARG MAVEN_IMAGE=registry.cn-shanghai.aliyuncs.com/miyf/maven:3.9.9-eclipse-temurin-21
+ARG JDK_IMAGE=registry.cn-shanghai.aliyuncs.com/miyf/jdk:21
+ARG JRE_IMAGE=registry.cn-shanghai.aliyuncs.com/miyf/jre:21
 
-FROM ${MAVEN_IMAGE} AS build
+# 仅复用 Maven 工具，避免其内置 JDK 与运行环境的安全补丁版本不一致。
+FROM ${MAVEN_IMAGE} AS maven-tools
+FROM ${JDK_IMAGE} AS build
+COPY --from=maven-tools /usr/share/maven /usr/share/maven
+ENV MAVEN_HOME=/usr/share/maven
+ENV PATH="${MAVEN_HOME}/bin:${PATH}"
 WORKDIR /workspace
 
 # ---- 1) 仅 POM + settings：依赖层可缓存 ----

@@ -1,0 +1,136 @@
+import {Image, Input, Text, Textarea, View} from '@tarojs/components'
+import Taro from '@tarojs/taro'
+import {useRef, useState} from 'react'
+import {publishPost, uploadPostImage} from '@/api/community'
+import {fetchDishTemplates} from '@/api/dishTemplate'
+import {useUserStore} from '@/stores/userStore'
+import type {DishTemplate} from '@/types'
+import './index.scss'
+
+export default function CreatePostPage() {
+  const {isLoggedIn, requireLogin} = useUserStore()
+  const [content, setContent] = useState('')
+  const [paths, setPaths] = useState<string[]>([])
+  const [dish, setDish] = useState<DishTemplate>()
+  const [picker, setPicker] = useState(false)
+  const [keyword, setKeyword] = useState('')
+  const [choices, setChoices] = useState<DishTemplate[]>([])
+  const [page, setPage] = useState(0)
+  const [more, setMore] = useState(false)
+  const [searching, setSearching] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const [sending, setSending] = useState(false)
+  const uploads = useRef(new Map<string, string>())
+  const ready = !!(content.trim() || paths.length || dish)
+
+  const choose = async () => {
+    if (sending) return
+    try {
+      const result = await Taro.chooseMedia({
+        count: 9 - paths.length, mediaType: ['image'], sizeType: ['compressed'], sourceType: ['album', 'camera']
+      })
+      const files = result.tempFiles.filter(file => file.size <= 10 * 1024 * 1024)
+      if (files.length !== result.tempFiles.length) Taro.showToast({title: '已跳过超过 10 MB 的图片', icon: 'none'})
+      setPaths(prev => Array.from(new Set([...prev, ...files.map(file => file.tempFilePath)])).slice(0, 9))
+    } catch (err) {
+      if (!String((err as {errMsg?: string}).errMsg).includes('cancel')) {
+        Taro.showToast({title: '无法选择图片，请检查权限', icon: 'none'})
+      }
+    }
+  }
+
+  const search = async (next = 1) => {
+    if (searching || sending) return
+    setSearching(true)
+    setFailed(false)
+    if (next === 1) setChoices([])
+    try {
+      const result = await fetchDishTemplates({status: 'published', keyword: keyword.trim(), page: next, rows: 10})
+      const rows = result.records || []
+      setChoices(prev => next === 1 ? rows : prev.concat(rows))
+      setPage(next)
+      setMore(next * 10 < result.total)
+    } catch {
+      setFailed(true)
+    } finally {
+      setSearching(false)
+    }
+  }
+
+  const submit = async () => {
+    if (sending || !ready || !(await requireLogin())) return
+    setSending(true)
+    try {
+      const ids: string[] = []
+      // 失败重试时复用已上传的图片，保持用户选图顺序。
+      for (const path of paths) {
+        const id = uploads.current.get(path) || await uploadPostImage(path)
+        uploads.current.set(path, id)
+        ids.push(id)
+      }
+      await publishPost(content.trim(), ids, dish?.id)
+    } catch (err) {
+      setSending(false)
+      Taro.showToast({title: err instanceof Error ? err.message : '发布失败，请重试', icon: 'none'})
+      return
+    }
+    Taro.eventCenter.trigger('community:published')
+    await Taro.switchTab({url: '/pages/community/index'})
+    Taro.showToast({title: '发布成功', icon: 'success'})
+  }
+
+  if (!isLoggedIn) return <View className='circle__foot' onClick={() => void requireLogin()}>登录后发布动态</View>
+  return (
+    <View className='circle'>
+      <View className='circle__card'>
+        <Textarea className='circle__editor' placeholder='今天吃了什么？也可以分享生活中的小事…'
+          value={content} maxlength={1000} disabled={sending} onInput={e => setContent(e.detail.value)} />
+        <View className='circle__counter'>{content.length} / 1000</View>
+        <View className='circle__grid'>
+          {paths.map(path => (
+            <View className='circle__tile' key={path}>
+              <Image className='circle__photo' src={path} mode='aspectFill'
+                onClick={() => void Taro.previewImage({current: path, urls: paths})} />
+              {!sending && <View className='circle__remove' ariaRole='button' ariaLabel='移除图片'
+                onClick={() => setPaths(paths.filter(p => p !== path))}>×</View>}
+            </View>
+          ))}
+          {paths.length < 9 && <View className='circle__add' onClick={choose}>＋ 图片 {paths.length}/9</View>}
+        </View>
+        <View className='circle__dish' onClick={() => {
+          if (sending) return
+          setPicker(!picker)
+          if (!picker) void search()
+        }}>
+          {dish ? '已关联 · ' + dish.name : picker ? '收起菜品列表' : '＋ 关联菜品（可选）'}
+        </View>
+        {dish && !sending && <View className='circle__delete' onClick={() => setDish(undefined)}>取消关联</View>}
+        {picker && !sending && (
+          <View className='circle__comments'>
+            <View className='circle__row'>
+              <Input className='circle__input' placeholder='搜索厨房已发布的菜品' disabled={searching}
+                value={keyword} confirmType='search' onConfirm={() => void search()}
+                onInput={e => { setKeyword(e.detail.value); setMore(false) }} />
+              <Text className='is-hot' onClick={() => void search()}>搜索</Text>
+            </View>
+            {choices.map(item => (
+              <View className='circle__choice' key={item.id} onClick={() => { setDish(item); setPicker(false) }}>
+                {item.name}
+              </View>
+            ))}
+            {searching ? <View className='circle__foot'>正在查找…</View> :
+              failed ? <View className='circle__foot' onClick={() => void search()}>请确认已加入厨房，点击重试</View> :
+                !choices.length ? <View className='circle__foot'>没有找到已发布的菜品</View> :
+                  more && <View className='circle__foot' onClick={() => void search(page + 1)}>加载更多</View>}
+          </View>
+        )}
+      </View>
+      <View className='circle__row circle__publish'>
+        <Text>所有登录用户可见</Text>
+        <View className={'circle__button' + (!ready || sending ? ' is-disabled' : '')} onClick={submit}>
+          {sending ? '发布中…' : '发布'}
+        </View>
+      </View>
+    </View>
+  )
+}

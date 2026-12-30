@@ -13,9 +13,12 @@ services:
     build:
       context: ../server
       dockerfile: Dockerfile
+      # 每次构建检查 ACR 中 Java 21 标签是否已有新补丁。
+      pull: true
       args:
-        MAVEN_IMAGE: ${BASE_MAVEN_IMAGE:-maven:3.9.9-eclipse-temurin-21}
-        JRE_IMAGE: ${BASE_JRE_IMAGE:-eclipse-temurin:21-jre-alpine}
+        MAVEN_IMAGE: ${BASE_MAVEN_IMAGE:-registry.cn-shanghai.aliyuncs.com/miyf/maven:3.9.9-eclipse-temurin-21}
+        JDK_IMAGE: ${BASE_JDK_IMAGE:-registry.cn-shanghai.aliyuncs.com/miyf/jdk:21}
+        JRE_IMAGE: ${BASE_JRE_IMAGE:-registry.cn-shanghai.aliyuncs.com/miyf/jre:21}
     image: ${MIYF_IMAGE_SERVER:-registry.cn-shanghai.aliyuncs.com/miyf/miyf_app:0.1.0}
 
   nginx:

@@ -330,7 +330,8 @@ MIYF_IMAGE_MINIO=registry.cn-shanghai.aliyuncs.com/miyf/minio:latest
 | `redis` | `7-alpine` | 运行时 |
 | `minio` | `latest` | 运行时 |
 | `maven` | `3.9.9-eclipse-temurin-21` | 本机构建 |
-| `eclipse-temurin` | `21-jre-alpine` | 本机构建 |
+| `jdk` | `21` | 后端编译 |
+| `jre` | `21` | 后端运行（Alpine） |
 | `node` | `20-alpine` | 本机构建 |
 | `nginx` | `1.27-alpine` | 本机构建 |
 | `miyf_app` / `miyf_nginx` | 如 `0.1.0` | 业务镜像 |
@@ -345,9 +346,12 @@ MIYF_IMAGE_MINIO=registry.cn-shanghai.aliyuncs.com/miyf/minio:latest
 | `library/redis:7-alpine` | `miyf/redis:7-alpine` |
 | `minio/minio:latest` | `miyf/minio:latest` |
 | `library/maven:3.9.9-eclipse-temurin-21` | `miyf/maven:3.9.9-eclipse-temurin-21` |
-| `library/eclipse-temurin:21-jre-alpine` | `miyf/eclipse-temurin:21-jre-alpine` |
+| `library/eclipse-temurin:21-jdk` | `miyf/jdk:21` |
+| `library/eclipse-temurin:21-jre-alpine` | `miyf/jre:21` |
 | `library/node:20-alpine` | `miyf/node:20-alpine` |
 | `library/nginx:1.27-alpine` | `miyf/nginx:1.27-alpine` |
+
+升级 Java 21 补丁时，将验证过的同版本 Temurin JDK 和 Alpine JRE 分别同步到这两个 ACR 标签。后端 Compose 构建会检查最新镜像，直接使用 Docker 构建时请加 `--pull`。已经运行的服务需要重新构建并部署业务镜像才能使用新补丁。
 
 同步完成后，本机 / 服务器统一用 ACR 地址，例如 MinIO：
 
@@ -373,7 +377,8 @@ docker push registry.cn-shanghai.aliyuncs.com/miyf/redis:7-alpine
 
 ```powershell
 docker pull registry.cn-shanghai.aliyuncs.com/miyf/maven:3.9.9-eclipse-temurin-21
-docker pull registry.cn-shanghai.aliyuncs.com/miyf/eclipse-temurin:21-jre-alpine
+docker pull registry.cn-shanghai.aliyuncs.com/miyf/jdk:21
+docker pull registry.cn-shanghai.aliyuncs.com/miyf/jre:21
 docker pull registry.cn-shanghai.aliyuncs.com/miyf/node:20-alpine
 docker pull registry.cn-shanghai.aliyuncs.com/miyf/nginx:1.27-alpine
 ```
@@ -388,7 +393,8 @@ MIYF_IMAGE_SERVER=registry.cn-shanghai.aliyuncs.com/miyf/miyf_app:0.1.0
 MIYF_IMAGE_NGINX=registry.cn-shanghai.aliyuncs.com/miyf/miyf_nginx:0.1.0
 
 BASE_MAVEN_IMAGE=registry.cn-shanghai.aliyuncs.com/miyf/maven:3.9.9-eclipse-temurin-21
-BASE_JRE_IMAGE=registry.cn-shanghai.aliyuncs.com/miyf/eclipse-temurin:21-jre-alpine
+BASE_JDK_IMAGE=registry.cn-shanghai.aliyuncs.com/miyf/jdk:21
+BASE_JRE_IMAGE=registry.cn-shanghai.aliyuncs.com/miyf/jre:21
 BASE_NODE_IMAGE=registry.cn-shanghai.aliyuncs.com/miyf/node:20-alpine
 BASE_NGINX_IMAGE=registry.cn-shanghai.aliyuncs.com/miyf/nginx:1.27-alpine
 ```

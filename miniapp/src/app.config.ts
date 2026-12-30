@@ -25,6 +25,8 @@ export default defineAppConfig({
     'pages/cook/flow',
     'pages/order/index',
     'pages/order/detail',
+    'pages/community/index',
+    'pages/community/create',
     'pages/comment/create',
     'pages/health/index',
     'pages/health/detail',
@@ -54,6 +56,12 @@ export default defineAppConfig({
         text: '预约',
         iconPath: 'assets/tabbar/order.png',
         selectedIconPath: 'assets/tabbar/order-active.png'
+      },
+      {
+        pagePath: 'pages/community/index',
+        text: '圈子',
+        iconPath: 'assets/tabbar/dish.png',
+        selectedIconPath: 'assets/tabbar/dish-active.png'
       },
       {
         pagePath: 'pages/user/index',
