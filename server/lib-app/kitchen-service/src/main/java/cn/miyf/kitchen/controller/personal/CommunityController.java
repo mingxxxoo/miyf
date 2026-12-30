@@ -39,8 +39,9 @@ public class CommunityController {
     @Operation(summary = "浏览圈子")
     @MiyfPermission(code = "kitchen:user:community:list")
     @GetMapping
-    public ApiResult<List<CommunityPostVo>> list(@RequestParam(defaultValue = "9223372036854775807") long before) {
-        return ApiResult.ok(service.list(before));
+    public ApiResult<List<CommunityPostVo>> list(@RequestParam(defaultValue = "9223372036854775807") long before,
+                                                 @RequestParam(defaultValue = "false") boolean mine) {
+        return ApiResult.ok(service.list(before, mine));
     }
 
     /** 上传当前用户的动态配图。 */

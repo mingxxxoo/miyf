@@ -13,8 +13,9 @@ import java.util.List;
 /** 圈子按递增主键倒序翻页，删除和取消点赞均在 SQL 内限定本人。 */
 @Mapper
 public interface CommunityRepository {
-    /** 查询全平台动态，互动统计仅针对当前页。 */
+    /** 在分页前按需限定发布人，保证本人动态也能按游标连续翻页。 */
     @Select("""
+            <script>
             SELECT p.id::text AS id, u.nickname, u.avatar_url AS "avatarUrl", p.content,
                    p.user_id = #{uid} AS mine, (extract(epoch FROM p.create_time)*1000)::bigint AS "timestamp",
                    p.image_ids AS "imageIds", p.dish_name AS "dishName",
@@ -22,9 +23,12 @@ public interface CommunityRepository {
                    (SELECT count(*) FROM community_like WHERE post_id=p.id) AS "likeCount",
                    (SELECT count(*) FROM community_comment WHERE post_id=p.id) AS "commentCount"
             FROM community_post p LEFT JOIN kitchen_user u ON u.id=p.user_id
-            WHERE p.id < #{before} ORDER BY p.id DESC LIMIT 10
+            WHERE p.id &lt; #{before}
+            <if test="mine">AND p.user_id = #{uid}</if>
+            ORDER BY p.id DESC LIMIT 10
+            </script>
             """)
-    List<CommunityPostVo> posts(@Param("uid") Long uid, @Param("before") long before);
+    List<CommunityPostVo> posts(@Param("uid") Long uid, @Param("before") long before, @Param("mine") boolean mine);
 
     /** 保存经权限校验的菜品快照及图片。 */
     @Insert("""

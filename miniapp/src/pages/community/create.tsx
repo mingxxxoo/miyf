@@ -20,6 +20,8 @@ export default function CreatePostPage() {
   const [searching, setSearching] = useState(false)
   const [failed, setFailed] = useState(false)
   const [sending, setSending] = useState(false)
+  const [uploaded, setUploaded] = useState(0)
+  const submitting = useRef(false)
   const uploads = useRef(new Map<string, string>())
   const ready = !!(content.trim() || paths.length || dish)
 
@@ -57,19 +59,43 @@ export default function CreatePostPage() {
     }
   }
 
+  const moveImage = async (path: string) => {
+    if (sending || paths.length < 2) return
+    const index = paths.indexOf(path)
+    const steps = index === 0 ? [1] : index === paths.length - 1 ? [-1] : [-1, 1]
+    const choice = await Taro.showActionSheet({
+      itemList: steps.map(step => step < 0 ? '向前移动' : '向后移动')
+    }).catch(() => null)
+    if (!choice || submitting.current) return
+    const reordered = paths.slice()
+    reordered.splice(index, 1)
+    reordered.splice(index + steps[choice.tapIndex], 0, path)
+    setPaths(reordered)
+  }
+
   const submit = async () => {
-    if (sending || !ready || !(await requireLogin())) return
+    if (submitting.current || !ready) return
+    // 登录校验也会异步返回，提前锁定以避免连续点击重复发布。
+    submitting.current = true
     setSending(true)
+    setUploaded(0)
     try {
+      if (!(await requireLogin())) {
+        submitting.current = false
+        setSending(false)
+        return
+      }
       const ids: string[] = []
       // 失败重试时复用已上传的图片，保持用户选图顺序。
       for (const path of paths) {
         const id = uploads.current.get(path) || await uploadPostImage(path)
         uploads.current.set(path, id)
         ids.push(id)
+        setUploaded(ids.length)
       }
       await publishPost(content.trim(), ids, dish?.id)
     } catch (err) {
+      submitting.current = false
       setSending(false)
       Taro.showToast({title: err instanceof Error ? err.message : '发布失败，请重试', icon: 'none'})
       return
@@ -89,14 +115,15 @@ export default function CreatePostPage() {
         <View className='circle__grid'>
           {paths.map(path => (
             <View className='circle__tile' key={path}>
-              <Image className='circle__photo' src={path} mode='aspectFill'
+              <Image className='circle__photo' src={path} mode='aspectFill' onLongPress={() => void moveImage(path)}
                 onClick={() => void Taro.previewImage({current: path, urls: paths})} />
               {!sending && <View className='circle__remove' ariaRole='button' ariaLabel='移除图片'
                 onClick={() => setPaths(paths.filter(p => p !== path))}>×</View>}
             </View>
           ))}
-          {paths.length < 9 && <View className='circle__add' onClick={choose}>＋ 图片 {paths.length}/9</View>}
+          {!sending && paths.length < 9 && <View className='circle__add' onClick={choose}>＋ 图片 {paths.length}/9</View>}
         </View>
+        {!sending && paths.length > 1 && <View className='circle__date'>长按图片调整顺序</View>}
         <View className='circle__dish' onClick={() => {
           if (sending) return
           setPicker(!picker)
@@ -128,7 +155,7 @@ export default function CreatePostPage() {
       <View className='circle__row circle__publish'>
         <Text>所有登录用户可见</Text>
         <View className={'circle__button' + (!ready || sending ? ' is-disabled' : '')} onClick={submit}>
-          {sending ? '发布中…' : '发布'}
+          {sending ? uploaded < paths.length ? '上传中 ' + uploaded + '/' + paths.length : '发布中…' : '发布'}
         </View>
       </View>
     </View>

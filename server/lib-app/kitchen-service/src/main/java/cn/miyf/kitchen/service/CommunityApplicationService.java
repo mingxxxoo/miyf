@@ -29,9 +29,14 @@ public class CommunityApplicationService {
     private final DishTemplateApplicationService templates;
     private final FileResourceApplicationService files;
 
-    /** 按游标读取动态，交由统一的文件访问响应处理器签发图片链接。 */
-    public List<CommunityPostVo> list(long before) {
-        var posts = repository.posts(SecurityUtils.currentUserId(), before);
+    /**
+     * 按游标读取动态，交由统一的文件访问响应处理器签发图片链接。
+     * @param before 不包含在结果中的动态编号上界
+     * @param mine 是否仅查询当前登录用户发布的动态
+     * @return 按编号倒序排列的一页动态
+     */
+    public List<CommunityPostVo> list(long before, boolean mine) {
+        var posts = repository.posts(SecurityUtils.currentUserId(), before, mine);
         for (var post : posts) {
             post.setImages(Arrays.stream(post.getImageIds().split(","))
                     .filter(id -> !id.isEmpty()).map(id -> "/r/" + id).toList());

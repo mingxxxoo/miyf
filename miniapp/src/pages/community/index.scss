@@ -13,18 +13,19 @@
 
   &__hero {
     justify-content: space-between;
-    padding: 36px 30px;
-    border-radius: 12px 48px 48px 12px;
-    background: radial-gradient(circle at 92% 0, #32684e 0 25%, transparent 25.5%), #113e30;
-    color: #f8f4e6;
-    font-size: 25px;
+    padding: 8px 12px;
+    color: #617469;
+    font-size: 24px;
+
+    .circle__button { padding: 16px 26px; font-size: 26px; }
   }
 
   &__title {
     display: block;
-    margin-bottom: 8px;
-    font-size: 44px;
-    font-weight: 800;
+    margin-bottom: 6px;
+    color: #223d32;
+    font-size: 38px;
+    font-weight: 700;
   }
 
   &__button {
@@ -35,6 +36,16 @@
     font-size: 28px;
     font-weight: 700;
     &.is-disabled { opacity: .45; }
+  }
+
+  &__tabs {
+    display: flex;
+    gap: 36px;
+    margin: 16px 12px 0;
+    color: #617469;
+    font-size: 28px;
+    text { padding: 16px 0 12px; }
+    .is-active { color: #164932; font-weight: 700; border-bottom: 5px solid #164932; }
   }
 
   &__card {
@@ -101,7 +112,12 @@
 
   .is-hot { color: #a14327; font-weight: 700; }
   &__comments { background: #f5f6f1; padding: 20px; border-radius: 18px; margin-top: 20px; font-size: 26px; }
-  &__reply { margin-top: 18px; line-height: 1.6; }
+  &__reply {
+    margin-top: 18px;
+    line-height: 1.6;
+    .circle__name { flex: 1; min-width: 0; }
+    .circle__date { margin-top: 0; font-size: 22px; }
+  }
   &__input { flex: 1; min-width: 0; height: 72px; padding: 0 20px; background: #fff; border-radius: 16px; }
   &__foot { text-align: center; padding: 30px; }
   &__editor { width: 100%; height: 300px; line-height: 1.6; }

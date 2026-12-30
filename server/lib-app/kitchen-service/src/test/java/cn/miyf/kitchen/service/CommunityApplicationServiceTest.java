@@ -39,6 +39,14 @@ class CommunityApplicationServiceTest {
     }
 
     @Test
+    void feedUsesCurrentUserAndRequestedCursor() {
+        service.list(Long.MAX_VALUE, false);
+        service.list(42L, true);
+        verify(repository).posts(7L, Long.MAX_VALUE, false);
+        verify(repository).posts(7L, 42L, true);
+    }
+
+    @Test
     void dailyPostDoesNotRequireKitchen() {
         service.publish(new CommunityPostDto("  今天下雨  ", List.of(), null));
         verify(repository).publish(7L, "今天下雨", "", null, null);

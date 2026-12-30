@@ -25,9 +25,10 @@ function timeLabel(value: number) {
   return day + ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes())
 }
 
-function Comments({id, change}: {id: string; change: (delta: number) => void}) {
+function Comments({id, change, draft, setDraft}: {
+  id: string; change: (delta: number) => void; draft: string; setDraft: (value: string) => void
+}) {
   const [list, setList] = useState<CommunityComment[]>([])
-  const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
   const [state, setState] = useState<'loading' | 'more' | 'done' | 'failed'>('loading')
   const cursor = useRef<string>()
@@ -85,7 +86,10 @@ function Comments({id, change}: {id: string; change: (delta: number) => void}) {
       </View>
       {list.map(item => (
         <View key={item.id} className='circle__reply'>
-          <Text className='circle__name'>{item.nickname || '厨房好友'}：</Text>
+          <View className='circle__row'>
+            <Text className='circle__name'>{item.nickname || '厨房好友'}</Text>
+            <Text className='circle__date'>{timeLabel(item.timestamp)}</Text>
+          </View>
           <Text>{item.content}</Text>
           {item.mine && <Text className='circle__delete' onClick={() => void remove(item.id)}>删除</Text>}
         </View>
@@ -101,6 +105,7 @@ function Comments({id, change}: {id: string; change: (delta: number) => void}) {
 
 function PostCard({item, remove}: {item: CommunityPost; remove: () => void}) {
   const [open, setOpen] = useState(false)
+  const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
   const [liked, setLike] = useState(item.liked)
   const [count, setCount] = useState(item.commentCount)
@@ -155,7 +160,8 @@ function PostCard({item, remove}: {item: CommunityPost; remove: () => void}) {
         </Text>
         <Text onClick={() => setOpen(!open)}>{open ? '收起评论' : '评论 ' + (count || '')}</Text>
       </View>
-      {open && <Comments id={item.id} change={delta => setCount(n => Math.max(0, n + delta))} />}
+      {open && <Comments id={item.id} draft={draft} setDraft={setDraft}
+        change={delta => setCount(n => Math.max(0, n + delta))} />}
     </View>
   )
 }
@@ -163,6 +169,7 @@ function PostCard({item, remove}: {item: CommunityPost; remove: () => void}) {
 export default function CommunityPage() {
   const {isLoggedIn, requireLogin, user} = useUserStore()
   const [posts, setPosts] = useState<CommunityPost[]>([])
+  const [mine, setMine] = useState(false)
   const [state, setState] = useState<'loading' | 'more' | 'done' | 'failed'>('loading')
   const [version, setVersion] = useState(0)
   const cursor = useRef<string>()
@@ -174,7 +181,7 @@ export default function CommunityPage() {
     const before = reset ? undefined : cursor.current
     setState('loading')
     try {
-      const rows = await fetchPosts(before)
+      const rows = await fetchPosts(before, mine)
       if (seq !== request.current) return
       if (!before) setVersion(v => v + 1)
       setPosts(prev => before ? prev.concat(rows) : rows)
@@ -207,7 +214,7 @@ export default function CommunityPage() {
     if (isLoggedIn) {
       void load(true)
     }
-  }, [isLoggedIn, user?.id])
+  }, [isLoggedIn, user?.id, mine])
   usePullDownRefresh(async () => {
     try { await load(true) } finally { Taro.stopPullDownRefresh() }
   })
@@ -224,13 +231,17 @@ export default function CommunityPage() {
         </View>
         <View className='circle__button' onClick={create}>＋ 发动态</View>
       </View>
+      <View className='circle__tabs'>
+        <Text className={!mine ? 'is-active' : ''} onClick={() => setMine(false)}>最新动态</Text>
+        <Text className={mine ? 'is-active' : ''} onClick={() => setMine(true)}>我的动态</Text>
+      </View>
       {posts.map(item => (
         <PostCard key={version + '-' + item.id} item={item}
           remove={() => setPosts(prev => prev.filter(p => p.id !== item.id))} />
       ))}
       {!posts.length && state === 'loading' ? <Loading text='正在读取动态…' /> :
         !posts.length && state === 'done' ?
-          <EmptyState title='还没有动态' description='分享第一份厨房日常吧。' actionText='发动态' onAction={create} /> :
+          <EmptyState title={mine ? '你还没有发布动态' : '还没有动态'} description='分享第一份厨房日常吧。' actionText='发动态' onAction={create} /> :
           <View className='circle__foot' onClick={() => void load()}>
             {state === 'failed' ? '加载失败，点击重试' : state === 'more' ? '查看更多动态' :
               state === 'loading' ? '正在加载…' : '已经到底啦'}

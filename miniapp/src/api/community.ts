@@ -18,7 +18,7 @@ export interface CommunityPost extends CommunityComment {
 }
 
 const base = '/api/community'
-export const fetchPosts = (before?: string) => get<CommunityPost[]>(base, {before})
+export const fetchPosts = (before?: string, mine = false) => get<CommunityPost[]>(base, {before, mine})
 export const uploadPostImage = (path: string) => uploadImage<string>(base + '/images', path)
 export const publishPost = (content: string, imageIds: string[], dishId?: string) =>
   post<void>(base, {content, imageIds, dishId})
