@@ -1,18 +1,19 @@
-import {Input, ScrollView, Text, View} from '@tarojs/components'
-import Taro, {useDidShow} from '@tarojs/taro'
-import {useMemo, useState} from 'react'
+import { Input, ScrollView, Text, View } from '@tarojs/components'
+import Taro, { useDidShow } from '@tarojs/taro'
+import { useMemo, useState } from 'react'
+import { useStableCallback } from '@/hooks/useStableCallback'
 import AccountMenuItem from '@/components/AccountMenuItem'
 import KitchenBindingCard from '@/components/KitchenBindingCard'
 import MiniIcon from '@/components/MiniIcon'
 import ProfileHero from '@/components/ProfileHero'
 import ServiceSwitcher from '@/components/ServiceSwitcher'
 import ServiceTile from '@/components/ServiceTile'
-import {activateOrSwitchRole, type BindingVo, fetchMyBinding, unbindBinding} from '@/api/kitchen'
-import {PRODUCT_META, useProductStore} from '@/stores/productStore'
-import {useOrderStore} from '@/stores/orderStore'
-import {useUserStore} from '@/stores/userStore'
-import {toAbsoluteResourceUrl} from '@/utils/resourceUrl'
-import {openHomeMenu} from '@/utils/homeMenu'
+import { activateOrSwitchRole, type BindingVo, fetchMyBinding, unbindBinding } from '@/api/kitchen'
+import { PRODUCT_META, useProductStore } from '@/stores/productStore'
+import { useOrderStore } from '@/stores/orderStore'
+import { useUserStore } from '@/stores/userStore'
+import { toAbsoluteResourceUrl } from '@/utils/resourceUrl'
+import { openHomeMenu } from '@/utils/homeMenu'
 import './index.scss'
 
 const ACTIVE = new Set(['PENDING', 'CONFIRMED', 'PREPARING', 'READY'])
@@ -27,15 +28,7 @@ function bindingStatusText(binding: BindingVo | null): string {
 }
 
 export default function UserPage() {
-  const {
-    user,
-    isLoggedIn,
-    logout,
-    requireLogin,
-    refreshProfile,
-    updateProfile,
-    uploadAvatar
-  } = useUserStore()
+  const { user, isLoggedIn, logout, requireLogin, refreshProfile, updateProfile, uploadAvatar } = useUserStore()
   const product = useProductStore((s) => s.product)
   const setProduct = useProductStore((s) => s.setProduct)
   const switchTo = useProductStore((s) => s.switchTo)
@@ -51,9 +44,11 @@ export default function UserPage() {
   const refreshRoleData = (role?: string) => {
     if (role !== 'CHEF') void fetchOrders().catch(() => undefined)
     if (product === 'kitchen') {
-      void fetchMyBinding().then(setBinding).catch(() => {
-        Taro.showToast({title: '厨房信息加载失败，请稍后重试', icon: 'none'})
-      })
+      void fetchMyBinding()
+        .then(setBinding)
+        .catch(() => {
+          Taro.showToast({ title: '厨房信息加载失败，请稍后重试', icon: 'none' })
+        })
     } else {
       setBinding(null)
     }
@@ -71,14 +66,14 @@ export default function UserPage() {
     refreshRoleData(user?.activeRole)
   })
 
-  const goOrders = (target: 'ACTIVE' | 'COMPLETED' | null = null) => {
+  const goOrders = useStableCallback((target: 'ACTIVE' | 'COMPLETED' | null = null) => {
     setProduct('kitchen')
     useOrderStore.setState({ historyTarget: target })
     Taro.switchTab({
       url: '/pages/order/index',
       fail: () => useOrderStore.setState({ historyTarget: null })
     })
-  }
+  })
 
   const startEditName = () => {
     setNameDraft(user?.nickname || user?.username || '')
@@ -155,12 +150,12 @@ export default function UserPage() {
         onClick: openHomeMenu
       }
     ]
-  }, [orders, draft.items])
+  }, [orders, draft.items, goOrders])
 
   if (!isLoggedIn) {
     return (
-      <View className='user-page'>
-        <Text className='user-page__hint'>正在前往登录…</Text>
+      <View className="user-page">
+        <Text className="user-page__hint">正在前往登录…</Text>
       </View>
     )
   }
@@ -212,8 +207,7 @@ export default function UserPage() {
     binding.removable !== false
   const pageClass = product === 'health' ? 'user-page user-page--health' : 'user-page user-page--kitchen'
 
-  const roleBadge =
-    user?.activeRole === 'CHEF' ? '厨师' : user?.activeRole === 'DINER' ? '食客' : '未选身份'
+  const roleBadge = user?.activeRole === 'CHEF' ? '厨师' : user?.activeRole === 'DINER' ? '食客' : '未选身份'
 
   const kitchenSub =
     binding?.ownerSelf && binding.status === 'BOUND'
@@ -226,7 +220,9 @@ export default function UserPage() {
             ? `未通过 · ${binding.kitchenName || '厨房'}`
             : product === 'health'
               ? `${meta.label} · 可切回厨房`
-              : isChef ? '微信已登录 · 管理我的厨房' : '微信已登录 · 用邀请码加入厨房'
+              : isChef
+                ? '微信已登录 · 管理我的厨房'
+                : '微信已登录 · 用邀请码加入厨房'
 
   const bindingAction = canUnbind
     ? binding?.status === 'PENDING'
@@ -245,48 +241,55 @@ export default function UserPage() {
   }
 
   const nameSlot = editingName ? (
-    <View className='user-page__name-edit'>
+    <View className="user-page__name-edit">
       <Input
-        className='user-page__name-input'
+        className="user-page__name-input"
         value={nameDraft}
         focus
         disabled={saving}
-        confirmType='done'
+        confirmType="done"
         onConfirm={() => void saveName()}
         maxlength={32}
         onInput={(e) => setNameDraft(e.detail.value)}
       />
-      <View className='user-page__name-actions'>
+      <View className="user-page__name-actions">
         <Text
-          className={`user-page__name-action user-page__name-action--primary${
-            saving ? ' is-disabled' : ''
-          }`}
+          className={`user-page__name-action user-page__name-action--primary${saving ? ' is-disabled' : ''}`}
           onClick={() => {
             if (!saving) void saveName()
           }}
         >
           {saving ? '保存中…' : '保存'}
         </Text>
-        <Text className='user-page__name-action' onClick={() => !saving && setEditingName(false)}>
+        <Text className="user-page__name-action" onClick={() => !saving && setEditingName(false)}>
           取消
         </Text>
       </View>
     </View>
   ) : (
-    <View className='profile-hero__name-row ck-pressable' ariaRole='button' ariaLabel='编辑昵称' onClick={startEditName}>
-      <Text className='profile-hero__name'>{user?.nickname || user?.username || '厨房朋友'}</Text>
-      {product === 'kitchen' && <MiniIcon name='pencil' tone='white' size='sm' />}
-      <Text className='profile-hero__role'>{roleBadge}</Text>
+    <View
+      className="profile-hero__name-row ck-pressable"
+      ariaRole="button"
+      ariaLabel="编辑昵称"
+      onClick={startEditName}
+    >
+      <Text className="profile-hero__name">{user?.nickname || user?.username || '厨房朋友'}</Text>
+      {product === 'kitchen' && <MiniIcon name="pencil" tone="white" size="sm" />}
+      <Text className="profile-hero__role">{roleBadge}</Text>
     </View>
   )
 
   return (
     <ScrollView scrollY className={pageClass} enhanced showScrollbar={false}>
-      <View className='user-page__toolbar'>
+      <View className="user-page__toolbar">
         <ServiceSwitcher compact />
-        <View className='user-page__role-switch ck-pressable' ariaRole='button'
-          ariaLabel={switchLabel} onClick={() => void handleRoleSwitch()}>
-          <MiniIcon name='switch' tone='pine' size='sm' />
+        <View
+          className="user-page__role-switch ck-pressable"
+          ariaRole="button"
+          ariaLabel={switchLabel}
+          onClick={() => void handleRoleSwitch()}
+        >
+          <MiniIcon name="switch" tone="pine" size="sm" />
           <Text>{switchingRole ? '切换中…' : switchLabel}</Text>
         </View>
       </View>
@@ -305,13 +308,13 @@ export default function UserPage() {
 
       {product === 'kitchen' && !isChef && (
         <>
-          <View className='user-page__quick'>
-            <View className='user-page__shortcut ck-pressable' onClick={openHomeMenu}>
-              <MiniIcon name='bowl' tone='pine' />
+          <View className="user-page__quick">
+            <View className="user-page__shortcut ck-pressable" onClick={openHomeMenu}>
+              <MiniIcon name="bowl" tone="pine" />
               <Text>厨房菜单</Text>
             </View>
-            <View className='user-page__shortcut ck-pressable' onClick={() => goOrders()}>
-              <MiniIcon name='calendar' tone='pine' />
+            <View className="user-page__shortcut ck-pressable" onClick={() => goOrders()}>
+              <MiniIcon name="calendar" tone="pine" />
               <Text>我的预约</Text>
             </View>
           </View>
@@ -325,58 +328,58 @@ export default function UserPage() {
         </>
       )}
 
-      <View className='user-page__sec'>
-        <Text className='user-page__sec-title'>服务入口</Text>
+      <View className="user-page__sec">
+        <Text className="user-page__sec-title">服务入口</Text>
       </View>
-      <View className='user-page__tiles'>
+      <View className="user-page__tiles">
         <ServiceTile
-          variant='chef'
-          icon='kitchen'
+          variant="chef"
+          icon="kitchen"
           title={PRODUCT_META.kitchen.label}
           desc={isChef ? '管理菜品、处理预约' : '点菜与预约'}
           onClick={() => switchTo('kitchen')}
         />
         <ServiceTile
-          variant='health'
-          icon='heart'
+          variant="health"
+          icon="heart"
           title={PRODUCT_META.health.label}
-          desc='评分、指标与数据源'
+          desc="评分、指标与数据源"
           onClick={() => switchTo('health')}
         />
       </View>
 
-      <View className='user-page__sec'>
-        <Text className='user-page__sec-title'>账户</Text>
+      <View className="user-page__sec">
+        <Text className="user-page__sec-title">账户</Text>
       </View>
-      <View className='user-page__list'>
+      <View className="user-page__list">
         {product === 'kitchen' && (
           <>
             <AccountMenuItem
-              icon='pot'
-              title='做菜任务'
-              hint='领取任务 · 按步骤开做'
-              iconBg='#E7F7F0'
+              icon="pot"
+              title="做菜任务"
+              hint="领取任务 · 按步骤开做"
+              iconBg="#E7F7F0"
               onClick={() => Taro.navigateTo({ url: '/pages/cook/pool' })}
             />
             <AccountMenuItem
-              icon='cookbook'
-              title='厨房菜品库'
-              hint='共建菜品 · 选菜开做'
-              iconBg='#E4EEF8'
+              icon="cookbook"
+              title="厨房菜品库"
+              hint="共建菜品 · 选菜开做"
+              iconBg="#E4EEF8"
               onClick={() => Taro.navigateTo({ url: '/pages/dish/library' })}
             />
           </>
         )}
         <AccountMenuItem
-          icon='logout'
-          title='退出登录'
-          hint='清除本机登录态'
+          icon="logout"
+          title="退出登录"
+          hint="清除本机登录态"
           danger
           onClick={() => void handleLogout()}
         />
       </View>
 
-      <Text className='user-page__brand'>开饭啦 · 家庭厨房预约</Text>
+      <Text className="user-page__brand">开饭啦 · 家庭厨房预约</Text>
     </ScrollView>
   )
 }

@@ -1,9 +1,9 @@
 import Taro from '@tarojs/taro'
-import {create} from 'zustand'
-import type {OrderDraftAiResult, OrderDraftAiUnmatched, OrderInsightAiResult} from '@/api/ai'
-import {analyzeOrderInsight} from '@/api/ai'
+import { create } from 'zustand'
+import type { OrderDraftAiResult, OrderDraftAiUnmatched, OrderInsightAiResult } from '@/api/ai'
+import { analyzeOrderInsight } from '@/api/ai'
 import * as orderApi from '@/api/order'
-import type {Order, OrderItem} from '@/types'
+import type { Order, OrderItem } from '@/types'
 
 const DRAFT_KEY = 'miyf_order_draft'
 
@@ -59,11 +59,13 @@ const emptyDraft = (): OrderDraft => ({
 /** 旧草稿和 AI 结果可能含重复菜品。每道菜只选一次，兼容预约接口的必填数量。 */
 function uniqueDishes(items: OrderItem[]): OrderItem[] {
   const seen = new Set<string>()
-  return items.filter(item => {
-    if (!item?.dishId || seen.has(item.dishId)) return false
-    seen.add(item.dishId)
-    return true
-  }).map(item => ({ ...item, quantity: 1 }))
+  return items
+    .filter((item) => {
+      if (!item?.dishId || seen.has(item.dishId)) return false
+      seen.add(item.dishId)
+      return true
+    })
+    .map((item) => ({ ...item, quantity: 1 }))
 }
 
 function persistDraft(draft: OrderDraft) {
@@ -78,14 +80,11 @@ function readStoredDraft(): OrderDraft {
   try {
     const raw = Taro.getStorageSync(DRAFT_KEY) as Partial<OrderDraft> | ''
     if (!raw || typeof raw !== 'object') return emptyDraft()
-    const items = Array.isArray(raw.items)
-      ? uniqueDishes(raw.items)
-      : []
+    const items = Array.isArray(raw.items) ? uniqueDishes(raw.items) : []
     return {
       items,
       scheduledTime: typeof raw.scheduledTime === 'string' ? raw.scheduledTime : '',
-      scheduledTimeOfDay:
-        typeof raw.scheduledTimeOfDay === 'string' ? raw.scheduledTimeOfDay : '',
+      scheduledTimeOfDay: typeof raw.scheduledTimeOfDay === 'string' ? raw.scheduledTimeOfDay : '',
       note: typeof raw.note === 'string' ? raw.note : '',
       guestCount: typeof raw.guestCount === 'number' && raw.guestCount > 0 ? raw.guestCount : 2
     }
@@ -212,10 +211,7 @@ export const useOrderStore = create<OrderState>((set, getState) => ({
       scheduledTime: result.mealDate || '',
       scheduledTimeOfDay: timeOfDay,
       note: result.note || '',
-      guestCount:
-        typeof result.guestCount === 'number' && result.guestCount > 0
-          ? result.guestCount
-          : 2
+      guestCount: typeof result.guestCount === 'number' && result.guestCount > 0 ? result.guestCount : 2
     }
     if (!next.items.length) return
     persistDraft(next)

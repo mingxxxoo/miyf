@@ -1,4 +1,4 @@
-import {Image, Text, View} from '@tarojs/components'
+import { Image, Text, View } from '@tarojs/components'
 import MiniIcon from '@/components/MiniIcon'
 import './DraftOrderLine.scss'
 
@@ -24,26 +24,26 @@ export default function DraftOrderLine({
   return (
     <View className={`draft-order-line${compact ? ' draft-order-line--compact' : ''}`}>
       {coverUrl ? (
-        <Image className='draft-order-line__cover' src={coverUrl} mode='aspectFill' lazyLoad />
+        <Image className="draft-order-line__cover" src={coverUrl} mode="aspectFill" lazyLoad />
       ) : (
-        <View className='draft-order-line__cover draft-order-line__cover--empty'>
-          <MiniIcon name='dish' size='sm' tone='muted' />
+        <View className="draft-order-line__cover draft-order-line__cover--empty">
+          <MiniIcon name="dish" size="sm" tone="muted" />
         </View>
       )}
-      <View className='draft-order-line__body'>
-        <Text className='draft-order-line__name'>{dishName}</Text>
-        {subtitle ? <Text className='draft-order-line__sub'>{subtitle}</Text> : null}
+      <View className="draft-order-line__body">
+        <Text className="draft-order-line__name">{dishName}</Text>
+        {subtitle ? <Text className="draft-order-line__sub">{subtitle}</Text> : null}
       </View>
       <View
-        className='draft-order-line__del ck-pressable'
-        ariaRole='button'
+        className="draft-order-line__del ck-pressable"
+        ariaRole="button"
         ariaLabel={`移除${dishName}`}
-        onClick={event => {
+        onClick={(event) => {
           event.stopPropagation()
           onRemove()
         }}
       >
-        <MiniIcon name='trash' tone='danger' size='sm' />
+        <MiniIcon name="trash" tone="danger" size="sm" />
         <Text>移除</Text>
       </View>
     </View>

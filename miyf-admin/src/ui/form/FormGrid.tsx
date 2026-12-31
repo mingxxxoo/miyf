@@ -1,20 +1,15 @@
-import type { CSSProperties, ReactNode } from 'react';
-import { Row } from 'antd';
-import {
-  DEFAULT_FORM_LAYOUT,
-  FormLayoutContext,
-  type FormColumns,
-  type FormLayoutConfig,
-} from './layout';
+import type {CSSProperties, ReactNode} from 'react'
+import {Row} from 'antd'
+import {DEFAULT_FORM_LAYOUT, type FormColumns, type FormLayoutConfig, FormLayoutContext} from './layout'
 
 export type FormGridProps = {
   /** 一行几列，默认 3。 */
-  columns?: FormColumns;
-  gutter?: FormLayoutConfig['gutter'];
-  children?: ReactNode;
-  className?: string;
-  style?: CSSProperties;
-};
+  columns?: FormColumns
+  gutter?: FormLayoutConfig['gutter']
+  children?: ReactNode
+  className?: string
+  style?: CSSProperties
+}
 
 /**
  * 表单响应式栅格容器。子项使用 {@link FormItem}，默认一行三列。
@@ -24,7 +19,7 @@ export default function FormGrid({
   gutter = DEFAULT_FORM_LAYOUT.gutter,
   children,
   className,
-  style,
+  style
 }: FormGridProps) {
   return (
     <FormLayoutContext.Provider value={{ columns, gutter }}>
@@ -32,5 +27,5 @@ export default function FormGrid({
         {children}
       </Row>
     </FormLayoutContext.Provider>
-  );
+  )
 }

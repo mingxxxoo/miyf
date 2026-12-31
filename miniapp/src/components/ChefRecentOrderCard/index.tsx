@@ -1,5 +1,5 @@
-import {Text, View} from '@tarojs/components'
-import type {ChefOrder} from '@/api/kitchen'
+import { Text, View } from '@tarojs/components'
+import type { ChefOrder } from '@/api/kitchen'
 import './ChefRecentOrderCard.scss'
 
 export interface ChefRecentOrderCardProps {
@@ -116,63 +116,56 @@ export default function ChefRecentOrderCard({
       className={`chef-book chef-book--${status.tone}${actionable ? ' chef-book--live' : ''}`}
       onClick={() => onOpen?.(order)}
     >
-      <View className='chef-book__head'>
-        <Text className='chef-book__when-main'>{mealTitle}</Text>
+      <View className="chef-book__head">
+        <Text className="chef-book__when-main">{mealTitle}</Text>
         <Text className={`chef-book__status chef-book__status--${status.tone}`}>{status.text}</Text>
       </View>
 
-      <View className='chef-book__who'>
-        <Text className='chef-book__who-name'>{nick}</Text>
-        {(mealType || guests) ? (
-          <Text className='chef-book__when-sub'>{[mealType, guests].filter(Boolean).join(' · ')}</Text>
+      <View className="chef-book__who">
+        <Text className="chef-book__who-name">{nick}</Text>
+        {mealType || guests ? (
+          <Text className="chef-book__when-sub">{[mealType, guests].filter(Boolean).join(' · ')}</Text>
         ) : null}
-        {submitted ? <Text className='chef-book__who-time'>{submitted}</Text> : null}
+        {submitted ? <Text className="chef-book__who-time">{submitted}</Text> : null}
       </View>
 
       {showFlow && fi >= 0 ? (
-        <View className='chef-book__flow' onClick={(e) => e.stopPropagation?.()}>
+        <View className="chef-book__flow" onClick={(e) => e.stopPropagation?.()}>
           {FLOW.map((step, i) => (
-            <View key={step.key} className='chef-book__flow-item'>
-              <View
-                className={`chef-book__flow-dot${
-                  i < fi ? ' is-done' : i === fi ? ' is-cur' : ''
-                }`}
-              >
+            <View key={step.key} className="chef-book__flow-item">
+              <View className={`chef-book__flow-dot${i < fi ? ' is-done' : i === fi ? ' is-cur' : ''}`}>
                 <Text>{i < fi ? '✓' : i + 1}</Text>
               </View>
-              <Text
-                className={`chef-book__flow-label${i === fi ? ' is-cur' : ''}`}
-              >
-                {step.label}
-              </Text>
-              {i < FLOW.length - 1 ? (
-                <View className={`chef-book__flow-line${i < fi ? ' is-done' : ''}`} />
-              ) : null}
+              <Text className={`chef-book__flow-label${i === fi ? ' is-cur' : ''}`}>{step.label}</Text>
+              {i < FLOW.length - 1 ? <View className={`chef-book__flow-line${i < fi ? ' is-done' : ''}`} /> : null}
             </View>
           ))}
         </View>
       ) : null}
 
-      <View className='chef-book__menu'>
+      <View className="chef-book__menu">
         {items.length === 0 ? (
-          <Text className='chef-book__menu-empty'>暂无菜品</Text>
+          <Text className="chef-book__menu-empty">暂无菜品</Text>
         ) : (
           items.map((it) => (
-            <View key={it.id || `${it.dishId}-${it.dishName}`} className='chef-book__dish'>
-              <Text className='chef-book__dish-name'>{it.dishName}</Text>
-              {it.quantity > 0 && <Text className='chef-book__dish-qty'>×{it.quantity}{it.unit || ''}</Text>}
-              {it.remark && <Text className='chef-book__dish-note'>{it.remark}</Text>}
+            <View key={it.id || `${it.dishId}-${it.dishName}`} className="chef-book__dish">
+              <Text className="chef-book__dish-name">{it.dishName}</Text>
+              {it.quantity > 0 && (
+                <Text className="chef-book__dish-qty">
+                  ×{it.quantity}
+                  {it.unit || ''}
+                </Text>
+              )}
+              {it.remark && <Text className="chef-book__dish-note">{it.remark}</Text>}
             </View>
           ))
         )}
       </View>
 
-      {order.remark ? (
-        <Text className='chef-book__remark'>备注 · {order.remark}</Text>
-      ) : null}
+      {order.remark ? <Text className="chef-book__remark">备注 · {order.remark}</Text> : null}
 
       {actionable ? (
-        <View className='chef-book__actions' onClick={(e) => e.stopPropagation?.()}>
+        <View className="chef-book__actions" onClick={(e) => e.stopPropagation?.()}>
           {order.status === 'PENDING' && onReject ? (
             <View
               className={`chef-book__btn chef-book__btn--ghost${acting ? ' is-off' : ''}`}
@@ -181,7 +174,7 @@ export default function ChefRecentOrderCard({
               <Text>驳回</Text>
             </View>
           ) : (
-            <View className='chef-book__btn-spacer' />
+            <View className="chef-book__btn-spacer" />
           )}
           {onAdvance ? (
             <View

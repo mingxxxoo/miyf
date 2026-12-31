@@ -1,11 +1,11 @@
-import { Rate } from 'antd';
+import { Rate } from '@/ui/controls'
 
 interface StarRatingProps {
-  value?: number;
-  onChange?: (value: number) => void;
-  disabled?: boolean;
-  allowHalf?: boolean;
-  count?: number;
+  value?: number
+  onChange?: (value: number) => void
+  disabled?: boolean
+  allowHalf?: boolean
+  count?: number
 }
 
 export default function StarRating({
@@ -13,7 +13,7 @@ export default function StarRating({
   onChange,
   disabled = false,
   allowHalf = true,
-  count = 5,
+  count = 5
 }: StarRatingProps) {
   return (
     <Rate
@@ -24,5 +24,5 @@ export default function StarRating({
       count={count}
       style={{ color: 'var(--ck-primary)' }}
     />
-  );
+  )
 }

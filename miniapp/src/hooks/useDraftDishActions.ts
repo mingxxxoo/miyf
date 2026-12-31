@@ -1,7 +1,7 @@
-import {useMemo} from 'react'
+import { useMemo } from 'react'
 import Taro from '@tarojs/taro'
-import type {Dish} from '@/types'
-import {useOrderStore} from '@/stores/orderStore'
+import type { Dish } from '@/types'
+import { useOrderStore } from '@/stores/orderStore'
 
 /** 首页、菜单和详情共享同一份选菜状态。 */
 export function useDraftDishActions() {
@@ -9,7 +9,7 @@ export function useDraftDishActions() {
   const setDraftItem = useOrderStore((s) => s.setDraftItem)
   const removeDraftItem = useOrderStore((s) => s.removeDraftItem)
 
-  const selectedIds = useMemo(() => new Set(draft.items.map(item => item.dishId)), [draft.items])
+  const selectedIds = useMemo(() => new Set(draft.items.map((item) => item.dishId)), [draft.items])
 
   const toggleDish = (dish: Dish) => {
     if (selectedIds.has(dish.id)) {

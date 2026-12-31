@@ -1,4 +1,4 @@
-import type {CookingTaskStatus} from '@/types'
+import type { CookingTaskStatus } from '@/types'
 
 export const COOKING_STATUS_META: Record<CookingTaskStatus, { label: string; tone: string }> = {
   PENDING: { label: '待领取', tone: 'pending' },

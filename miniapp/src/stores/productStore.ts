@@ -1,15 +1,11 @@
 import Taro from '@tarojs/taro'
-import {create} from 'zustand'
+import { create } from 'zustand'
 
 export type ProductCode = 'kitchen' | 'health'
 
 const PRODUCT_KEY = 'miyf_active_product'
 
-const TAB_ROUTES = new Set([
-  'pages/index/index',
-  'pages/order/index',
-  'pages/user/index'
-])
+const TAB_ROUTES = new Set(['pages/index/index', 'pages/order/index', 'pages/user/index'])
 
 export const PRODUCT_META: Record<
   ProductCode,

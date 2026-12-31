@@ -1,34 +1,30 @@
-import type { ReactNode } from 'react';
-import { Space, Typography } from 'antd';
+import type { ReactNode } from 'react'
+import { Space, Typography } from 'antd'
 
 export type PageHeaderProps = {
-  title: ReactNode;
-  description?: ReactNode;
+  title: ReactNode
+  description?: ReactNode
   /** @deprecated 使用 description */
-  subtitle?: ReactNode;
-  extra?: ReactNode;
-};
+  subtitle?: ReactNode
+  extra?: ReactNode
+}
 
-/** 页面标题区：标题 + 描述 + 右侧操作。 */
+/** 页面名称由标签栏展示，内容区只保留说明和操作。 */
 export default function PageHeader({ title, description, subtitle, extra }: PageHeaderProps) {
-  const desc = description ?? subtitle;
+  const desc = description ?? subtitle
+  if (!desc && !extra) return null
   return (
-    <div className="page-header">
-      <div className="page-header-main">
-        <h2 className="ck-page-title" style={{ margin: 0 }}>
-          {title}
-        </h2>
-        {desc ? (
-          <Typography.Text type="secondary" className="page-header-desc">
-            {desc}
-          </Typography.Text>
-        ) : null}
-      </div>
+    <div className="page-header" role="group" aria-label={typeof title === 'string' ? title : undefined}>
+      {desc ? (
+        <Typography.Text type="secondary" className="page-header-desc">
+          {desc}
+        </Typography.Text>
+      ) : null}
       {extra ? (
         <div className="page-header-extra">
           <Space wrap>{extra}</Space>
         </div>
       ) : null}
     </div>
-  );
+  )
 }

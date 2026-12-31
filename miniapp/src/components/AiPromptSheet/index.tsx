@@ -35,18 +35,18 @@ export default function AiPromptSheet({
   if (!visible) return null
 
   return (
-    <View className='ai-sheet'>
-      <View className='ai-sheet__mask' onClick={onClose} />
-      <View className='ai-sheet__panel'>
-        <View className='ai-sheet__head'>
-          <Text className='ai-sheet__title'>{title}</Text>
-          <Text className='ai-sheet__close' onClick={onClose}>
+    <View className="ai-sheet">
+      <View className="ai-sheet__mask" onClick={onClose} />
+      <View className="ai-sheet__panel">
+        <View className="ai-sheet__head">
+          <Text className="ai-sheet__title">{title}</Text>
+          <Text className="ai-sheet__close" onClick={onClose}>
             关闭
           </Text>
         </View>
-        {hint ? <Text className='ai-sheet__hint'>{hint}</Text> : null}
+        {hint ? <Text className="ai-sheet__hint">{hint}</Text> : null}
         <Textarea
-          className='ai-sheet__textarea'
+          className="ai-sheet__textarea"
           value={text}
           maxlength={2000}
           placeholder={placeholder}
@@ -55,14 +55,14 @@ export default function AiPromptSheet({
         />
         {showUrl ? (
           <Input
-            className='ai-sheet__url'
+            className="ai-sheet__url"
             value={url}
-            placeholder='或粘贴菜谱网页链接（http/https）'
+            placeholder="或粘贴菜谱网页链接（http/https）"
             onInput={(e) => onUrlChange?.(e.detail.value)}
           />
         ) : null}
         <Button
-          className='ai-sheet__submit ck-btn-primary'
+          className="ai-sheet__submit ck-btn-primary"
           loading={submitting}
           disabled={submitting}
           onClick={onSubmit}

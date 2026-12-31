@@ -1,8 +1,8 @@
-import {Button, Input, Text, View} from '@tarojs/components'
-import Taro, {useDidShow, useRouter} from '@tarojs/taro'
-import {useMemo, useRef, useState} from 'react'
-import {activateOrSwitchRole, applyBinding, type BindingVo, fetchMyBinding} from '@/api/kitchen'
-import {useUserStore} from '@/stores/userStore'
+import { Button, Input, Text, View } from '@tarojs/components'
+import Taro, { useDidShow, useRouter } from '@tarojs/taro'
+import { useMemo, useRef, useState } from 'react'
+import { activateOrSwitchRole, applyBinding, type BindingVo, fetchMyBinding } from '@/api/kitchen'
+import { useUserStore } from '@/stores/userStore'
 import './index.scss'
 
 const CODE_LEN = 6
@@ -98,12 +98,14 @@ export default function JoinKitchenPage() {
           : '未绑定 · 填写邀请码'
 
   return (
-    <View className='join-page'>
-      <View className='join-page__hero'>
-        <View className='join-page__hero-shade' />
-        <View className='join-page__hero-body'>
-          <Text className='join-page__hero-title'>{status === 'BOUND' ? '已加入厨房' : status === 'PENDING' ? '等待厨师确认' : '输入 6 位邀请码'}</Text>
-          <Text className='join-page__hero-desc'>
+    <View className="join-page">
+      <View className="join-page__hero">
+        <View className="join-page__hero-shade" />
+        <View className="join-page__hero-body">
+          <Text className="join-page__hero-title">
+            {status === 'BOUND' ? '已加入厨房' : status === 'PENDING' ? '等待厨师确认' : '输入 6 位邀请码'}
+          </Text>
+          <Text className="join-page__hero-desc">
             {status === 'BOUND' ? '可以查看菜单、挑选菜品了。' : '向厨师索取邀请码，申请通过后即可预约。'}
           </Text>
         </View>
@@ -124,40 +126,38 @@ export default function JoinKitchenPage() {
       </View>
 
       {status === 'REJECTED' && binding?.rejectReason ? (
-        <Text className='join-page__reject'>原因：{binding.rejectReason}</Text>
+        <Text className="join-page__reject">原因：{binding.rejectReason}</Text>
       ) : null}
 
       {status === 'BOUND' ? (
-        <Button
-          className='join-page__btn'
-          onClick={() => Taro.switchTab({ url: '/pages/index/index' })}
-        >
+        <Button className="join-page__btn" onClick={() => Taro.switchTab({ url: '/pages/index/index' })}>
           去首页看看
         </Button>
       ) : (
         <>
-          <View className='join-page__boxes'>
+          <View className="join-page__boxes">
             {cells.map((ch, i) => (
-              <View
-                key={i}
-                className={`join-page__cell${ch ? ' join-page__cell--filled' : ''}`}
-              >
+              <View key={i} className={`join-page__cell${ch ? ' join-page__cell--filled' : ''}`}>
                 <Text>{ch}</Text>
               </View>
             ))}
             <Input
-              className='join-page__hidden-input'
+              className="join-page__hidden-input"
               maxlength={CODE_LEN}
-              confirmType='done'
-              onConfirm={() => { if (code.length === CODE_LEN) void submit() }}
+              confirmType="done"
+              onConfirm={() => {
+                if (code.length === CODE_LEN) void submit()
+              }}
               value={code}
               focus
               onInput={(e) => setCode(e.detail.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
             />
           </View>
-          <Text className='join-page__hint'>{code.length === CODE_LEN ? '请核对邀请码' : `还需输入 ${CODE_LEN - code.length} 位`}</Text>
+          <Text className="join-page__hint">
+            {code.length === CODE_LEN ? '请核对邀请码' : `还需输入 ${CODE_LEN - code.length} 位`}
+          </Text>
           <Button
-            className='join-page__btn'
+            className="join-page__btn"
             loading={busy}
             disabled={busy || code.length !== CODE_LEN}
             onClick={() => void submit()}

@@ -13,20 +13,18 @@ export default function RecipeStep({ step, isLast = false }: RecipeStepProps) {
 
   return (
     <View className={`recipe-step ${isLast ? 'recipe-step--last' : ''}`}>
-      <View className='recipe-step__indicator'>
-        <View className='recipe-step__num'>
+      <View className="recipe-step__indicator">
+        <View className="recipe-step__num">
           <Text>{step.step}</Text>
         </View>
-        {!isLast && <View className='recipe-step__line' />}
+        {!isLast && <View className="recipe-step__line" />}
       </View>
-      <View className='recipe-step__content'>
-        <Text className='recipe-step__title'>{title}</Text>
-        {!!description && <Text className='recipe-step__desc'>{description}</Text>}
-        {step.durationMinutes != null && (
-          <Text className='recipe-step__duration'>约 {step.durationMinutes} 分钟</Text>
-        )}
+      <View className="recipe-step__content">
+        <Text className="recipe-step__title">{title}</Text>
+        {!!description && <Text className="recipe-step__desc">{description}</Text>}
+        {step.durationMinutes != null && <Text className="recipe-step__duration">约 {step.durationMinutes} 分钟</Text>}
         {(step.imageUrl || step.image) && (
-          <Image className='recipe-step__image' src={step.imageUrl || step.image!} mode='aspectFill' />
+          <Image className="recipe-step__image" src={step.imageUrl || step.image!} mode="aspectFill" />
         )}
       </View>
     </View>

@@ -1,6 +1,6 @@
 import Taro from '@tarojs/taro'
-import type {CookingStepAction} from '@/api/cookingTask'
-import type {CookingTask} from '@/types'
+import type { CookingStepAction } from '@/api/cookingTask'
+import type { CookingTask } from '@/types'
 
 /**
  * 做菜流程离线缓存与待同步动作。

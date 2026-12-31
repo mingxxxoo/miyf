@@ -1,4 +1,4 @@
-import {Image, Text, View} from '@tarojs/components'
+import { Image, Text, View } from '@tarojs/components'
 import './ChefWorkbenchHero.scss'
 
 export interface ChefWorkbenchStat {
@@ -17,31 +17,25 @@ export interface ChefWorkbenchHeroProps {
 }
 
 /** 厨师工作台头图：封面 + 问候 + 四格统计 */
-export default function ChefWorkbenchHero({
-  greet,
-  kitchenName,
-  statusText,
-  coverUrl,
-  stats
-}: ChefWorkbenchHeroProps) {
+export default function ChefWorkbenchHero({ greet, kitchenName, statusText, coverUrl, stats }: ChefWorkbenchHeroProps) {
   return (
-    <View className='chef-wb-hero'>
+    <View className="chef-wb-hero">
       {coverUrl ? (
-        <Image className='chef-wb-hero__bg' src={coverUrl} mode='aspectFill' lazyLoad />
+        <Image className="chef-wb-hero__bg" src={coverUrl} mode="aspectFill" lazyLoad />
       ) : (
-        <View className='chef-wb-hero__bg chef-wb-hero__bg--grad' />
+        <View className="chef-wb-hero__bg chef-wb-hero__bg--grad" />
       )}
       <View className={`chef-wb-hero__shade${coverUrl ? '' : ' chef-wb-hero__shade--soft'}`} />
-      <Text className='chef-wb-hero__hello'>{greet}</Text>
-      <View className='chef-wb-hero__kname'>
-        <Text className='chef-wb-hero__name'>{kitchenName}</Text>
-        <Text className='chef-wb-hero__verify'>{statusText}</Text>
+      <Text className="chef-wb-hero__hello">{greet}</Text>
+      <View className="chef-wb-hero__kname">
+        <Text className="chef-wb-hero__name">{kitchenName}</Text>
+        <Text className="chef-wb-hero__verify">{statusText}</Text>
       </View>
-      <View className='chef-wb-hero__stats'>
+      <View className="chef-wb-hero__stats">
         {stats.map((s) => (
-          <View key={s.label} className='chef-wb-hero__stat ck-pressable' onClick={s.onClick}>
-            <Text className='chef-wb-hero__stat-num'>{s.value}</Text>
-            <Text className='chef-wb-hero__stat-label'>{s.label}</Text>
+          <View key={s.label} className="chef-wb-hero__stat ck-pressable" onClick={s.onClick}>
+            <Text className="chef-wb-hero__stat-num">{s.value}</Text>
+            <Text className="chef-wb-hero__stat-label">{s.label}</Text>
           </View>
         ))}
       </View>

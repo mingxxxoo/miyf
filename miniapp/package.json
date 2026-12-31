@@ -9,6 +9,7 @@
     "css": "sass"
   },
   "scripts": {
+    "lint": "eslint src",
     "build:weapp": "taro build --type weapp",
     "dev:weapp": "npm run build:weapp -- --watch",
     "build:weapp:prod": "NODE_ENV=production taro build --type weapp"
@@ -35,14 +36,20 @@
   "devDependencies": {
     "@babel/core": "^7.24.0",
     "@babel/preset-react": "^7.24.0",
+    "@eslint/js": "^9.39.5",
     "@tarojs/cli": "4.0.13",
     "@tarojs/webpack5-runner": "4.0.13",
     "@types/react": "^18.3.12",
     "@types/webpack-env": "^1.18.5",
     "babel-preset-taro": "4.0.13",
+    "eslint": "^9.39.4",
+    "eslint-plugin-prettier": "^5.5.7",
+    "eslint-plugin-react-hooks": "^5.2.0",
     "postcss": "^8.4.49",
+    "prettier": "^3.10.3",
     "sass": "^1.83.0",
     "typescript": "^5.6.3",
+    "typescript-eslint": "^8.79.0",
     "webpack": "5.91.0"
   },
   "overrides": {

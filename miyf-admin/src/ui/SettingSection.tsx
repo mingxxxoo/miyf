@@ -1,24 +1,18 @@
-import type { ReactNode } from 'react';
-import { Typography } from 'antd';
+import type { ReactNode } from 'react'
+import { Typography } from 'antd'
 
 export type SettingSectionProps = {
-  title: string;
-  description?: ReactNode;
-  extra?: ReactNode;
-  children: ReactNode;
-  danger?: boolean;
-};
+  title: string
+  description?: ReactNode
+  extra?: ReactNode
+  children: ReactNode
+  danger?: boolean
+}
 
 /**
  * 系统设置分组区块：标题 + 说明 + 内容区。
  */
-export default function SettingSection({
-  title,
-  description,
-  extra,
-  children,
-  danger,
-}: SettingSectionProps) {
+export default function SettingSection({ title, description, extra, children, danger }: SettingSectionProps) {
   return (
     <section className={`setting-section${danger ? ' setting-section--danger' : ''}`}>
       <header className="setting-section-header">
@@ -36,5 +30,5 @@ export default function SettingSection({
       </header>
       <div className="setting-section-body">{children}</div>
     </section>
-  );
+  )
 }

@@ -1,5 +1,5 @@
-import {Image, Text, View} from '@tarojs/components'
-import type {Dish} from '@/types'
+import { Image, Text, View } from '@tarojs/components'
+import type { Dish } from '@/types'
 import MiniIcon from '@/components/MiniIcon'
 import DishToggle from '@/components/DishToggle'
 import './RecommendDishCard.scss'
@@ -40,21 +40,21 @@ export default function RecommendDishCard({
 
   if (variant === 'hero') {
     return (
-      <View className='rec-dish rec-dish--hero ck-pressable' onClick={open}>
+      <View className="rec-dish rec-dish--hero ck-pressable" onClick={open}>
         {dish.coverUrl ? (
-          <Image className='rec-dish__bg' src={dish.coverUrl} mode='aspectFill' lazyLoad />
+          <Image className="rec-dish__bg" src={dish.coverUrl} mode="aspectFill" lazyLoad />
         ) : (
-          <View className='rec-dish__bg rec-dish__bg--empty'>
-            <MiniIcon name='dish' size='lg' tone='muted' />
+          <View className="rec-dish__bg rec-dish__bg--empty">
+            <MiniIcon name="dish" size="lg" tone="muted" />
           </View>
         )}
-        <View className='rec-dish__shade' />
-        <Text className='rec-dish__tag'>{dish.recommend ? '厨师推荐' : '今日菜单'}</Text>
-        <View className='rec-dish__body'>
-          <Text className='rec-dish__name'>{dish.name}</Text>
-          <Text className='rec-dish__meta'>{metaText(dish)}</Text>
-          <View className='rec-dish__foot'>
-            <Text className='rec-dish__hint'>点击查看详情</Text>
+        <View className="rec-dish__shade" />
+        <Text className="rec-dish__tag">{dish.recommend ? '厨师推荐' : '今日菜单'}</Text>
+        <View className="rec-dish__body">
+          <Text className="rec-dish__name">{dish.name}</Text>
+          <Text className="rec-dish__meta">{metaText(dish)}</Text>
+          <View className="rec-dish__foot">
+            <Text className="rec-dish__hint">点击查看详情</Text>
             <DishToggle dish={dish} selected={selected} onToggle={onToggle} showLabel />
           </View>
         </View>
@@ -63,18 +63,18 @@ export default function RecommendDishCard({
   }
 
   return (
-    <View className='rec-dish rec-dish--mini ck-pressable' onClick={open}>
+    <View className="rec-dish rec-dish--mini ck-pressable" onClick={open}>
       {dish.coverUrl ? (
-        <Image className='rec-dish__bg' src={dish.coverUrl} mode='aspectFill' lazyLoad />
+        <Image className="rec-dish__bg" src={dish.coverUrl} mode="aspectFill" lazyLoad />
       ) : (
-        <View className='rec-dish__bg rec-dish__bg--empty rec-dish__bg--empty-sm'>
-          <MiniIcon name='dish' size='md' tone='muted' />
+        <View className="rec-dish__bg rec-dish__bg--empty rec-dish__bg--empty-sm">
+          <MiniIcon name="dish" size="md" tone="muted" />
         </View>
       )}
-      <View className='rec-dish__shade rec-dish__shade--mini' />
-      <View className='rec-dish__body rec-dish__body--mini'>
-        <Text className='rec-dish__name rec-dish__name--mini'>{dish.name}</Text>
-        <Text className='rec-dish__meta rec-dish__meta--mini'>{miniMeta(dish)}</Text>
+      <View className="rec-dish__shade rec-dish__shade--mini" />
+      <View className="rec-dish__body rec-dish__body--mini">
+        <Text className="rec-dish__name rec-dish__name--mini">{dish.name}</Text>
+        <Text className="rec-dish__meta rec-dish__meta--mini">{miniMeta(dish)}</Text>
       </View>
     </View>
   )

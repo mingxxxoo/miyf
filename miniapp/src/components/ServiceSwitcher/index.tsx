@@ -1,10 +1,10 @@
-import {Image, ScrollView, Text, View} from '@tarojs/components'
-import Taro, {useDidHide} from '@tarojs/taro'
-import {useEffect, useMemo, useState} from 'react'
-import {useOrderStore} from '@/stores/orderStore'
-import MiniIcon, {type MiniIconName} from '@/components/MiniIcon'
+import { Image, ScrollView, Text, View } from '@tarojs/components'
+import Taro, { useDidHide } from '@tarojs/taro'
+import { useEffect, useMemo, useState } from 'react'
+import { useOrderStore } from '@/stores/orderStore'
+import MiniIcon, { type MiniIconName } from '@/components/MiniIcon'
 import DraftOrderLine from '@/components/DraftOrderLine'
-import {PRODUCT_META, type ProductCode, useProductStore} from '@/stores/productStore'
+import { PRODUCT_META, type ProductCode, useProductStore } from '@/stores/productStore'
 import './ServiceSwitcher.scss'
 
 export type SwitchTarget = ProductCode | 'chef'
@@ -26,8 +26,7 @@ function mealHint(scheduledTime: string, timeOfDay: string, guestCount: number) 
     const t = new Date()
     t.setDate(t.getDate() + 1)
     const tomorrowStr = `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`
-    const dayLabel =
-      scheduledTime === todayStr ? '今天' : scheduledTime === tomorrowStr ? '明天' : scheduledTime
+    const dayLabel = scheduledTime === todayStr ? '今天' : scheduledTime === tomorrowStr ? '明天' : scheduledTime
     const meal =
       timeOfDay.startsWith('11') || timeOfDay.startsWith('12') || timeOfDay.startsWith('13')
         ? '午餐'
@@ -59,10 +58,7 @@ export function DraftOrderBar({ className = '' }: { className?: string }) {
   const thumbs = useMemo(() => draft.items.slice(0, 3), [draft.items])
   const hint = useMemo(() => {
     if (!draft.items.length) return ''
-    return (
-      mealHint(draft.scheduledTime, draft.scheduledTimeOfDay, draft.guestCount) ||
-      '展开清单'
-    )
+    return mealHint(draft.scheduledTime, draft.scheduledTimeOfDay, draft.guestCount) || '展开清单'
   }, [draft])
 
   useEffect(() => {
@@ -94,32 +90,27 @@ export function DraftOrderBar({ className = '' }: { className?: string }) {
 
   return (
     <View className={`draft-order-bar-wrap ${className}`.trim()}>
-      {expanded ? (
-        <View className='draft-order-bar__mask' onClick={() => setExpanded(false)} />
-      ) : null}
+      {expanded ? <View className="draft-order-bar__mask" onClick={() => setExpanded(false)} /> : null}
 
-      <View className='draft-order-sheet'>
+      <View className="draft-order-sheet">
         {expanded ? (
-          <View className='draft-order-panel'>
-            <View className='draft-order-panel__grab' />
-            <View className='draft-order-panel__head'>
-              <View className='draft-order-panel__head-left'>
-                <Text className='draft-order-panel__title'>已选菜品</Text>
-                <Text className='draft-order-panel__count'>{draft.items.length}</Text>
+          <View className="draft-order-panel">
+            <View className="draft-order-panel__grab" />
+            <View className="draft-order-panel__head">
+              <View className="draft-order-panel__head-left">
+                <Text className="draft-order-panel__title">已选菜品</Text>
+                <Text className="draft-order-panel__count">{draft.items.length}</Text>
               </View>
-              <View className='draft-order-panel__head-right'>
-                <Text className='draft-order-panel__clear' onClick={onClear}>
+              <View className="draft-order-panel__head-right">
+                <Text className="draft-order-panel__clear" onClick={onClear}>
                   清空
                 </Text>
-                <Text
-                  className='draft-order-panel__close'
-                  onClick={() => setExpanded(false)}
-                >
+                <Text className="draft-order-panel__close" onClick={() => setExpanded(false)}>
                   收起
                 </Text>
               </View>
             </View>
-            <ScrollView scrollY className='draft-order-panel__list' enhanced showScrollbar={false}>
+            <ScrollView scrollY className="draft-order-panel__list" enhanced showScrollbar={false}>
               {draft.items.map((item) => (
                 <DraftOrderLine
                   key={item.dishId}
@@ -138,36 +129,31 @@ export function DraftOrderBar({ className = '' }: { className?: string }) {
           className={`draft-order-bar${expanded ? ' draft-order-bar--open' : ''}`}
           onClick={() => setExpanded((v) => !v)}
         >
-          <View className='draft-order-bar__thumbs'>
+          <View className="draft-order-bar__thumbs">
             {thumbs.map((item) =>
-                item.coverUrl ? (
-                  <Image
-                    key={item.dishId}
-                    className='draft-order-bar__thumb'
-                    src={item.coverUrl}
-                    mode='aspectFill'
-                    lazyLoad
-                  />
-                ) : (
-                  <View
-                    key={item.dishId}
-                    className='draft-order-bar__thumb draft-order-bar__thumb--empty'
-                  >
-                    <MiniIcon name='dish' size='sm' tone='muted' />
-                  </View>
-                )
+              item.coverUrl ? (
+                <Image
+                  key={item.dishId}
+                  className="draft-order-bar__thumb"
+                  src={item.coverUrl}
+                  mode="aspectFill"
+                  lazyLoad
+                />
+              ) : (
+                <View key={item.dishId} className="draft-order-bar__thumb draft-order-bar__thumb--empty">
+                  <MiniIcon name="dish" size="sm" tone="muted" />
+                </View>
+              )
             )}
           </View>
-          <View className='draft-order-bar__txt'>
-            <View className='draft-order-bar__title'>
+          <View className="draft-order-bar__txt">
+            <View className="draft-order-bar__title">
               <Text>已选 {draftCount} 道菜</Text>
               <View className={`draft-order-bar__arrow ${expanded ? 'is-open' : ''}`} />
             </View>
-            <Text className='draft-order-bar__sub'>
-              {expanded ? '收起清单' : hint}
-            </Text>
+            <Text className="draft-order-bar__sub">{expanded ? '收起清单' : hint}</Text>
           </View>
-          <Text className='draft-order-bar__go ck-pressable' onClick={goOrder}>
+          <Text className="draft-order-bar__go ck-pressable" onClick={goOrder}>
             去预约
           </Text>
         </View>
@@ -209,24 +195,22 @@ export default function ServiceSwitcher({
   }
 
   return (
-    <View
-      className={`service-switcher ${compact ? 'service-switcher--compact' : ''} ${className}`.trim()}
-    >
+    <View className={`service-switcher ${compact ? 'service-switcher--compact' : ''} ${className}`.trim()}>
       <View
-        className='service-switcher__trigger ck-pressable'
-        ariaRole='button'
+        className="service-switcher__trigger ck-pressable"
+        ariaRole="button"
         ariaLabel={`切换服务，当前为${currentMeta.label}`}
         onClick={() => setOpen((v) => !v)}
       >
-        <MiniIcon name={currentMeta.icon} tone={current === 'health' ? 'mint' : 'pine'} size='sm' />
-        <Text className='service-switcher__current'>{currentMeta.label}</Text>
-        <MiniIcon name='down' size='sm' tone='bare' className={`service-switcher__chevron ${open ? 'is-open' : ''}`} />
+        <MiniIcon name={currentMeta.icon} tone={current === 'health' ? 'mint' : 'pine'} size="sm" />
+        <Text className="service-switcher__current">{currentMeta.label}</Text>
+        <MiniIcon name="down" size="sm" tone="bare" className={`service-switcher__chevron ${open ? 'is-open' : ''}`} />
       </View>
 
       {open ? (
         <>
-          <View className='service-switcher__mask' onClick={() => setOpen(false)} />
-          <View className='service-switcher__menu'>
+          <View className="service-switcher__mask" onClick={() => setOpen(false)} />
+          <View className="service-switcher__menu">
             {options.map((key) => {
               const opt = LABELS[key]
               const active = key === current
@@ -238,12 +222,12 @@ export default function ServiceSwitcher({
                   }`}
                   onClick={() => onPick(key)}
                 >
-                  <MiniIcon name={opt.icon} tone={key === 'health' ? 'mint' : 'pine'} size='sm' />
-                  <View className='service-switcher__copy'>
-                    <Text className='service-switcher__option-label'>{opt.label}</Text>
-                    <Text className='service-switcher__option-desc'>{opt.desc}</Text>
+                  <MiniIcon name={opt.icon} tone={key === 'health' ? 'mint' : 'pine'} size="sm" />
+                  <View className="service-switcher__copy">
+                    <Text className="service-switcher__option-label">{opt.label}</Text>
+                    <Text className="service-switcher__option-desc">{opt.desc}</Text>
                   </View>
-                  {active && <MiniIcon name='check' size='sm' tone='pine' />}
+                  {active && <MiniIcon name="check" size="sm" tone="pine" />}
                 </View>
               )
             })}

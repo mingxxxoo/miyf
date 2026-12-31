@@ -1,15 +1,15 @@
-import { useEffect } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
-import { Result, Button } from 'antd';
-import { useAuthStore } from '@/stores/authStore';
-import { usePermissionStore } from '@/stores/permissionStore';
-import { useMenuStore } from '@/stores/menuStore';
+import { useEffect } from 'react'
+import { Navigate, useLocation } from 'react-router-dom'
+import { Button, Result } from '@/ui/controls'
+import { useAuthStore } from '@/stores/authStore'
+import { usePermissionStore } from '@/stores/permissionStore'
+import { useMenuStore } from '@/stores/menuStore'
 
 interface MenuAwareGuardProps {
-  children: React.ReactNode;
+  children: React.ReactNode
   /** 菜单未命中时的兜底权限（任一即可） */
-  fallbackPermissions?: string[];
-  requireAll?: boolean;
+  fallbackPermissions?: string[]
+  requireAll?: boolean
 }
 
 /**
@@ -19,34 +19,31 @@ interface MenuAwareGuardProps {
 export default function MenuAwareGuard({
   children,
   fallbackPermissions = [],
-  requireAll = false,
+  requireAll = false
 }: MenuAwareGuardProps) {
-  const location = useLocation();
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const authPermissions = useAuthStore((s) => s.permissions);
-  const setPermissions = usePermissionStore((s) => s.setPermissions);
-  const hasPermission = usePermissionStore((s) => s.hasPermission);
-  const hasAnyPermission = usePermissionStore((s) => s.hasAnyPermission);
-  const permissionForPath = useMenuStore((s) => s.permissionForPath);
+  const location = useLocation()
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
+  const authPermissions = useAuthStore((s) => s.permissions)
+  const setPermissions = usePermissionStore((s) => s.setPermissions)
+  const hasPermission = usePermissionStore((s) => s.hasPermission)
+  const hasAnyPermission = usePermissionStore((s) => s.hasAnyPermission)
+  const menuCode = useMenuStore((s) => s.permissionForPath(location.pathname))
 
   useEffect(() => {
     if (authPermissions?.length) {
-      setPermissions(authPermissions);
+      setPermissions(authPermissions)
     }
-  }, [authPermissions, setPermissions]);
+  }, [authPermissions, setPermissions])
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+    return <Navigate to="/login" state={{ from: location }} replace />
   }
 
-  const menuCode = permissionForPath(location.pathname);
   // 菜单命中则以其 permissionCode 为准；否则回退路由注册表兜底码
-  const codes = menuCode ? [menuCode] : fallbackPermissions;
+  const codes = menuCode ? [menuCode] : fallbackPermissions
 
   if (codes.length > 0) {
-    const allowed = requireAll
-      ? codes.every((code) => hasPermission(code))
-      : hasAnyPermission(codes);
+    const allowed = requireAll ? codes.every((code) => hasPermission(code)) : hasAnyPermission(codes)
 
     if (!allowed) {
       return (
@@ -60,9 +57,9 @@ export default function MenuAwareGuard({
             </Button>
           }
         />
-      );
+      )
     }
   }
 
-  return <>{children}</>;
+  return <>{children}</>
 }

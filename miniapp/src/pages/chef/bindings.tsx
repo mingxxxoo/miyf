@@ -1,12 +1,12 @@
-import {Button, Text, View} from '@tarojs/components'
-import Taro, {useDidShow} from '@tarojs/taro'
-import {useRef, useState} from 'react'
-import {approveBinding, type BindingVo, fetchChefBindings, rejectBinding, unbindBinding} from '@/api/kitchen'
+import { Button, Text, View } from '@tarojs/components'
+import Taro, { useDidShow } from '@tarojs/taro'
+import { useRef, useState } from 'react'
+import { approveBinding, type BindingVo, fetchChefBindings, rejectBinding, unbindBinding } from '@/api/kitchen'
 import EmptyState from '@/components/EmptyState'
 import Loading from '@/components/Loading'
-import {pageRecords} from '@/types'
+import { pageRecords } from '@/types'
 import ServiceSwitcher from '@/components/ServiceSwitcher'
-import {useChefWorkbench} from '@/hooks/useChefWorkbench'
+import { useChefWorkbench } from '@/hooks/useChefWorkbench'
 import './chef.scss'
 
 const STATUS_TEXT: Record<string, string> = {
@@ -25,7 +25,7 @@ export default function ChefBindingsPage() {
   const requestId = useRef(0)
   const acting = useRef(false)
   const [pendingOnly, setPendingOnly] = useState(false)
-  const pending = list.filter(item => item.status === 'PENDING')
+  const pending = list.filter((item) => item.status === 'PENDING')
   const visible = pendingOnly ? pending : list
 
   const load = async () => {
@@ -42,7 +42,7 @@ export default function ChefBindingsPage() {
         if (!rows.length) break
         records.push(...rows)
       }
-      if (request === requestId.current) setList([...new Map(records.map(b => [b.id, b])).values()])
+      if (request === requestId.current) setList([...new Map(records.map((b) => [b.id, b])).values()])
     } catch {
       if (request === requestId.current) setFailed(true)
     } finally {
@@ -83,54 +83,66 @@ export default function ChefBindingsPage() {
   }
 
   return (
-    <View className='chef-page'>
-      <View className='chef-page__svc-switch'>
-        <ServiceSwitcher compact activeKey='chef' />
+    <View className="chef-page">
+      <View className="chef-page__svc-switch">
+        <ServiceSwitcher compact activeKey="chef" />
       </View>
-      <View className='chef-page__hero'>
-        <Text className='chef-page__title'>食客申请</Text>
-        <Text className='chef-page__sub'>通过后对方即可浏览你的菜单并预约</Text>
+      <View className="chef-page__hero">
+        <Text className="chef-page__title">食客申请</Text>
+        <Text className="chef-page__sub">通过后对方即可浏览你的菜单并预约</Text>
       </View>
-      <View className='chef-page__filter'>
-        <Text className={!pendingOnly ? 'chef-page__tab chef-page__tab--on' : 'chef-page__tab'} onClick={() => setPendingOnly(false)}>全部 {list.length}</Text>
-        <Text className={pendingOnly ? 'chef-page__tab chef-page__tab--on' : 'chef-page__tab'} onClick={() => setPendingOnly(true)}>待确认 {pending.length}</Text>
+      <View className="chef-page__filter">
+        <Text
+          className={!pendingOnly ? 'chef-page__tab chef-page__tab--on' : 'chef-page__tab'}
+          onClick={() => setPendingOnly(false)}
+        >
+          全部 {list.length}
+        </Text>
+        <Text
+          className={pendingOnly ? 'chef-page__tab chef-page__tab--on' : 'chef-page__tab'}
+          onClick={() => setPendingOnly(true)}
+        >
+          待确认 {pending.length}
+        </Text>
       </View>
-      {loading ? <Loading text='正在读取食客申请…' /> : failed ? (
-        <EmptyState title='食客申请加载失败' actionText='重试' onAction={() => void load()} />
+      {loading ? (
+        <Loading text="正在读取食客申请…" />
+      ) : failed ? (
+        <EmptyState title="食客申请加载失败" actionText="重试" onAction={() => void load()} />
       ) : pendingOnly && !pending.length ? (
-        <EmptyState title='没有待确认的申请' actionText='查看全部' onAction={() => setPendingOnly(false)} />
+        <EmptyState title="没有待确认的申请" actionText="查看全部" onAction={() => setPendingOnly(false)} />
       ) : list.length === 0 ? (
-        <View className='chef-page__empty'>
-          <EmptyState title='还没有申请' description='把邀请码发给食客后，申请会出现在这里' />
+        <View className="chef-page__empty">
+          <EmptyState title="还没有申请" description="把邀请码发给食客后，申请会出现在这里" />
         </View>
       ) : (
         visible.map((b) => (
-          <View key={b.id} className='chef-page__card'>
-            <Text className='chef-dish__name'>{b.dinerNickname || '食客'}</Text>
-            <Text className='chef-dish__desc'>{STATUS_TEXT[b.status] || b.status}</Text>
-            {b.rejectReason && <Text className='chef-dish__desc'>原因：{b.rejectReason}</Text>}
-            <View className='chef-page__actions'>
+          <View key={b.id} className="chef-page__card">
+            <Text className="chef-dish__name">{b.dinerNickname || '食客'}</Text>
+            <Text className="chef-dish__desc">{STATUS_TEXT[b.status] || b.status}</Text>
+            {b.rejectReason && <Text className="chef-dish__desc">原因：{b.rejectReason}</Text>}
+            <View className="chef-page__actions">
               {b.status === 'PENDING' && !b.ownerSelf && (
                 <>
                   <Button
-                    className='chef-page__action'
-                    size='mini'
+                    className="chef-page__action"
+                    size="mini"
                     disabled={actingId !== null}
                     onClick={() => void processBinding(b.id, () => approveBinding(b.id))}
                   >
                     通过
                   </Button>
                   <Button
-                    className='chef-page__action chef-page__action--danger'
-                    size='mini'
+                    className="chef-page__action chef-page__action--danger"
+                    size="mini"
                     disabled={actingId !== null}
                     onClick={() => void processBinding(b.id, () => rejectBinding(b.id, '暂不接收'))}
                   >
                     拒绝
                   </Button>
                   <Button
-                    className='chef-page__action chef-page__action--ghost'
-                    size='mini'
+                    className="chef-page__action chef-page__action--ghost"
+                    size="mini"
                     disabled={actingId !== null}
                     onClick={() => void unbind(b)}
                   >
@@ -139,12 +151,12 @@ export default function ChefBindingsPage() {
                 </>
               )}
               {b.status === 'BOUND' && b.ownerSelf && (
-                <Text className='chef-dish__desc'>本厨默认食客 · 不可单独解除</Text>
+                <Text className="chef-dish__desc">本厨默认食客 · 不可单独解除</Text>
               )}
               {b.status === 'BOUND' && !b.ownerSelf && b.removable !== false && (
                 <Button
-                  className='chef-page__action chef-page__action--danger'
-                  size='mini'
+                  className="chef-page__action chef-page__action--danger"
+                  size="mini"
                   disabled={actingId !== null}
                   onClick={() => void unbind(b)}
                 >

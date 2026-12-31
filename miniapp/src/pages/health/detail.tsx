@@ -1,6 +1,6 @@
-import {Text, View} from '@tarojs/components'
-import Taro, {useDidShow, usePullDownRefresh, useRouter} from '@tarojs/taro'
-import {useMemo, useRef, useState} from 'react'
+import { Text, View } from '@tarojs/components'
+import Taro, { useDidShow, usePullDownRefresh, useRouter } from '@tarojs/taro'
+import { useMemo, useRef, useState } from 'react'
 import EmptyState from '@/components/EmptyState'
 import Loading from '@/components/Loading'
 import TrendSpark from '@/components/TrendSpark'
@@ -21,8 +21,8 @@ import {
   metricUnit,
   providerLabel
 } from '@/api/health'
-import {useAuthGuard} from '@/hooks/useAuthGuard'
-import {useProductStore} from '@/stores/productStore'
+import { useAuthGuard } from '@/hooks/useAuthGuard'
+import { useProductStore } from '@/stores/productStore'
 import './detail.scss'
 
 const RANGE_OPTIONS = [
@@ -57,10 +57,7 @@ export default function HealthDetailPage() {
   const [samples, setSamples] = useState<HealthSample[]>([])
   const [trend, setTrend] = useState<HealthTrend | null>(null)
 
-  const series = useMemo(
-    () => samples.map((s) => s.valueNum).filter((n) => Number.isFinite(n)),
-    [samples]
-  )
+  const series = useMemo(() => samples.map((s) => s.valueNum).filter((n) => Number.isFinite(n)), [samples])
 
   const rows = useMemo(() => {
     return samples.map((s) => ({
@@ -131,20 +128,20 @@ export default function HealthDetailPage() {
   })
 
   if (bootstrapping || !isLoggedIn) {
-    return <Loading fullscreen text='正在登录…' />
+    return <Loading fullscreen text="正在登录…" />
   }
 
   if (loading && !trend && !samples.length) {
-    return <Loading fullscreen text='加载明细…' />
+    return <Loading fullscreen text="加载明细…" />
   }
 
   if (loadError && !samples.length) {
     return (
-      <View className='health-detail'>
+      <View className="health-detail">
         <EmptyState
-          title='加载失败'
-          description='无法获取该指标明细，请稍后重试'
-          actionText='重试'
+          title="加载失败"
+          description="无法获取该指标明细，请稍后重试"
+          actionText="重试"
           onAction={() => void load()}
         />
       </View>
@@ -156,21 +153,15 @@ export default function HealthDetailPage() {
   const statusLabel = statusWarn ? '需关注' : statusOk ? '正常' : '暂无'
 
   return (
-    <View className='health-detail'>
-      <View className='health-detail__hero'>
-        <View className='health-detail__hero-main'>
-          <View className='health-detail__value-row'>
-            <Text className='health-detail__value'>
-              {formatStatValue(metricCode, trend?.latest)}
-            </Text>
-            {trend?.latest != null && unit ? (
-              <Text className='health-detail__unit'>{unit}</Text>
-            ) : null}
+    <View className="health-detail">
+      <View className="health-detail__hero">
+        <View className="health-detail__hero-main">
+          <View className="health-detail__value-row">
+            <Text className="health-detail__value">{formatStatValue(metricCode, trend?.latest)}</Text>
+            {trend?.latest != null && unit ? <Text className="health-detail__unit">{unit}</Text> : null}
           </View>
-          <Text className='health-detail__time'>
-            {trend?.latestTime
-              ? `测量于 ${formatMeasuredTime(trend.latestTime)}`
-              : '暂无同步数据'}
+          <Text className="health-detail__time">
+            {trend?.latestTime ? `测量于 ${formatMeasuredTime(trend.latestTime)}` : '暂无同步数据'}
           </Text>
         </View>
         <Text
@@ -186,13 +177,11 @@ export default function HealthDetailPage() {
         </Text>
       </View>
 
-      <View className='health-detail__ranges'>
+      <View className="health-detail__ranges">
         {RANGE_OPTIONS.map((opt) => (
           <Text
             key={opt.days}
-            className={`health-detail__range${
-              rangeDays === opt.days ? ' health-detail__range--on' : ''
-            }`}
+            className={`health-detail__range${rangeDays === opt.days ? ' health-detail__range--on' : ''}`}
             onClick={() => onRangeChange(opt.days)}
           >
             {opt.label}
@@ -201,79 +190,67 @@ export default function HealthDetailPage() {
       </View>
 
       {alerts.length > 0 && (
-        <View className='health-detail__notice'>
-          <Text className='health-detail__notice-title'>异常预警</Text>
-          <Text className='health-detail__notice-desc'>
+        <View className="health-detail__notice">
+          <Text className="health-detail__notice-title">异常预警</Text>
+          <Text className="health-detail__notice-desc">
             {alerts.length} 条超出参考范围或明显偏离近期均值，仅供留意，不能替代诊疗。
           </Text>
         </View>
       )}
 
-      <Text className='health-detail__group-title'>趋势</Text>
-      <View className='health-detail__group health-detail__group--pad'>
-        {loading ? <Loading text='正在更新趋势…' /> : <TrendSpark points={displayPoints} unit={unit} />}
+      <Text className="health-detail__group-title">趋势</Text>
+      <View className="health-detail__group health-detail__group--pad">
+        {loading ? <Loading text="正在更新趋势…" /> : <TrendSpark points={displayPoints} unit={unit} />}
       </View>
 
-      <View className='health-detail__stats'>
-        <View className='health-detail__stat'>
-          <Text className='health-detail__stat-v'>
-            {formatStatValue(metricCode, trend?.avg)}
-          </Text>
-          <Text className='health-detail__stat-k'>平均</Text>
+      <View className="health-detail__stats">
+        <View className="health-detail__stat">
+          <Text className="health-detail__stat-v">{formatStatValue(metricCode, trend?.avg)}</Text>
+          <Text className="health-detail__stat-k">平均</Text>
         </View>
-        <View className='health-detail__stat'>
-          <Text className='health-detail__stat-v'>
-            {formatStatValue(metricCode, trend?.min)}
-          </Text>
-          <Text className='health-detail__stat-k'>最低</Text>
+        <View className="health-detail__stat">
+          <Text className="health-detail__stat-v">{formatStatValue(metricCode, trend?.min)}</Text>
+          <Text className="health-detail__stat-k">最低</Text>
         </View>
-        <View className='health-detail__stat'>
-          <Text className='health-detail__stat-v'>
-            {formatStatValue(metricCode, trend?.max)}
-          </Text>
-          <Text className='health-detail__stat-k'>最高</Text>
+        <View className="health-detail__stat">
+          <Text className="health-detail__stat-v">{formatStatValue(metricCode, trend?.max)}</Text>
+          <Text className="health-detail__stat-k">最高</Text>
         </View>
-        <View className='health-detail__stat'>
-          <Text className='health-detail__stat-v'>{trend?.pointCount || 0}</Text>
-          <Text className='health-detail__stat-k'>记录数</Text>
+        <View className="health-detail__stat">
+          <Text className="health-detail__stat-v">{trend?.pointCount || 0}</Text>
+          <Text className="health-detail__stat-k">记录数</Text>
         </View>
       </View>
 
-      <Text className='health-detail__group-title'>测量记录</Text>
-      <View className='health-detail__group'>
+      <Text className="health-detail__group-title">测量记录</Text>
+      <View className="health-detail__group">
         {!rows.length ? (
-          <View className='health-detail__empty'>
+          <View className="health-detail__empty">
             <Text>暂无记录，同步数据源后可在这里查看</Text>
           </View>
         ) : (
           rows.map(({ sample, alert }, i) => (
             <View
               key={sample.id}
-              className={`health-detail__row ${alert ? 'is-alert' : ''} ${
-                i === rows.length - 1 ? 'is-last' : ''
-              }`}
+              className={`health-detail__row ${alert ? 'is-alert' : ''} ${i === rows.length - 1 ? 'is-last' : ''}`}
             >
-              <View className='health-detail__row-main'>
+              <View className="health-detail__row-main">
                 <Text className={`health-detail__row-value ${alert ? 'is-alert' : ''}`}>
                   {formatStatValue(metricCode, sample.valueNum)}
                   {unit ? ` ${unit}` : ''}
                 </Text>
-                <Text className='health-detail__row-meta'>
+                <Text className="health-detail__row-meta">
                   {formatMeasuredTime(sample.measuredTime)}
                   {sample.providerCode ? ` · ${providerLabel(sample.providerCode)}` : ''}
                 </Text>
               </View>
-              <View className='health-detail__row-side'>
+              <View className="health-detail__row-side">
                 {alert ? (
-                  <Text className='health-detail__row-badge'>
-                    {alert.level === 'high' ? '偏高' : '偏低'}
-                  </Text>
+                  <Text className="health-detail__row-badge">{alert.level === 'high' ? '偏高' : '偏低'}</Text>
                 ) : (
-                  <Text className='health-detail__row-ok'>正常</Text>
+                  <Text className="health-detail__row-ok">正常</Text>
                 )}
-                {alert ? (
-                  <Text className='health-detail__row-warn'>{alert.message}</Text>
-                ) : null}
+                {alert ? <Text className="health-detail__row-warn">{alert.message}</Text> : null}
               </View>
             </View>
           ))

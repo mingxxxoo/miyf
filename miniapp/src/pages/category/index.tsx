@@ -1,19 +1,20 @@
-import {Input, ScrollView, Text, View} from '@tarojs/components'
-import Taro, {useDidHide, useDidShow, usePullDownRefresh, useReachBottom} from '@tarojs/taro'
-import {useEffect, useRef, useState} from 'react'
+import { Input, ScrollView, Text, View } from '@tarojs/components'
+import Taro, { useDidHide, useDidShow, usePullDownRefresh, useReachBottom } from '@tarojs/taro'
+import { useEffect, useRef, useState } from 'react'
+import { useStableCallback } from '@/hooks/useStableCallback'
 import DishCard from '@/components/DishCard'
 import EmptyState from '@/components/EmptyState'
 import Loading from '@/components/Loading'
-import ServiceSwitcher, {DraftOrderBar} from '@/components/ServiceSwitcher'
-import {CATEGORY_KEY, fetchCategories} from '@/api/category'
-import {fetchDishes} from '@/api/dish'
-import {fetchMyBinding} from '@/api/kitchen'
-import {useAuthGuard} from '@/hooks/useAuthGuard'
-import {useDraftDishActions} from '@/hooks/useDraftDishActions'
+import ServiceSwitcher, { DraftOrderBar } from '@/components/ServiceSwitcher'
+import { CATEGORY_KEY, fetchCategories } from '@/api/category'
+import { fetchDishes } from '@/api/dish'
+import { fetchMyBinding } from '@/api/kitchen'
+import { useAuthGuard } from '@/hooks/useAuthGuard'
+import { useDraftDishActions } from '@/hooks/useDraftDishActions'
 import MiniIcon from '@/components/MiniIcon'
-import {PRODUCT_META, useProductStore} from '@/stores/productStore'
-import {useUserStore} from '@/stores/userStore'
-import type {Category, Dish} from '@/types'
+import { PRODUCT_META, useProductStore } from '@/stores/productStore'
+import { useUserStore } from '@/stores/userStore'
+import type { Category, Dish } from '@/types'
 import './index.scss'
 
 const ALL = 'all'
@@ -57,7 +58,7 @@ export default function CategoryPage() {
   totalRef.current = total
   loadingMoreRef.current = loadingMore
 
-  const showMenu = () => {
+  const showMenu = useStableCallback(() => {
     setProduct('kitchen')
     Taro.setNavigationBarTitle({ title: PRODUCT_META.kitchen.brand })
     waitingForAuth.current = bootstrapping
@@ -73,7 +74,7 @@ export default function CategoryPage() {
     } else {
       void loadData(activeIdRef.current, keywordRef.current, 1, false)
     }
-  }
+  })
 
   useDidShow(showMenu)
   useDidHide(() => {
@@ -83,7 +84,7 @@ export default function CategoryPage() {
   })
   useEffect(() => {
     if (waitingForAuth.current && !bootstrapping) showMenu()
-  }, [bootstrapping])
+  }, [bootstrapping, showMenu])
 
   usePullDownRefresh(async () => {
     try {
@@ -105,12 +106,7 @@ export default function CategoryPage() {
     }
   }, [])
 
-  const loadData = async (
-    categoryId: string,
-    kw: string,
-    pageNo: number,
-    append: boolean
-  ) => {
+  const loadData = async (categoryId: string, kw: string, pageNo: number, append: boolean) => {
     if (append && loadingMoreRef.current) return
     const id = ++requestId.current
     loadingMoreRef.current = append
@@ -220,21 +216,21 @@ export default function CategoryPage() {
   const hasMore = dishes.length < total
 
   if (bootstrapping) {
-    return <Loading fullscreen text='整理菜品柜…' />
+    return <Loading fullscreen text="整理菜品柜…" />
   }
 
   if (loading && dishes.length === 0 && !categories.length && !keyword && !loadError && !needJoin) {
-    return <Loading fullscreen text='整理菜品柜…' />
+    return <Loading fullscreen text="整理菜品柜…" />
   }
 
   if (!isLoggedIn) {
     return (
-      <View className='category-page'>
+      <View className="category-page">
         <EmptyState
-          icon='ticket'
-          title='登录后看专属菜单'
-          description='胡闹厨房没有公开菜，加入厨师厨房后才能浏览。'
-          actionText='去登录'
+          icon="ticket"
+          title="登录后看专属菜单"
+          description="胡闹厨房没有公开菜，加入厨师厨房后才能浏览。"
+          actionText="去登录"
           onAction={() => Taro.navigateTo({ url: '/pages/login/index' })}
         />
       </View>
@@ -243,9 +239,9 @@ export default function CategoryPage() {
 
   if (needJoin) {
     return (
-      <View className='category-page'>
+      <View className="category-page">
         <EmptyState
-          icon='ticket'
+          icon="ticket"
           title={
             pending
               ? `等待「${kitchenName || '厨房'}」确认`
@@ -264,9 +260,7 @@ export default function CategoryPage() {
           }
           actionText={pending ? '查看首页' : '去加入厨房'}
           onAction={() =>
-            pending
-              ? Taro.switchTab({ url: '/pages/index/index' })
-              : Taro.navigateTo({ url: '/pages/join/index' })
+            pending ? Taro.switchTab({ url: '/pages/index/index' }) : Taro.navigateTo({ url: '/pages/join/index' })
           }
         />
       </View>
@@ -274,40 +268,47 @@ export default function CategoryPage() {
   }
 
   return (
-    <View className='category-page'>
-      <View className='category-page__nav'>
-        <ServiceSwitcher compact className='category-page__switch' />
-        <View className='category-page__heading'>
+    <View className="category-page">
+      <View className="category-page__nav">
+        <ServiceSwitcher compact className="category-page__switch" />
+        <View className="category-page__heading">
           <Text>厨房菜单</Text>
-          <Text className='category-page__count-n'>{loading ? '更新中' : `共 ${total} 道菜`}</Text>
+          <Text className="category-page__count-n">{loading ? '更新中' : `共 ${total} 道菜`}</Text>
         </View>
       </View>
 
-      <View className='category-page__filters'>
-        <View className='category-page__toolbar'>
-          <View className='category-page__search'>
-            <MiniIcon name='search' tone='pine' size='sm' />
+      <View className="category-page__filters">
+        <View className="category-page__toolbar">
+          <View className="category-page__search">
+            <MiniIcon name="search" tone="pine" size="sm" />
             <Input
-              className='category-page__query'
-              type='text'
-              confirmType='search'
-              placeholder='搜菜名或口味'
+              className="category-page__query"
+              type="text"
+              confirmType="search"
+              placeholder="搜菜名或口味"
               value={searchInput}
               onInput={(e) => onSearchInput(e.detail.value)}
               onConfirm={onSearchConfirm}
             />
           </View>
-          {searchInput && <Text className='category-page__clear' onClick={() => {
-            if (debounceRef.current) clearTimeout(debounceRef.current)
-            setSearchInput('')
-            applyKeyword('')
-          }}>清空</Text>}
-          <View className='category-page__count-chip ck-pressable' onClick={() => setCompact(!compact)}>
-            <MiniIcon name={compact ? 'image' : 'category'} size='sm' tone='pine' />
+          {searchInput && (
+            <Text
+              className="category-page__clear"
+              onClick={() => {
+                if (debounceRef.current) clearTimeout(debounceRef.current)
+                setSearchInput('')
+                applyKeyword('')
+              }}
+            >
+              清空
+            </Text>
+          )}
+          <View className="category-page__count-chip ck-pressable" onClick={() => setCompact(!compact)}>
+            <MiniIcon name={compact ? 'image' : 'category'} size="sm" tone="pine" />
             <Text>{compact ? '大图' : '双列'}</Text>
           </View>
         </View>
-        <ScrollView scrollX className='category-page__tabs' enhanced showScrollbar={false}>
+        <ScrollView scrollX className="category-page__tabs" enhanced showScrollbar={false}>
           {tabs.map((cat) => (
             <View
               key={cat.id}
@@ -320,24 +321,22 @@ export default function CategoryPage() {
         </ScrollView>
       </View>
 
-      <View className='category-page__content'>
-        {loading ? <Loading text='正在找菜…' /> : loadError ? (
+      <View className="category-page__content">
+        {loading ? (
+          <Loading text="正在找菜…" />
+        ) : loadError ? (
           <EmptyState
-            icon='dish'
-            title='加载失败'
-            description='菜品列表暂时拉不下来，请重试'
-            actionText='重试'
+            icon="dish"
+            title="加载失败"
+            description="菜品列表暂时拉不下来，请重试"
+            actionText="重试"
             onAction={() => void loadData(activeId, keyword, 1, false)}
           />
         ) : dishes.length === 0 ? (
           <EmptyState
-            icon='dish'
-            title='这一栏还没摆满'
-            description={
-              keyword.trim()
-                ? '换个关键词试试，或者看看其他分类'
-                : '换个分类看看，或者告诉厨房你想吃什么'
-            }
+            icon="dish"
+            title="这一栏还没摆满"
+            description={keyword.trim() ? '换个关键词试试，或者看看其他分类' : '换个分类看看，或者告诉厨房你想吃什么'}
           />
         ) : (
           <View className={compact ? 'category-page__grid' : 'category-page__list'}>
@@ -353,10 +352,7 @@ export default function CategoryPage() {
           </View>
         )}
         {!loading && hasMore && (
-          <View
-            className='category-page__more ck-pressable'
-            onClick={() => void loadMore()}
-          >
+          <View className="category-page__more ck-pressable" onClick={() => void loadMore()}>
             <Text>{loadingMore ? '加载中…' : '加载更多'}</Text>
           </View>
         )}

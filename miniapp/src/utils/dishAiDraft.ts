@@ -1,6 +1,6 @@
 import Taro from '@tarojs/taro'
-import type {DishAiSourceType, DishAiUncertainField} from '@/api/dishTemplateAi'
-import type {DishTemplateIngredient, DishTemplateStep} from '@/types'
+import type { DishAiSourceType, DishAiUncertainField } from '@/api/dishTemplateAi'
+import type { DishTemplateIngredient, DishTemplateStep } from '@/types'
 
 /**
  * AI 建菜草稿：AI 页识别成功后暂存，确认页读取后进入编辑。

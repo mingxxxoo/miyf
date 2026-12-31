@@ -11,6 +11,8 @@ COPY miyf-admin/package.json miyf-admin/package-lock.json* ./
 RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
 
 COPY miyf-admin/ ./
+# 登录页从仓库根目录的 design 引用横幅，保留它与 /web 的相对位置。
+COPY design/assets/demo/kitchen.jpg /design/assets/demo/kitchen.jpg
 RUN npm run build
 
 FROM ${NGINX_IMAGE} AS runtime

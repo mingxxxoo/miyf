@@ -1,12 +1,12 @@
-import {Button, Image, Input, Text, Textarea, View} from '@tarojs/components'
-import Taro, {useDidShow} from '@tarojs/taro'
-import {useRef, useState} from 'react'
+import { Button, Image, Input, Text, Textarea, View } from '@tarojs/components'
+import Taro, { useDidShow } from '@tarojs/taro'
+import { useRef, useState } from 'react'
 import Loading from '@/components/Loading'
 import EmptyState from '@/components/EmptyState'
-import {fetchInvite, fetchMyKitchen, type InviteVo, saveMyKitchen, uploadKitchenCover} from '@/api/kitchen'
+import { fetchInvite, fetchMyKitchen, type InviteVo, saveMyKitchen, uploadKitchenCover } from '@/api/kitchen'
 import ServiceSwitcher from '@/components/ServiceSwitcher'
-import {useChefWorkbench} from '@/hooks/useChefWorkbench'
-import {toAbsoluteResourceUrl} from '@/utils/resourceUrl'
+import { useChefWorkbench } from '@/hooks/useChefWorkbench'
+import { toAbsoluteResourceUrl } from '@/utils/resourceUrl'
 import './chef.scss'
 
 export default function ChefKitchenPage() {
@@ -37,7 +37,9 @@ export default function ChefKitchenPage() {
       setIntro(kitchen.intro || '')
       setCoverImage(kitchen.coverImage || '')
       setCoverPreview(toAbsoluteResourceUrl(kitchen.coverImage) || '')
-      void fetchInvite().then(setInvite).catch(() => setInvite(null))
+      void fetchInvite()
+        .then(setInvite)
+        .catch(() => setInvite(null))
     } catch {
       if (current === request.current) setFailed(true)
     } finally {
@@ -63,7 +65,7 @@ export default function ChefKitchenPage() {
       setCoverPreview(toAbsoluteResourceUrl(url) || path)
       Taro.showToast({ title: '封面已上传', icon: 'success' })
     } catch (err) {
-      if (/cancel/i.test(String((err as {errMsg?: string})?.errMsg || err))) return
+      if (/cancel/i.test(String((err as { errMsg?: string })?.errMsg || err))) return
       Taro.showToast({
         title: err instanceof Error ? err.message : '上传失败',
         icon: 'none'
@@ -89,7 +91,10 @@ export default function ChefKitchenPage() {
         coverImage: coverImage || undefined
       })
       Taro.showToast({ title: '已保存', icon: 'success' })
-      if (!invite) void fetchInvite().then(setInvite).catch(() => setInvite(null))
+      if (!invite)
+        void fetchInvite()
+          .then(setInvite)
+          .catch(() => setInvite(null))
     } catch {
       // 请求层已提示失败，保留输入供重试。
     } finally {
@@ -99,70 +104,73 @@ export default function ChefKitchenPage() {
   }
 
   if (loading) return <Loading />
-  if (failed) return <EmptyState title='厨房资料加载失败' actionText='重试' onAction={() => void load()} />
+  if (failed) return <EmptyState title="厨房资料加载失败" actionText="重试" onAction={() => void load()} />
 
   return (
-    <View className='chef-page'>
-      <View className='chef-page__svc-switch'>
-        <ServiceSwitcher compact activeKey='chef' />
+    <View className="chef-page">
+      <View className="chef-page__svc-switch">
+        <ServiceSwitcher compact activeKey="chef" />
       </View>
-      <View className='chef-page__hero'>
-        <Text className='chef-page__title'>厨房名片</Text>
-        <Text className='chef-page__sub'>轻点封面，换一张厨房照片</Text>
+      <View className="chef-page__hero">
+        <Text className="chef-page__title">厨房名片</Text>
+        <Text className="chef-page__sub">轻点封面，换一张厨房照片</Text>
       </View>
-      <View className='chef-page__cover' onClick={() => !uploading && void pickCover()}>
-        {coverPreview ? (
-          <Image className='chef-page__cover-img' src={coverPreview} mode='aspectFill' />
-        ) : null}
-        <Text className='chef-page__edit-cover'>{uploading ? '上传中…' : '更换封面'}</Text>
-        <View className='chef-page__big-avatar'>
+      <View className="chef-page__cover" onClick={() => !uploading && void pickCover()}>
+        {coverPreview ? <Image className="chef-page__cover-img" src={coverPreview} mode="aspectFill" /> : null}
+        <Text className="chef-page__edit-cover">{uploading ? '上传中…' : '更换封面'}</Text>
+        <View className="chef-page__big-avatar">
           {coverPreview ? (
-            <Image className='chef-page__avatar-img' src={coverPreview} mode='aspectFill' />
+            <Image className="chef-page__avatar-img" src={coverPreview} mode="aspectFill" />
           ) : (
             <Text>厨</Text>
           )}
         </View>
       </View>
 
-      <View className='chef-page__card'>
-        <View className='chef-page__field'>
-          <Text className='chef-page__label'>厨房名称</Text>
+      <View className="chef-page__card">
+        <View className="chef-page__field">
+          <Text className="chef-page__label">厨房名称</Text>
           <Input
-            className='chef-page__input'
+            className="chef-page__input"
             value={name}
             maxlength={128}
             disabled={saving}
-            placeholder='例如：老王的灶'
+            placeholder="例如：老王的灶"
             onInput={(e) => setName(e.detail.value)}
           />
         </View>
-        <View className='chef-page__field'>
-          <Text className='chef-page__label'>简介</Text>
+        <View className="chef-page__field">
+          <Text className="chef-page__label">简介</Text>
           <Textarea
-            className='chef-page__textarea'
+            className="chef-page__textarea"
             value={intro}
             disabled={saving}
-            placeholder='风格、擅长菜系、取餐说明等'
+            placeholder="风格、擅长菜系、取餐说明等"
             maxlength={1000}
             onInput={(e) => setIntro(e.detail.value)}
           />
         </View>
-        <Button className='ck-btn-primary chef-page__btn' disabled={saving || uploading} loading={saving} onClick={() => void save()}>
+        <Button
+          className="ck-btn-primary chef-page__btn"
+          disabled={saving || uploading}
+          loading={saving}
+          onClick={() => void save()}
+        >
           保存资料
         </Button>
       </View>
 
       {invite?.code ? (
-        <View className='chef-page__invite-mini'>
+        <View className="chef-page__invite-mini">
           <View style={{ flex: 1 }}>
-            <Text className='chef-page__invite-code'>{invite.code}</Text>
-            <Text className='chef-page__oc-time' style={{ display: 'block', marginTop: '6px' }}>
+            <Text className="chef-page__invite-code">{invite.code}</Text>
+            <Text className="chef-page__oc-time" style={{ display: 'block', marginTop: '6px' }}>
               邀请码 · 可复制分享给食客
             </Text>
           </View>
           <Button
-            className='chef-page__btn-xs chef-page__btn-xs--solid'
-            size='mini'
+            className="chef-page__btn-xs chef-page__btn-xs--solid"
+            size="mini"
             onClick={() => void Taro.setClipboardData({ data: invite.code })}
           >
             复制

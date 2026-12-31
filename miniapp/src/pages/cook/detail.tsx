@@ -1,24 +1,24 @@
-import {Image, Text, View} from '@tarojs/components'
-import Taro, {useDidShow, useRouter} from '@tarojs/taro'
-import {useState} from 'react'
+import { Image, Text, View } from '@tarojs/components'
+import Taro, { useDidShow, useRouter } from '@tarojs/taro'
+import { useState } from 'react'
 import IngredientChecklist from '@/components/IngredientChecklist'
 import {
-    cancelCookingTask,
-    claimCookingTask,
-    completeCookingTask,
-    fetchCookingTaskDetail,
-    pauseCookingTask,
-    releaseCookingTask,
-    resumeCookingTask,
-    startCookingTask
+  cancelCookingTask,
+  claimCookingTask,
+  completeCookingTask,
+  fetchCookingTaskDetail,
+  pauseCookingTask,
+  releaseCookingTask,
+  resumeCookingTask,
+  startCookingTask
 } from '@/api/cookingTask'
 import EmptyState from '@/components/EmptyState'
 import Loading from '@/components/Loading'
 import MiniIcon from '@/components/MiniIcon'
-import type {CookingTask, CookingTaskStepState} from '@/types'
-import {COOKING_STATUS_META, formatSeconds, formatTaskTime} from '@/utils/cookingTask'
-import {timerTypeLabel} from '@/utils/format'
-import {toAbsoluteResourceUrl} from '@/utils/resourceUrl'
+import type { CookingTask, CookingTaskStepState } from '@/types'
+import { COOKING_STATUS_META, formatSeconds, formatTaskTime } from '@/utils/cookingTask'
+import { timerTypeLabel } from '@/utils/format'
+import { toAbsoluteResourceUrl } from '@/utils/resourceUrl'
 import './detail.scss'
 
 const STEP_STATUS_LABEL: Record<string, string> = {
@@ -105,19 +105,19 @@ export default function CookTaskDetailPage() {
 
   if (loading) {
     return (
-      <View className='cook-detail cook-detail--loading'>
-        <Loading text='正在读取任务…' />
+      <View className="cook-detail cook-detail--loading">
+        <Loading text="正在读取任务…" />
       </View>
     )
   }
 
   if (!task) {
     return (
-      <View className='cook-detail cook-detail--loading'>
+      <View className="cook-detail cook-detail--loading">
         {taskId ? (
-          <EmptyState title='任务加载失败' actionText='重新加载' onAction={() => void load()} />
+          <EmptyState title="任务加载失败" actionText="重新加载" onAction={() => void load()} />
         ) : (
-          <Text className='cook-detail__missing'>缺少任务编号，请从任务池重新进入</Text>
+          <Text className="cook-detail__missing">缺少任务编号，请从任务池重新进入</Text>
         )}
       </View>
     )
@@ -154,103 +154,99 @@ export default function CookTaskDetailPage() {
 
   return (
     <View className={`cook-detail ${showActions ? 'cook-detail--with-actions' : ''}`}>
-      <View className='cook-detail__hero'>
+      <View className="cook-detail__hero">
         {cover ? (
-          <Image className='cook-detail__cover' src={cover} mode='aspectFill' />
+          <Image className="cook-detail__cover" src={cover} mode="aspectFill" />
         ) : (
-          <View className='cook-detail__cover-empty'>
-            <MiniIcon name='dish' size='lg' tone='muted' />
+          <View className="cook-detail__cover-empty">
+            <MiniIcon name="dish" size="lg" tone="muted" />
           </View>
         )}
-        <View className='cook-detail__hero-mask' />
-        <View className='cook-detail__hero-copy'>
-          <View className='cook-detail__badges'>
+        <View className="cook-detail__hero-mask" />
+        <View className="cook-detail__hero-copy">
+          <View className="cook-detail__badges">
             <Text className={`cook-detail__badge cook-detail__badge--${meta.tone}`}>{meta.label}</Text>
             {task.priority && task.priority >= 5 ? (
-              <Text className='cook-detail__badge cook-detail__badge--urgent'>
+              <Text className="cook-detail__badge cook-detail__badge--urgent">
                 {task.priority >= 9 ? '最急' : '加急'}
               </Text>
             ) : null}
-            {task.claimedByMe ? (
-              <Text className='cook-detail__badge cook-detail__badge--mine'>我掌勺</Text>
-            ) : null}
+            {task.claimedByMe ? <Text className="cook-detail__badge cook-detail__badge--mine">我掌勺</Text> : null}
           </View>
-          <Text className='cook-detail__name'>{snapshot.name || '未命名菜品'}</Text>
-          {snapshot.description ? (
-            <Text className='cook-detail__desc'>{snapshot.description}</Text>
-          ) : null}
+          <Text className="cook-detail__name">{snapshot.name || '未命名菜品'}</Text>
+          {snapshot.description ? <Text className="cook-detail__desc">{snapshot.description}</Text> : null}
         </View>
       </View>
 
-      <View className='cook-detail__meta'>
-        <View className='cook-detail__meta-item'>
-          <Text className='cook-detail__meta-num'>{stepStates.length}</Text>
-          <Text className='cook-detail__meta-label'>步骤</Text>
+      <View className="cook-detail__meta">
+        <View className="cook-detail__meta-item">
+          <Text className="cook-detail__meta-num">{stepStates.length}</Text>
+          <Text className="cook-detail__meta-label">步骤</Text>
         </View>
-        <View className='cook-detail__meta-item'>
-          <Text className='cook-detail__meta-num'>
+        <View className="cook-detail__meta-item">
+          <Text className="cook-detail__meta-num">
             {task.actualDurationSeconds != null
               ? formatSeconds(task.actualDurationSeconds)
               : formatTaskTime(task.scheduledStartTime) || '随到随做'}
           </Text>
-          <Text className='cook-detail__meta-label'>
+          <Text className="cook-detail__meta-label">
             {task.actualDurationSeconds != null ? '实际用时' : '计划开始'}
           </Text>
         </View>
       </View>
 
-      <View className='cook-detail__section'>
-        <Text className='cook-detail__section-title'>任务信息</Text>
-        <View className='cook-detail__info'>
-          <View className='cook-detail__info-row'>
-            <Text className='cook-detail__info-label'>提交人</Text>
-            <Text className='cook-detail__info-value'>{task.submitterName || '成员'}</Text>
+      <View className="cook-detail__section">
+        <Text className="cook-detail__section-title">任务信息</Text>
+        <View className="cook-detail__info">
+          <View className="cook-detail__info-row">
+            <Text className="cook-detail__info-label">提交人</Text>
+            <Text className="cook-detail__info-value">{task.submitterName || '成员'}</Text>
           </View>
-          <View className='cook-detail__info-row'>
-            <Text className='cook-detail__info-label'>掌勺</Text>
-            <Text className='cook-detail__info-value'>{task.chefName || '等待领取'}</Text>
+          <View className="cook-detail__info-row">
+            <Text className="cook-detail__info-label">掌勺</Text>
+            <Text className="cook-detail__info-value">{task.chefName || '等待领取'}</Text>
           </View>
-          <View className='cook-detail__info-row'>
-            <Text className='cook-detail__info-label'>提交时间</Text>
-            <Text className='cook-detail__info-value'>{formatTaskTime(task.createTime) || '—'}</Text>
+          <View className="cook-detail__info-row">
+            <Text className="cook-detail__info-label">提交时间</Text>
+            <Text className="cook-detail__info-value">{formatTaskTime(task.createTime) || '—'}</Text>
           </View>
           {task.scheduledStartTime ? (
-            <View className='cook-detail__info-row'>
-              <Text className='cook-detail__info-label'>计划开始</Text>
-              <Text className='cook-detail__info-value'>{formatTaskTime(task.scheduledStartTime)}</Text>
+            <View className="cook-detail__info-row">
+              <Text className="cook-detail__info-label">计划开始</Text>
+              <Text className="cook-detail__info-value">{formatTaskTime(task.scheduledStartTime)}</Text>
             </View>
           ) : null}
           {task.startedTime ? (
-            <View className='cook-detail__info-row'>
-              <Text className='cook-detail__info-label'>开始制作</Text>
-              <Text className='cook-detail__info-value'>{formatTaskTime(task.startedTime)}</Text>
+            <View className="cook-detail__info-row">
+              <Text className="cook-detail__info-label">开始制作</Text>
+              <Text className="cook-detail__info-value">{formatTaskTime(task.startedTime)}</Text>
             </View>
           ) : null}
         </View>
         {task.note ? (
-          <View className='cook-detail__note'>
-            <Text className='cook-detail__note-label'>备注</Text>
-            <Text className='cook-detail__note-text'>{task.note}</Text>
+          <View className="cook-detail__note">
+            <Text className="cook-detail__note-label">备注</Text>
+            <Text className="cook-detail__note-text">{task.note}</Text>
           </View>
         ) : null}
       </View>
 
       {(snapshot.ingredients || []).length > 0 ? (
-        <View className='cook-detail__section'>
-          <View className='cook-detail__section-head'>
-            <Text className='cook-detail__section-title'>原材料</Text>
-            <Text className='cook-detail__section-count'>{snapshot.ingredients?.length} 样</Text>
+        <View className="cook-detail__section">
+          <View className="cook-detail__section-head">
+            <Text className="cook-detail__section-title">原材料</Text>
+            <Text className="cook-detail__section-count">{snapshot.ingredients?.length} 样</Text>
           </View>
           <IngredientChecklist items={snapshot.ingredients || []} kitchenId={task.kitchenId} />
         </View>
       ) : null}
 
-      <View className='cook-detail__section'>
-        <View className='cook-detail__section-head'>
-          <Text className='cook-detail__section-title'>做菜步骤</Text>
-          <Text className='cook-detail__section-count'>{stepStates.length} 步</Text>
+      <View className="cook-detail__section">
+        <View className="cook-detail__section-head">
+          <Text className="cook-detail__section-title">做菜步骤</Text>
+          <Text className="cook-detail__section-count">{stepStates.length} 步</Text>
         </View>
-        <View className='cook-detail__steps'>
+        <View className="cook-detail__steps">
           {stepStates.map((step, index) => {
             const done = step.status === 'DONE'
             const running = step.status === 'RUNNING'
@@ -260,7 +256,7 @@ export default function CookTaskDetailPage() {
                 key={`${step.stepOrder}-${index}`}
                 className={`cook-detail__step ${running ? 'cook-detail__step--running' : ''}`}
               >
-                <View className='cook-detail__step-rail'>
+                <View className="cook-detail__step-rail">
                   <Text
                     className={`cook-detail__step-num ${done ? 'cook-detail__step-num--done' : ''} ${
                       running ? 'cook-detail__step-num--running' : ''
@@ -268,33 +264,26 @@ export default function CookTaskDetailPage() {
                   >
                     {done ? '✓' : step.stepOrder}
                   </Text>
-                  {index < stepStates.length - 1 ? <View className='cook-detail__step-line' /> : null}
+                  {index < stepStates.length - 1 ? <View className="cook-detail__step-line" /> : null}
                 </View>
-                <View className='cook-detail__step-body'>
-                  <View className='cook-detail__step-head'>
-                    <Text className='cook-detail__step-title'>
-                      {step.title || `第 ${step.stepOrder} 步`}
-                    </Text>
-                    <Text className='cook-detail__step-state'>{STEP_STATUS_LABEL[step.status] || ''}</Text>
+                <View className="cook-detail__step-body">
+                  <View className="cook-detail__step-head">
+                    <Text className="cook-detail__step-title">{step.title || `第 ${step.stepOrder} 步`}</Text>
+                    <Text className="cook-detail__step-state">{STEP_STATUS_LABEL[step.status] || ''}</Text>
                   </View>
-                  <Text className='cook-detail__step-desc'>{step.description}</Text>
-                  {image ? (
-                    <Image className='cook-detail__step-img' src={image} mode='widthFix' lazyLoad />
-                  ) : null}
+                  <Text className="cook-detail__step-desc">{step.description}</Text>
+                  {image ? <Image className="cook-detail__step-img" src={image} mode="widthFix" lazyLoad /> : null}
                   {step.durationSeconds ? (
-                    <Text className='cook-detail__step-timer'>
-                      预计 {formatSeconds(step.durationSeconds)} ·{' '}
-                      {timerTypeLabel(step.timerType)}
+                    <Text className="cook-detail__step-timer">
+                      预计 {formatSeconds(step.durationSeconds)} · {timerTypeLabel(step.timerType)}
                       {step.remainingSeconds != null && step.timerType === 'countdown'
                         ? ` · 剩余 ${formatSeconds(step.remainingSeconds)}`
                         : ''}
                     </Text>
                   ) : null}
-                  {step.warning ? (
-                    <Text className='cook-detail__step-warn'>注意：{step.warning}</Text>
-                  ) : null}
+                  {step.warning ? <Text className="cook-detail__step-warn">注意：{step.warning}</Text> : null}
                   {step.completionHint ? (
-                    <Text className='cook-detail__step-hint'>完成标准：{step.completionHint}</Text>
+                    <Text className="cook-detail__step-hint">完成标准：{step.completionHint}</Text>
                   ) : null}
                 </View>
               </View>
@@ -304,10 +293,10 @@ export default function CookTaskDetailPage() {
       </View>
 
       {showActions ? (
-        <View className='cook-detail__actions'>
+        <View className="cook-detail__actions">
           {task.canCancel ? (
             <Text
-              className='cook-detail__btn cook-detail__btn--danger'
+              className="cook-detail__btn cook-detail__btn--danger"
               onClick={() =>
                 void confirmRun('取消任务', '取消后不可恢复，确定取消这单做菜任务？', '取消', () =>
                   cancelCookingTask(task.id)
@@ -319,48 +308,53 @@ export default function CookTaskDetailPage() {
           ) : null}
           {task.canRelease ? (
             <Text
-              className='cook-detail__btn cook-detail__btn--ghost'
+              className="cook-detail__btn cook-detail__btn--ghost"
               onClick={() =>
-                void confirmRun('放回任务池', '放回后其他成员可以领取', '放回', () =>
-                  releaseCookingTask(task.id)
-                )
+                void confirmRun('放回任务池', '放回后其他成员可以领取', '放回', () => releaseCookingTask(task.id))
               }
             >
               放回
             </Text>
           ) : null}
           {task.canClaim ? (
-            <Text className='cook-detail__btn cook-detail__btn--main' onClick={() => void run('领取', () => claimCookingTask(task.id))}>
+            <Text
+              className="cook-detail__btn cook-detail__btn--main"
+              onClick={() => void run('领取', () => claimCookingTask(task.id))}
+            >
               领取任务
             </Text>
           ) : null}
           {task.canStart ? (
-            <Text className='cook-detail__btn cook-detail__btn--main' onClick={() => void startAndEnterFlow()}>
+            <Text className="cook-detail__btn cook-detail__btn--main" onClick={() => void startAndEnterFlow()}>
               开始做菜
             </Text>
           ) : null}
           {task.canOpenFlow && (task.status === 'COOKING' || task.status === 'PAUSED') ? (
-            <Text className='cook-detail__btn cook-detail__btn--main' onClick={enterFlow}>
+            <Text className="cook-detail__btn cook-detail__btn--main" onClick={enterFlow}>
               进入做菜流程
             </Text>
           ) : null}
           {task.canPause ? (
-            <Text className='cook-detail__btn cook-detail__btn--main' onClick={() => void run('暂停', () => pauseCookingTask(task.id))}>
+            <Text
+              className="cook-detail__btn cook-detail__btn--main"
+              onClick={() => void run('暂停', () => pauseCookingTask(task.id))}
+            >
               暂停
             </Text>
           ) : null}
           {task.canResume ? (
-            <Text className='cook-detail__btn cook-detail__btn--main' onClick={() => void run('恢复', () => resumeCookingTask(task.id))}>
+            <Text
+              className="cook-detail__btn cook-detail__btn--main"
+              onClick={() => void run('恢复', () => resumeCookingTask(task.id))}
+            >
               继续做菜
             </Text>
           ) : null}
           {task.canComplete ? (
             <Text
-              className='cook-detail__btn cook-detail__btn--main'
+              className="cook-detail__btn cook-detail__btn--main"
               onClick={() =>
-                void confirmRun('完成任务', '确认这道菜已经做好？', '完成', () =>
-                  completeCookingTask(task.id)
-                )
+                void confirmRun('完成任务', '确认这道菜已经做好？', '完成', () => completeCookingTask(task.id))
               }
             >
               完成做菜

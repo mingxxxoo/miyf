@@ -1,5 +1,5 @@
-import {Text, View} from '@tarojs/components'
-import MiniIcon, {type MiniIconName} from '@/components/MiniIcon'
+import { Text, View } from '@tarojs/components'
+import MiniIcon, { type MiniIconName } from '@/components/MiniIcon'
 import './AccountMenuItem.scss'
 
 export interface AccountMenuItemProps {
@@ -12,30 +12,17 @@ export interface AccountMenuItemProps {
 }
 
 /** 账户列表行：身份切换 / 预约 / 退出等 */
-export default function AccountMenuItem({
-  icon,
-  title,
-  hint,
-  danger = false,
-  iconBg,
-  onClick
-}: AccountMenuItemProps) {
+export default function AccountMenuItem({ icon, title, hint, danger = false, iconBg, onClick }: AccountMenuItemProps) {
   return (
-    <View
-      className={`account-menu-item${danger ? ' account-menu-item--danger' : ''} ck-pressable`}
-      onClick={onClick}
-    >
-      <View
-        className='account-menu-item__ico'
-        style={iconBg ? { background: iconBg } : undefined}
-      >
-        <MiniIcon name={icon} size='sm' tone={danger ? 'danger' : 'pine'} />
+    <View className={`account-menu-item${danger ? ' account-menu-item--danger' : ''} ck-pressable`} onClick={onClick}>
+      <View className="account-menu-item__ico" style={iconBg ? { background: iconBg } : undefined}>
+        <MiniIcon name={icon} size="sm" tone={danger ? 'danger' : 'pine'} />
       </View>
-      <View className='account-menu-item__body'>
-        <Text className='account-menu-item__title'>{title}</Text>
-        {hint ? <Text className='account-menu-item__hint'>{hint}</Text> : null}
+      <View className="account-menu-item__body">
+        <Text className="account-menu-item__title">{title}</Text>
+        {hint ? <Text className="account-menu-item__hint">{hint}</Text> : null}
       </View>
-      <MiniIcon name='chevron' size='sm' tone='bare' />
+      <MiniIcon name="chevron" size="sm" tone="bare" />
     </View>
   )
 }

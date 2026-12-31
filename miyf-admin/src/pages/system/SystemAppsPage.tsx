@@ -1,67 +1,61 @@
-import { useCallback, useEffect, useState } from 'react';
-import {
-  Button,
-  Card,
-  Form,
-  Input,
-  InputNumber,
-  Select,
-  Space,
-  Typography,
-  message,
-} from 'antd';
-import { notifyError } from '@/api/errors';
-import { ENABLED_STATUS } from '@/constants/status';
-import { useSubmitting } from '@/hooks/useSubmitting';
-import { sysAppApi, type SysApp } from '@/modules/system/api';
-import {
-  EmptyState,
-  FormItem,
-  FormModal,
-  LoadingState,
-  PageHeader,
-  PageToolbar,
-  StatusBadge,
-} from '@/ui';
+import { useCallback, useEffect, useState } from 'react'
+import { Button, Descriptions, Drawer, Form, Input, InputNumber, message, Select, Space, Tag } from '@/ui/controls'
+import { notifyError } from '@/api/errors'
+import { ENABLED_STATUS } from '@/constants/status'
+import { useSubmitting } from '@/hooks/useSubmitting'
+import { type SysApp, sysAppApi } from '@/modules/system/api'
+import { FormDrawer, FormItem, PageHeader, StatusBadge } from '@/ui'
+import PageTable from '@/components/PageTable'
+import ListFilters from '@/ui/ListFilters'
+import { usePermissionStore } from '@/stores/permissionStore'
 
 /**
- * 应用管理：卡片网格展示，支持配置与启停。
+ * 应用管理：按授权区分查看详情、配置和启停。
  */
 export default function SystemAppsPage() {
-  const [loading, setLoading] = useState(false);
-  const [apps, setApps] = useState<SysApp[]>([]);
-  const [keyword, setKeyword] = useState('');
-  const [open, setOpen] = useState(false);
-  const [editing, setEditing] = useState<SysApp | null>(null);
-  const [form] = Form.useForm();
-  const { submitting, run } = useSubmitting();
-  const [statusTargetId, setStatusTargetId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false)
+  const [apps, setApps] = useState<SysApp[]>([])
+  const [keyword, setKeyword] = useState('')
+  const [status, setStatus] = useState<string>()
+  const [detail, setDetail] = useState<SysApp>()
+  const canCreate = usePermissionStore((s) => s.hasPermission('sys:app:create'))
+  const canUpdate = usePermissionStore((s) => s.hasPermission('sys:app:update'))
+  const filtered = apps.filter(
+    (app) =>
+      (!status || app.status === status) &&
+      [app.name, app.code, app.homePath].some((v) => v?.toLowerCase().includes(keyword.toLowerCase()))
+  )
+  const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState<SysApp | null>(null)
+  const [form] = Form.useForm()
+  const { submitting, run } = useSubmitting()
+  const [statusTargetId, setStatusTargetId] = useState<string | null>(null)
 
   const fetchData = useCallback(async () => {
-    setLoading(true);
+    setLoading(true)
     try {
-      setApps(await sysAppApi.list({ keyword: keyword.trim() || undefined }));
+      setApps(await sysAppApi.list())
     } catch (err) {
-      setApps([]);
-      notifyError(err, '加载失败');
+      setApps([])
+      notifyError(err, '加载失败')
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  }, [keyword]);
+  }, [])
 
   useEffect(() => {
-    void fetchData();
-  }, [fetchData]);
+    void fetchData()
+  }, [fetchData])
 
   const openCreate = () => {
-    setEditing(null);
-    form.resetFields();
-    form.setFieldsValue({ status: 'ENABLED', sortOrder: 0 });
-    setOpen(true);
-  };
+    setEditing(null)
+    form.resetFields()
+    form.setFieldsValue({ status: 'ENABLED', sortOrder: 0 })
+    setOpen(true)
+  }
 
   const openEdit = (row: SysApp) => {
-    setEditing(row);
+    setEditing(row)
     form.setFieldsValue({
       code: row.code,
       name: row.name,
@@ -69,14 +63,15 @@ export default function SystemAppsPage() {
       icon: row.icon,
       homePath: row.homePath,
       sortOrder: row.sortOrder ?? 0,
-      status: row.status,
-    });
-    setOpen(true);
-  };
+      status: row.status
+    })
+    setOpen(true)
+  }
 
   const handleSubmit = () =>
     run(async () => {
-      const values = await form.validateFields();
+      const values = await form.validateFields().catch(() => null)
+      if (!values) return
       try {
         const payload = {
           code: values.code as string,
@@ -85,27 +80,27 @@ export default function SystemAppsPage() {
           icon: values.icon as string | undefined,
           homePath: values.homePath as string | undefined,
           sortOrder: values.sortOrder as number | undefined,
-          status: values.status as string,
-        };
-        if (editing) {
-          await sysAppApi.update(editing.id, payload);
-          message.success('应用已更新');
-        } else {
-          await sysAppApi.create(payload);
-          message.success('应用已创建');
+          status: values.status as string
         }
-        setOpen(false);
-        await fetchData();
+        if (editing) {
+          await sysAppApi.update(editing.id, payload)
+          message.success('应用已更新')
+        } else {
+          await sysAppApi.create(payload)
+          message.success('应用已创建')
+        }
+        setOpen(false)
+        await fetchData()
       } catch (err) {
-        notifyError(err, '保存失败');
+        notifyError(err, '保存失败')
       }
-    });
+    })
 
   const toggleStatus = (row: SysApp) =>
     run(async () => {
-      setStatusTargetId(row.id);
+      setStatusTargetId(row.id)
       try {
-        const next = row.status === 'ENABLED' ? 'DISABLED' : 'ENABLED';
+        const next = row.status === 'ENABLED' ? 'DISABLED' : 'ENABLED'
         await sysAppApi.update(row.id, {
           code: row.code,
           name: row.name,
@@ -113,93 +108,146 @@ export default function SystemAppsPage() {
           icon: row.icon,
           homePath: row.homePath,
           sortOrder: row.sortOrder,
-          status: next,
-        });
-        message.success(next === 'ENABLED' ? '已启用' : '已停用');
-        await fetchData();
+          status: next
+        })
+        message.success(next === 'ENABLED' ? '已启用' : '已停用')
+        await fetchData()
       } catch (err) {
-        notifyError(err, '状态更新失败');
+        notifyError(err, '状态更新失败')
       } finally {
-        setStatusTargetId(null);
+        setStatusTargetId(null)
       }
-    });
+    })
 
   return (
     <div className="ck-page">
-      <PageHeader title="应用管理" description="管理系统内各业务应用入口" />
-      <PageToolbar
-        left={
-          <Input.Search
-            allowClear
-            placeholder="搜索编码 / 名称"
-            style={{ width: 240 }}
-            onSearch={setKeyword}
-            onChange={(e) => {
-              if (!e.target.value) setKeyword('');
-            }}
-          />
-        }
-        right={
-          <Button type="primary" onClick={openCreate}>
-            新增应用
-          </Button>
+      <PageHeader
+        title="应用管理"
+        extra={
+          canCreate && (
+            <Button type="primary" onClick={openCreate}>
+              新增应用
+            </Button>
+          )
         }
       />
-
-      {loading && !apps.length ? (
-        <LoadingState tip="加载应用中…" />
-      ) : !apps.length ? (
-        <EmptyState description="暂无应用" actionText="新增应用" onAction={openCreate} />
-      ) : (
-        <div className="sys-app-grid">
-          {apps.map((app) => (
-            <Card key={app.id} className="sys-app-card" loading={loading && !apps.length}>
-              <Space style={{ width: '100%', justifyContent: 'space-between' }} align="start">
-                <div>
-                  <Typography.Title level={5} style={{ margin: 0 }}>
-                    {app.name}
-                  </Typography.Title>
-                  <Typography.Text type="secondary">{app.code}</Typography.Text>
-                </div>
-                <StatusBadge code={app.status} map={ENABLED_STATUS} />
+      <PageTable<SysApp>
+        dataSource={filtered}
+        loading={loading}
+        excel={{
+          title: '应用管理',
+          filters: { keyword, status },
+          headers: ['应用名称', '应用编码', '默认入口', '菜单数', '权限数', '状态'],
+          cells: (a) => [
+            a.name,
+            a.code,
+            a.homePath ?? '',
+            a.menuCount ?? '',
+            a.permissionCount ?? '',
+            ENABLED_STATUS[a.status]?.text ?? a.status
+          ]
+        }}
+        toolbar={
+          <>
+            <ListFilters
+              keyword={keyword}
+              onKeyword={setKeyword}
+              placeholder="搜索应用名称、编码或入口"
+              statuses={ENABLED_STATUS}
+              status={status}
+              onStatus={setStatus}
+              loading={loading}
+              refresh={fetchData}
+              onReset={() => {
+                setKeyword('')
+                setStatus(undefined)
+              }}
+            />
+          </>
+        }
+        columns={[
+          {
+            title: '应用名称',
+            dataIndex: 'name',
+            sorter: (a, b) => a.name.localeCompare(b.name),
+            render: (_, a) => (
+              <Space>
+                {a.name}
+                {a.builtIn && <Tag>内置</Tag>}
               </Space>
-              <Typography.Paragraph
-                type="secondary"
-                ellipsis={{ rows: 2 }}
-                style={{ marginTop: 12, marginBottom: 0, minHeight: 44 }}
-              >
-                {app.description || '暂无描述'}
-              </Typography.Paragraph>
-              <div className="sys-app-card-meta">
-                <span>入口：{app.homePath || '—'}</span>
-                <span>菜单：{app.menuCount ?? 0}</span>
-                <span>权限：{app.permissionCount ?? 0}</span>
-              </div>
-              <Space style={{ marginTop: 16 }}>
-                <Button type="link" size="small" onClick={() => openEdit(app)}>
-                  配置
+            )
+          },
+          {
+            title: '应用编码',
+            dataIndex: 'code',
+            render: (v) => <code>{v}</code>,
+            sorter: (a, b) => a.code.localeCompare(b.code)
+          },
+          { title: '默认入口', dataIndex: 'homePath', render: (v) => v || '—' },
+          { title: '菜单数', dataIndex: 'menuCount', render: (v) => v ?? '—' },
+          { title: '权限数', dataIndex: 'permissionCount', render: (v) => v ?? '—' },
+          {
+            title: '状态',
+            dataIndex: 'status',
+            render: (v) => <StatusBadge code={v} map={ENABLED_STATUS} />
+          },
+          {
+            title: '操作',
+            render: (_, app) => (
+              <Space>
+                <Button type="link" onClick={() => setDetail(app)}>
+                  查看详情
                 </Button>
-                <Button
-                  type="link"
-                  size="small"
-                  loading={submitting && statusTargetId === app.id}
-                  onClick={() => void toggleStatus(app)}
-                >
-                  {app.status === 'ENABLED' ? '停用' : '启用'}
-                </Button>
+                {canUpdate && (
+                  <>
+                    <Button type="link" onClick={() => openEdit(app)}>
+                      配置
+                    </Button>
+                    <Button
+                      type="link"
+                      danger={app.status === 'ENABLED'}
+                      loading={submitting && statusTargetId === app.id}
+                      onClick={() => void toggleStatus(app)}
+                    >
+                      {app.status === 'ENABLED' ? '停用' : '启用'}
+                    </Button>
+                  </>
+                )}
               </Space>
-            </Card>
-          ))}
-        </div>
-      )}
-
-      <FormModal
+            )
+          }
+        ]}
+      />
+      <Drawer title="应用详情" width={520} open={!!detail} onClose={() => setDetail(undefined)}>
+        {detail && (
+          <Descriptions
+            column={1}
+            items={[
+              { key: 'name', label: '应用名称', children: detail.name },
+              { key: 'code', label: '应用编码', children: <code>{detail.code}</code> },
+              {
+                key: 'status',
+                label: '状态',
+                children: <StatusBadge code={detail.status} map={ENABLED_STATUS} />
+              },
+              { key: 'path', label: '默认入口', children: detail.homePath || '—' },
+              { key: 'menu', label: '菜单数', children: detail.menuCount ?? '—' },
+              { key: 'permissions', label: '权限数', children: detail.permissionCount ?? '—' },
+              { key: 'description', label: '应用描述', children: detail.description || '—' }
+            ]}
+          />
+        )}
+      </Drawer>
+      <FormDrawer
+        width={620}
+        columns={2}
         title={editing ? '配置应用' : '新增应用'}
-        open={open}
+        open={open && (editing ? canUpdate : canCreate)}
         form={form}
-        confirmLoading={submitting}
-        onOk={() => void handleSubmit()}
-        onCancel={() => setOpen(false)}
+        onSave={async () => {
+          await handleSubmit()
+        }}
+        onClose={() => setOpen(false)}
       >
         <FormItem name="code" label="编码" rules={[{ required: true, message: '请输入编码' }]}>
           <Input placeholder="如：kitchen" disabled={!!editing?.builtIn} />
@@ -220,14 +268,14 @@ export default function SystemAppsPage() {
           <Select
             options={[
               { value: 'ENABLED', label: '启用' },
-              { value: 'DISABLED', label: '停用' },
+              { value: 'DISABLED', label: '停用' }
             ]}
           />
         </FormItem>
         <FormItem name="description" label="描述" full>
           <Input.TextArea rows={2} />
         </FormItem>
-      </FormModal>
+      </FormDrawer>
     </div>
-  );
+  )
 }

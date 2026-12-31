@@ -23,11 +23,7 @@ function sliceDateLabel(raw?: string): string {
   return normalized.slice(5, 10)
 }
 
-export default function TrendSpark({
-  points,
-  unit,
-  accent = 'health'
-}: TrendSparkProps) {
+export default function TrendSpark({ points, unit, accent = 'health' }: TrendSparkProps) {
   const { bars, startLabel, endLabel } = useMemo(() => {
     const values = points
       .map((p) => (typeof p.value === 'number' ? p.value : null))
@@ -65,34 +61,28 @@ export default function TrendSpark({
 
   if (!bars.length) {
     return (
-      <View className='trend-spark trend-spark--empty'>
-        <Text className='trend-spark__empty-text'>暂无同步数据</Text>
+      <View className="trend-spark trend-spark--empty">
+        <Text className="trend-spark__empty-text">暂无同步数据</Text>
       </View>
     )
   }
 
   return (
     <View className={`trend-spark trend-spark--${accent}`}>
-      <View className='trend-spark__bars'>
+      <View className="trend-spark__bars">
         {bars.map((b) => (
-          <View
-            key={b.key}
-            className='trend-spark__col'
-            onClick={() => onBarTap(b.value)}
-          >
-            <View className='trend-spark__bar' style={{ height: `${b.height}rpx` }} />
+          <View key={b.key} className="trend-spark__col" onClick={() => onBarTap(b.value)}>
+            <View className="trend-spark__bar" style={{ height: `${b.height}rpx` }} />
           </View>
         ))}
       </View>
       {(startLabel || endLabel) && (
-        <View className='trend-spark__dates'>
-          <Text className='trend-spark__date'>{startLabel}</Text>
-          <Text className='trend-spark__date'>{endLabel}</Text>
+        <View className="trend-spark__dates">
+          <Text className="trend-spark__date">{startLabel}</Text>
+          <Text className="trend-spark__date">{endLabel}</Text>
         </View>
       )}
-      {unit ? (
-        <Text className='trend-spark__unit'>单位 {unit}</Text>
-      ) : null}
+      {unit ? <Text className="trend-spark__unit">单位 {unit}</Text> : null}
     </View>
   )
 }

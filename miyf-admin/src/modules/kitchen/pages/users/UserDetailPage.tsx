@@ -1,60 +1,60 @@
-import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { Card, Descriptions, Button, Spin, Space, Popconfirm, message } from 'antd';
-import { ArrowLeftOutlined } from '@ant-design/icons';
-import { userApi } from '@/api';
-import type { User } from '@/types';
-import { EmptyState, PageHeader, StatusBadge } from '@/ui';
-import { USER_STATUS } from '@/constants/status';
-import { notifyError } from '@/api/errors';
-import { usePermissionStore } from '@/stores/permissionStore';
+import { useEffect, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { Button, Card, Descriptions, message, Popconfirm, Space, Spin } from '@/ui/controls'
+import { ArrowLeftOutlined } from '@ant-design/icons'
+import { userApi } from '@/api'
+import type { User } from '@/types'
+import { EmptyState, PageHeader, StatusBadge } from '@/ui'
+import { USER_STATUS } from '@/constants/status'
+import { notifyError } from '@/api/errors'
+import { usePermissionStore } from '@/stores/permissionStore'
 
 export default function UserDetailPage() {
-  const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
-  const canUpdate = usePermissionStore((s) => s.hasPermission('user:update'));
-  const [loading, setLoading] = useState(true);
-  const [user, setUser] = useState<User | null>(null);
-  const [acting, setActing] = useState(false);
+  const { id } = useParams<{ id: string }>()
+  const navigate = useNavigate()
+  const canUpdate = usePermissionStore((s) => s.hasPermission('user:update'))
+  const [loading, setLoading] = useState(true)
+  const [user, setUser] = useState<User | null>(null)
+  const [acting, setActing] = useState(false)
 
   useEffect(() => {
-    if (!id) return;
-    let cancelled = false;
-    setLoading(true);
+    if (!id) return
+    let cancelled = false
+    setLoading(true)
     void (async () => {
       try {
-        const data = await userApi.detail(id);
-        if (!cancelled) setUser(data);
+        const data = await userApi.detail(id)
+        if (!cancelled) setUser(data)
       } catch {
         if (!cancelled) {
-          setUser(null);
-          message.warning('无法加载用户详情');
+          setUser(null)
+          message.warning('无法加载用户详情')
         }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setLoading(false)
       }
-    })();
+    })()
     return () => {
-      cancelled = true;
-    };
-  }, [id]);
+      cancelled = true
+    }
+  }, [id])
 
   const toggleStatus = async () => {
-    if (!user || !canUpdate) return;
-    const next = user.status === 'DISABLED' ? 'ENABLED' : 'DISABLED';
-    setActing(true);
+    if (!user || !canUpdate) return
+    const next = user.status === 'DISABLED' ? 'ENABLED' : 'DISABLED'
+    setActing(true)
     try {
-      const updated = await userApi.updateStatus(user.id, next);
-      setUser(updated);
-      message.success(next === 'DISABLED' ? '已禁用登录' : '已恢复登录');
+      const updated = await userApi.updateStatus(user.id, next)
+      setUser(updated)
+      message.success(next === 'DISABLED' ? '已禁用登录' : '已恢复登录')
     } catch (err) {
-      notifyError(err, '更新状态失败');
+      notifyError(err, '更新状态失败')
     } finally {
-      setActing(false);
+      setActing(false)
     }
-  };
+  }
 
-  const disabled = user?.status === 'DISABLED';
+  const disabled = user?.status === 'DISABLED'
 
   return (
     <div className="ck-page">
@@ -78,11 +78,7 @@ export default function UserDetailPage() {
                 <Space>
                   <Popconfirm
                     title={disabled ? '确认恢复该用户登录？' : '确认禁用该用户登录？'}
-                    description={
-                      disabled
-                        ? '解禁后可再次微信登录'
-                        : '禁用后微信登录将被拒绝，已发令牌立即失效'
-                    }
+                    description={disabled ? '解禁后可再次微信登录' : '禁用后微信登录将被拒绝，已发令牌立即失效'}
                     onConfirm={() => void toggleStatus()}
                   >
                     <Button danger={!disabled} loading={acting}>
@@ -109,5 +105,5 @@ export default function UserDetailPage() {
         )}
       </Spin>
     </div>
-  );
+  )
 }

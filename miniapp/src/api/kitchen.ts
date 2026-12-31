@@ -1,8 +1,7 @@
-import {del, get, post, put, uploadImageUrl} from '@/api/request'
-import {type DishTemplateIngredient, type DishTemplateStep, pageRecords, type PageResult} from '@/types'
-import {asId} from '@/utils/id'
-import {toAbsoluteResourceUrl, toResourceUrl} from '@/utils/resourceUrl'
-
+import { del, get, post, put, uploadImageUrl } from '@/api/request'
+import { type DishTemplateIngredient, type DishTemplateStep, pageRecords, type PageResult } from '@/types'
+import { asId } from '@/utils/id'
+import { toAbsoluteResourceUrl, toResourceUrl } from '@/utils/resourceUrl'
 
 export interface KitchenVo {
   id: string
@@ -73,9 +72,7 @@ function mapChefDish(raw: ChefDish): ChefDish {
     categoryId: raw.categoryId != null ? asId(raw.categoryId) : undefined,
     coverImage: toResourceUrl(cover) || undefined,
     coverUrl: toAbsoluteResourceUrl(cover) || undefined,
-    images: (raw.images || [])
-      .map((u) => toAbsoluteResourceUrl(u) || '')
-      .filter(Boolean),
+    images: (raw.images || []).map((u) => toAbsoluteResourceUrl(u) || '').filter(Boolean),
     recommend: Boolean(raw.recommend)
   }
 }
@@ -93,8 +90,7 @@ export async function activateOrSwitchRole(
   role: 'CHEF' | 'DINER',
   profile?: { chef?: boolean; diner?: boolean } | null
 ) {
-  const already =
-    (role === 'CHEF' && profile?.chef) || (role === 'DINER' && profile?.diner)
+  const already = (role === 'CHEF' && profile?.chef) || (role === 'DINER' && profile?.diner)
   if (already) {
     return switchRole(role)
   }
@@ -113,12 +109,7 @@ export async function fetchMyKitchen(): Promise<KitchenVo | null> {
   }
 }
 
-export async function saveMyKitchen(payload: {
-  name: string
-  intro?: string
-  status?: string
-  coverImage?: string
-}) {
+export async function saveMyKitchen(payload: { name: string; intro?: string; status?: string; coverImage?: string }) {
   return put<KitchenVo>('/api/my-kitchen', payload)
 }
 
@@ -171,22 +162,22 @@ export async function fetchChefDishes(pageNumber = 1): Promise<PageResult<ChefDi
 /** 菜品筛选和菜谱选择器均在本地检索，按服务端实际分页大小读取完整菜单。 */
 export async function fetchAllChefDishes(): Promise<ChefDish[]> {
   const first = await fetchChefDishes()
-  const dishes = new Map(pageRecords(first).map(dish => [dish.id, dish]))
+  const dishes = new Map(pageRecords(first).map((dish) => [dish.id, dish]))
   const pages = Math.ceil(first.total / (first.pageSize || 50))
   for (let page = 2; page <= pages; page++) {
     const records = pageRecords(await fetchChefDishes(page))
     if (!records.length) break
-    records.forEach(dish => dishes.set(dish.id, dish))
+    records.forEach((dish) => dishes.set(dish.id, dish))
   }
   return [...dishes.values()]
 }
 
 export async function createChefDish(payload: ChefDishSavePayload) {
-  return post<ChefDish>('/api/chef/dishes', {...payload}).then(mapChefDish)
+  return post<ChefDish>('/api/chef/dishes', { ...payload }).then(mapChefDish)
 }
 
 export async function updateChefDish(id: string, payload: ChefDishSavePayload) {
-  return put<ChefDish>(`/api/chef/dishes/${asId(id)}`, {...payload}).then(mapChefDish)
+  return put<ChefDish>(`/api/chef/dishes/${asId(id)}`, { ...payload }).then(mapChefDish)
 }
 
 export async function submitChefDish(id: string) {
@@ -326,21 +317,14 @@ export async function fetchChefCategories(): Promise<ChefCategory[]> {
   }))
 }
 
-export async function createChefCategory(payload: {
-  name: string
-  sortOrder?: number
-  status?: string
-}) {
+export async function createChefCategory(payload: { name: string; sortOrder?: number; status?: string }) {
   return post<ChefCategory>('/api/chef/categories', payload).then((c) => ({
     ...c,
     id: asId(c.id)
   }))
 }
 
-export async function updateChefCategory(
-  id: string,
-  payload: { name: string; sortOrder?: number; status?: string }
-) {
+export async function updateChefCategory(id: string, payload: { name: string; sortOrder?: number; status?: string }) {
   return put<ChefCategory>(`/api/chef/categories/${asId(id)}`, payload).then((c) => ({
     ...c,
     id: asId(c.id)

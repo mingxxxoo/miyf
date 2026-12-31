@@ -1,5 +1,5 @@
-import {post} from '@/api/request'
-import {asId, asOptionalId} from '@/utils/id'
+import { post } from '@/api/request'
+import { asId, asOptionalId } from '@/utils/id'
 
 /** 厨师端 AI 建菜抽取结果 */
 export interface ChefDishAiExtractResult {
@@ -149,25 +149,14 @@ function mapInsight(raw: OrderInsightAiResult): OrderInsightAiResult {
 }
 
 /** 文本/链接 → 菜品草稿（不落库） */
-export async function extractChefDishes(payload: {
-  text?: string
-  url?: string
-}): Promise<ChefDishAiExtractResult> {
-  const raw = await post<ChefDishAiExtractResult>(
-    '/api/chef/ai/dishes/extract',
-    payload,
-    { showLoading: true }
-  )
+export async function extractChefDishes(payload: { text?: string; url?: string }): Promise<ChefDishAiExtractResult> {
+  const raw = await post<ChefDishAiExtractResult>('/api/chef/ai/dishes/extract', payload, { showLoading: true })
   return mapExtract(raw || { degraded: true, dishes: [] })
 }
 
 /** 自然语言 → 预约草稿（不下单） */
 export async function draftOrderFromText(text: string): Promise<OrderDraftAiResult> {
-  const raw = await post<OrderDraftAiResult>(
-    '/api/ai/orders/draft',
-    { text },
-    { showLoading: true }
-  )
+  const raw = await post<OrderDraftAiResult>('/api/ai/orders/draft', { text }, { showLoading: true })
   return mapDraft(raw || { degraded: true, items: [], unmatched: [] })
 }
 

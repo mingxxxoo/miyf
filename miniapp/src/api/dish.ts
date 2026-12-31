@@ -1,8 +1,8 @@
-import {get} from '@/api/request'
-import type {Comment, Dish, PageResult, Recipe, RecipeStep} from '@/types'
-import {pageRecords} from '@/types'
-import {asId, asOptionalId} from '@/utils/id'
-import {toResourceUrl, toResourceUrlOrEmpty} from '@/utils/resourceUrl'
+import { get } from '@/api/request'
+import type { Comment, Dish, PageResult, Recipe, RecipeStep } from '@/types'
+import { pageRecords } from '@/types'
+import { asId, asOptionalId } from '@/utils/id'
+import { toResourceUrl, toResourceUrlOrEmpty } from '@/utils/resourceUrl'
 
 interface DishRaw {
   id: string

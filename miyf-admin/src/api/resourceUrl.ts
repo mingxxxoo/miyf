@@ -8,18 +8,18 @@
  * 统一改成同站相对路径 {@code /r/{id}?exp=&sig=}。
  */
 export function toResourceUrl(url?: string | null): string | undefined {
-  if (url == null) return undefined;
-  const trimmed = String(url).trim();
-  if (!trimmed) return undefined;
+  if (url == null) return undefined
+  const trimmed = String(url).trim()
+  if (!trimmed) return undefined
 
   const m = trimmed.match(
-    /(?:https?:\/\/[^/?#]+)?(?:\/media)?(\/r\/\d+)(?:\.(?:jpe?g|png|gif|webp|bmp|svg))?([?#].*)?$/i,
-  );
-  if (!m) return trimmed;
+    /(?:https?:\/\/[^/?#]+)?(?:\/media)?(\/r\/\d+)(?:\.(?:jpe?g|png|gif|webp|bmp|svg))?([?#].*)?$/i
+  )
+  if (!m) return trimmed
 
-  return m[1] + (m[2] ?? '');
+  return m[1] + (m[2] ?? '')
 }
 
 export function toResourceUrlOrEmpty(url?: string | null): string {
-  return toResourceUrl(url) ?? '';
+  return toResourceUrl(url) ?? ''
 }

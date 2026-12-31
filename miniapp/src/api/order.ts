@@ -1,8 +1,8 @@
-import {get, post} from '@/api/request'
-import type {Order, OrderItem, PageResult} from '@/types'
-import {pageRecords} from '@/types'
-import {asId, asOptionalId} from '@/utils/id'
-import {toResourceUrl} from '@/utils/resourceUrl'
+import { get, post } from '@/api/request'
+import type { Order, OrderItem, PageResult } from '@/types'
+import { pageRecords } from '@/types'
+import { asId, asOptionalId } from '@/utils/id'
+import { toResourceUrl } from '@/utils/resourceUrl'
 
 interface OrderItemRaw {
   id?: string

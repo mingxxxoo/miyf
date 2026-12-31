@@ -1,12 +1,12 @@
-import {Image, Input, ScrollView, Text, View} from '@tarojs/components'
-import Taro, {useDidShow, usePullDownRefresh, useReachBottom} from '@tarojs/taro'
-import {useRef, useState} from 'react'
-import {fetchDishTemplates} from '@/api/dishTemplate'
+import { Image, Input, ScrollView, Text, View } from '@tarojs/components'
+import Taro, { useDidShow, usePullDownRefresh, useReachBottom } from '@tarojs/taro'
+import { useRef, useState } from 'react'
+import { fetchDishTemplates } from '@/api/dishTemplate'
 import EmptyState from '@/components/EmptyState'
 import Loading from '@/components/Loading'
 import MiniIcon from '@/components/MiniIcon'
-import type {DishTemplate, DishTemplateStatus} from '@/types'
-import {formatDuration} from '@/utils/format'
+import type { DishTemplate, DishTemplateStatus } from '@/types'
+import { formatDuration } from '@/utils/format'
 import './library.scss'
 
 const PAGE_SIZE = 20
@@ -43,7 +43,7 @@ export default function DishLibraryPage() {
   const [tab, setTab] = useState<TabKey>('all')
   const [made, setMade] = useState<boolean | undefined>(undefined)
   const [keywordInput, setKeywordInput] = useState('')
-  const filtersRef = useRef<LibraryFilters>({tab: 'all', made: undefined, keyword: ''})
+  const filtersRef = useRef<LibraryFilters>({ tab: 'all', made: undefined, keyword: '' })
   const requestIdRef = useRef(0)
   const [failed, setFailed] = useState(false)
 
@@ -116,7 +116,7 @@ export default function DishLibraryPage() {
   }
 
   const applyFilters = (patch: Partial<LibraryFilters>) => {
-    const next: LibraryFilters = {...filtersRef.current, ...patch}
+    const next: LibraryFilters = { ...filtersRef.current, ...patch }
     filtersRef.current = next
     setTab(next.tab)
     setMade(next.made)
@@ -127,12 +127,12 @@ export default function DishLibraryPage() {
 
   const switchTab = (key: TabKey) => {
     if (tab === key) return
-    applyFilters({tab: key})
+    applyFilters({ tab: key })
   }
 
   const switchMade = (value: boolean | undefined) => {
     if (made === value) return
-    applyFilters({made: value})
+    applyFilters({ made: value })
   }
 
   const submitSearch = () => {
@@ -141,54 +141,61 @@ export default function DishLibraryPage() {
       void load(true, filtersRef.current)
       return
     }
-    applyFilters({keyword: next})
+    applyFilters({ keyword: next })
   }
 
   return (
-    <View className='tpl-page'>
-      <View className='tpl-page__hero'>
-        <View className='tpl-page__hero-copy'>
-          <Text className='tpl-page__hero-title'>厨房菜品库</Text>
-          <Text className='tpl-page__hero-desc'>全员共建 · 做菜前先选菜</Text>
+    <View className="tpl-page">
+      <View className="tpl-page__hero">
+        <View className="tpl-page__hero-copy">
+          <Text className="tpl-page__hero-title">厨房菜品库</Text>
+          <Text className="tpl-page__hero-desc">全员共建 · 做菜前先选菜</Text>
         </View>
-        <View className='tpl-page__hero-count'>
-          <Text className='tpl-page__hero-num'>{total}</Text>
-          <Text className='tpl-page__hero-unit'>道菜</Text>
+        <View className="tpl-page__hero-count">
+          <Text className="tpl-page__hero-num">{total}</Text>
+          <Text className="tpl-page__hero-unit">道菜</Text>
         </View>
       </View>
 
-      <View className='tpl-page__ai' onClick={openAiCreate}>
-        <View className='tpl-page__ai-icon'>
-          <MiniIcon name='spark' size='md' tone='primary' />
+      <View className="tpl-page__ai" onClick={openAiCreate}>
+        <View className="tpl-page__ai-icon">
+          <MiniIcon name="spark" size="md" tone="primary" />
         </View>
-        <View className='tpl-page__ai-copy'>
-          <Text className='tpl-page__ai-title'>AI 帮我建菜</Text>
-          <Text className='tpl-page__ai-desc'>拍照、贴文字或链接，自动整理成草稿</Text>
+        <View className="tpl-page__ai-copy">
+          <Text className="tpl-page__ai-title">AI 帮我建菜</Text>
+          <Text className="tpl-page__ai-desc">拍照、贴文字或链接，自动整理成草稿</Text>
         </View>
-        <Text className='tpl-page__ai-arrow'>→</Text>
+        <Text className="tpl-page__ai-arrow">→</Text>
       </View>
 
-      <View className='tpl-page__search'>
-        <MiniIcon name='dish' size='sm' tone='muted' />
+      <View className="tpl-page__search">
+        <MiniIcon name="dish" size="sm" tone="muted" />
         <Input
-          className='tpl-page__search-input'
+          className="tpl-page__search-input"
           value={keywordInput}
-          placeholder='搜菜名、食材或做法'
-          confirmType='search'
+          placeholder="搜菜名、食材或做法"
+          confirmType="search"
           onInput={(e) => setKeywordInput(e.detail.value)}
           onConfirm={submitSearch}
         />
-        {keywordInput && <Text className='tpl-page__clear' onClick={() => {
-          setKeywordInput('')
-          applyFilters({keyword: ''})
-        }}>清空</Text>}
-        <Text className='tpl-page__search-btn' onClick={submitSearch}>
+        {keywordInput && (
+          <Text
+            className="tpl-page__clear"
+            onClick={() => {
+              setKeywordInput('')
+              applyFilters({ keyword: '' })
+            }}
+          >
+            清空
+          </Text>
+        )}
+        <Text className="tpl-page__search-btn" onClick={submitSearch}>
           搜索
         </Text>
       </View>
 
-      <ScrollView scrollX className='tpl-page__tabs' showScrollbar={false}>
-        <View className='tpl-page__tabs-inner'>
+      <ScrollView scrollX className="tpl-page__tabs" showScrollbar={false}>
+        <View className="tpl-page__tabs-inner">
           {TABS.map((item) => (
             <Text
               key={item.key}
@@ -201,7 +208,7 @@ export default function DishLibraryPage() {
         </View>
       </ScrollView>
 
-      <View className='tpl-page__made'>
+      <View className="tpl-page__made">
         {[
           { value: undefined, label: '全部状态' },
           { value: false, label: '还没做过' },
@@ -218,53 +225,49 @@ export default function DishLibraryPage() {
       </View>
 
       {failed ? (
-        <EmptyState title='菜品库加载失败' actionText='重试' onAction={() => void load(true)} />
+        <EmptyState title="菜品库加载失败" actionText="重试" onAction={() => void load(true)} />
       ) : loading && list.length === 0 ? (
-        <Loading text='正在读取菜品库…' />
+        <Loading text="正在读取菜品库…" />
       ) : list.length === 0 ? (
         <EmptyState
-          title='菜品库还是空的'
-          description='把常做的菜建进来，下次直接选，不用再想'
-          actionText='创建第一道菜'
+          title="菜品库还是空的"
+          description="把常做的菜建进来，下次直接选，不用再想"
+          actionText="创建第一道菜"
           onAction={openCreate}
         />
       ) : (
-        <View className='tpl-page__list'>
+        <View className="tpl-page__list">
           {list.map((item) => (
-            <View key={item.id} className='tpl-card' onClick={() => openDetail(item)}>
-              <View className='tpl-card__cover'>
+            <View key={item.id} className="tpl-card" onClick={() => openDetail(item)}>
+              <View className="tpl-card__cover">
                 {item.coverUrl ? (
-                  <Image className='tpl-card__img' src={item.coverUrl} mode='aspectFill' lazyLoad />
+                  <Image className="tpl-card__img" src={item.coverUrl} mode="aspectFill" lazyLoad />
                 ) : (
-                  <View className='tpl-card__empty'>
-                    <MiniIcon name='dish' size='lg' tone='muted' />
+                  <View className="tpl-card__empty">
+                    <MiniIcon name="dish" size="lg" tone="muted" />
                   </View>
                 )}
-                <Text className={`tpl-card__status tpl-card__status--${item.status}`}>
-                  {STATUS_LABEL[item.status]}
-                </Text>
-                {item.made ? <Text className='tpl-card__made'>做过</Text> : null}
+                <Text className={`tpl-card__status tpl-card__status--${item.status}`}>{STATUS_LABEL[item.status]}</Text>
+                {item.made ? <Text className="tpl-card__made">做过</Text> : null}
               </View>
-              <View className='tpl-card__body'>
-                <Text className='tpl-card__name'>{item.name}</Text>
-                {item.description ? (
-                  <Text className='tpl-card__desc'>{item.description}</Text>
-                ) : null}
-                <View className='tpl-card__meta'>
-                  <Text className='tpl-card__meta-item'>
+              <View className="tpl-card__body">
+                <Text className="tpl-card__name">{item.name}</Text>
+                {item.description ? <Text className="tpl-card__desc">{item.description}</Text> : null}
+                <View className="tpl-card__meta">
+                  <Text className="tpl-card__meta-item">
                     {item.steps.length > 0 ? `${item.steps.length} 步` : '未配置步骤'}
                   </Text>
-                  <Text className='tpl-card__meta-item'>{formatDuration(item.estimatedTotalSeconds)}</Text>
+                  <Text className="tpl-card__meta-item">{formatDuration(item.estimatedTotalSeconds)}</Text>
                 </View>
-                <View className='tpl-card__foot'>
-                  <View className='tpl-card__tags'>
+                <View className="tpl-card__foot">
+                  <View className="tpl-card__tags">
                     {item.tags.slice(0, 3).map((tag) => (
-                      <Text key={tag} className='tpl-card__tag'>
+                      <Text key={tag} className="tpl-card__tag">
                         {tag}
                       </Text>
                     ))}
                   </View>
-                  <Text className='tpl-card__usage'>
+                  <Text className="tpl-card__usage">
                     {item.usageCount > 0 ? `做过 ${item.usageCount} 次` : item.creatorName || '待首次开做'}
                   </Text>
                 </View>
@@ -272,16 +275,16 @@ export default function DishLibraryPage() {
             </View>
           ))}
           {loadingMore ? (
-            <Text className='tpl-page__more'>加载中…</Text>
+            <Text className="tpl-page__more">加载中…</Text>
           ) : list.length >= total ? (
-            <Text className='tpl-page__more'>已经到底啦</Text>
+            <Text className="tpl-page__more">已经到底啦</Text>
           ) : null}
         </View>
       )}
 
-      <View className='tpl-fab' onClick={openCreate}>
-        <Text className='tpl-fab__plus'>＋</Text>
-        <Text className='tpl-fab__text'>建菜</Text>
+      <View className="tpl-fab" onClick={openCreate}>
+        <Text className="tpl-fab__plus">＋</Text>
+        <Text className="tpl-fab__text">建菜</Text>
       </View>
     </View>
   )

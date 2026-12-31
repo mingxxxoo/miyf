@@ -1,73 +1,81 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Card, Descriptions, Space, Spin, Steps, Table, message } from 'antd';
-import { ArrowLeftOutlined } from '@ant-design/icons';
-import { notifyError, orderApi } from '@/api';
-import type { Order, OrderStatus } from '@/types';
-import { ORDER_NEXT_STATUS, ORDER_STATUS, statusOf } from '@/constants/status';
-import { EmptyState, PageHeader, StatusBadge } from '@/ui';
+import { useEffect, useMemo, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { Button, Card, Descriptions, message, Space, Spin, Steps, Table } from '@/ui/controls'
+import { ArrowLeftOutlined } from '@ant-design/icons'
+import { notifyError, orderApi } from '@/api'
+import type { Order, OrderStatus } from '@/types'
+import { ORDER_NEXT_STATUS, ORDER_STATUS, statusOf } from '@/constants/status'
+import { EmptyState, PageHeader, StatusBadge } from '@/ui'
+import { useAuthStore } from '@/stores/authStore'
 
-const FLOW: OrderStatus[] = ['PENDING', 'CONFIRMED', 'PREPARING', 'READY', 'COMPLETED'];
+const FLOW: OrderStatus[] = ['PENDING', 'CONFIRMED', 'PREPARING', 'READY', 'COMPLETED']
 
-export default function OrderDetailPage() {
-  const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
-  const [loading, setLoading] = useState(true);
-  const [order, setOrder] = useState<Order | null>(null);
-  const [saving, setSaving] = useState(false);
+export default function OrderDetailPage({ orderId, onChanged }: { orderId?: string; onChanged?: () => void }) {
+  const { id = orderId } = useParams<{ id: string }>()
+  const permissions = useAuthStore((s) => s.permissions)
+  const navigate = useNavigate()
+  const [loading, setLoading] = useState(true)
+  const [order, setOrder] = useState<Order | null>(null)
+  const [saving, setSaving] = useState(false)
 
   const load = async () => {
-    if (!id) return;
-    setLoading(true);
+    if (!id) return
+    setLoading(true)
     try {
-      const data = await orderApi.detail(id);
-      setOrder(data);
+      const data = await orderApi.detail(id)
+      setOrder(data)
     } catch (err) {
-      setOrder(null);
-      notifyError(err, '无法加载预约详情');
+      setOrder(null)
+      notifyError(err, '无法加载预约详情')
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   useEffect(() => {
-    void load();
+    void load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+  }, [id])
 
-  const nextOptions = order ? ORDER_NEXT_STATUS[order.status] ?? [] : [];
+  const nextOptions = (order ? (ORDER_NEXT_STATUS[order.status] ?? []) : []).filter((next) => {
+    const action = next === 'CANCELLED' ? 'cancel' : next === 'COMPLETED' ? 'complete' : 'update'
+    return permissions.includes('*') || permissions.includes('kitchen:order:' + action)
+  })
 
   const stepCurrent = useMemo(() => {
-    if (!order) return 0;
-    if (order.status === 'CANCELLED') return -1;
-    const idx = FLOW.indexOf(order.status);
-    return idx >= 0 ? idx : 0;
-  }, [order]);
+    if (!order) return 0
+    if (order.status === 'CANCELLED') return -1
+    const idx = FLOW.indexOf(order.status)
+    return idx >= 0 ? idx : 0
+  }, [order])
 
   const handleStatus = async (next: OrderStatus) => {
-    if (!id) return;
-    setSaving(true);
+    if (!id) return
+    setSaving(true)
     try {
-      const updated = await orderApi.updateStatus(id, next);
-      setOrder(updated);
-      message.success(`状态已更新为「${statusOf(ORDER_STATUS, next).text}」`);
+      const updated = await orderApi.updateStatus(id, next)
+      setOrder(updated)
+      onChanged?.()
+      message.success(`状态已更新为「${statusOf(ORDER_STATUS, next).text}」`)
     } catch (err) {
-      notifyError(err, '更新失败');
+      notifyError(err, '更新失败')
     } finally {
-      setSaving(false);
+      setSaving(false)
     }
-  };
+  }
 
   return (
     <div className="ck-page">
-      <Button
-        type="link"
-        icon={<ArrowLeftOutlined />}
-        onClick={() => navigate('/kitchen/orders')}
-        style={{ marginBottom: 8, paddingLeft: 0 }}
-      >
-        返回预约列表
-      </Button>
+      {!orderId && (
+        <Button
+          type="link"
+          icon={<ArrowLeftOutlined />}
+          onClick={() => navigate('/kitchen/orders')}
+          style={{ marginBottom: 8, paddingLeft: 0 }}
+        >
+          返回预约列表
+        </Button>
+      )}
       <PageHeader
         title="预约详情"
         description={order ? `单号 ${order.orderNo}` : undefined}
@@ -92,7 +100,7 @@ export default function OrderDetailPage() {
 
       <Spin spinning={loading}>
         {!order && !loading ? (
-          <EmptyState description="未找到该预约单" actionText="返回列表" onAction={() => navigate('/kitchen/orders')} />
+          <EmptyState description="未找到该预约单" actionText="重新加载" onAction={() => void load()} />
         ) : order ? (
           <>
             <Card bordered={false} style={{ marginBottom: 16 }}>
@@ -103,7 +111,7 @@ export default function OrderDetailPage() {
                   size="small"
                   current={stepCurrent}
                   items={FLOW.map((s) => ({
-                    title: statusOf(ORDER_STATUS, s).text,
+                    title: statusOf(ORDER_STATUS, s).text
                   }))}
                   style={{ marginBottom: 24 }}
                 />
@@ -115,10 +123,14 @@ export default function OrderDetailPage() {
                   <StatusBadge code={order.status} map={ORDER_STATUS} />
                 </Descriptions.Item>
                 <Descriptions.Item label="创建时间">
-                  {String(order.createTime || '').replace('T', ' ').slice(0, 16) || '—'}
+                  {String(order.createTime || '')
+                    .replace('T', ' ')
+                    .slice(0, 16) || '—'}
                 </Descriptions.Item>
                 <Descriptions.Item label="更新时间">
-                  {String(order.lastModifyTime || '').replace('T', ' ').slice(0, 16) || '—'}
+                  {String(order.lastModifyTime || '')
+                    .replace('T', ' ')
+                    .slice(0, 16) || '—'}
                 </Descriptions.Item>
                 <Descriptions.Item label="备注" span={2}>
                   {order.remark || order.note || '无'}
@@ -134,7 +146,7 @@ export default function OrderDetailPage() {
                 columns={[
                   { title: '菜品', dataIndex: 'dishName' },
                   { title: '数量', dataIndex: 'quantity', width: 100 },
-                  { title: '备注', dataIndex: 'remark', render: (v?: string) => v || '—' },
+                  { title: '备注', dataIndex: 'remark', render: (v?: string) => v || '—' }
                 ]}
                 locale={{ emptyText: '无菜品明细' }}
               />
@@ -143,5 +155,5 @@ export default function OrderDetailPage() {
         ) : null}
       </Spin>
     </div>
-  );
+  )
 }

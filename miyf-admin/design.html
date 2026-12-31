@@ -1,0 +1,4178 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>miyf · 管理后台设计预览</title>
+<style>
+    * {
+        box-sizing: border-box
+    }
+
+    :root {
+        --green: #007858;
+        --ink: #172e32;
+        --muted: #637579;
+        --line: #e3eae9;
+        --pale: #e3f6ef;
+        --side: 218px
+    }
+
+    body {
+        margin: 0;
+        background: #f5f7f8;
+        color: var(--ink);
+        font: 14px/1.5 "Segoe UI", "Microsoft YaHei", sans-serif
+    }
+
+    button, input, select {
+        font: inherit;
+        color: inherit;
+        border: 0;
+        background: none;
+        min-width: 0
+    }
+
+    button, select {
+        cursor: pointer
+    }
+
+    button {
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        white-space: nowrap;
+        transition: .15s
+    }
+
+    button:hover, .link {
+        color: var(--green)
+    }
+
+    button:active {
+        transform: translateY(1px)
+    }
+
+    svg {
+        vertical-align: middle;
+        flex: none
+    }
+
+    img {
+        object-fit: cover;
+        vertical-align: middle
+    }
+
+    h1, h2, p {
+        margin: 0
+    }
+
+    h1 {
+        font-size: 25px;
+        letter-spacing: -.6px
+    }
+
+    h2 {
+        font-size: 17px
+    }
+
+    small, .sub {
+        color: var(--muted);
+        font-size: 12px
+    }
+
+    .row, .between, .tools {
+        display: flex;
+        align-items: center;
+        gap: 12px
+    }
+
+    .between {
+        justify-content: space-between
+    }
+
+    .tools {
+        gap: 8px;
+        flex-wrap: wrap
+    }
+
+    aside, header {
+        background: white;
+        position: fixed;
+        top: 0;
+        z-index: 4
+    }
+
+    aside {
+        width: var(--side);
+        bottom: 0;
+        display: flex;
+        flex-direction: column;
+        border-right: 1px solid var(--line);
+        padding: 0 14px;
+        z-index: 6
+    }
+
+    .brand {
+        height: 76px;
+        flex: none;
+        justify-content: flex-start;
+        padding-left: 12px;
+        font: bold 29px/1 Arial;
+        letter-spacing: -1.4px;
+        gap: 10px
+    }
+
+    .logo {
+        display: grid;
+        place-items: center;
+        background: var(--green);
+        color: white;
+        border-radius: 12px;
+        width: 36px;
+        height: 36px
+    }
+
+    nav {
+        overflow: auto;
+        scrollbar-width: thin;
+        flex: 1;
+        padding-bottom: 20px
+    }
+
+    nav button, .nav {
+        height: 43px;
+        width: 100%;
+        justify-content: flex-start;
+        gap: 13px;
+        border-radius: 9px;
+        padding: 0 14px;
+        color: #50605f;
+        margin: 1px 0
+    }
+
+    nav button:hover, .nav:hover, .item:hover, tbody tr:hover {
+        background: #f5f9f8
+    }
+
+    nav button.on {
+        background: var(--pale);
+        color: var(--green);
+        font-weight: 600
+    }
+
+    .navSection {
+        margin-top: 4px
+    }
+
+    .navSection .arrow {
+        margin-left: auto;
+        transition: transform .16s
+    }
+
+    .navSection[aria-expanded=true] .arrow {
+        transform: rotate(90deg)
+    }
+
+    .navSection[aria-expanded=true], .navSection.current {
+        color: var(--green);
+        font-weight: 600
+    }
+
+    .navChildren {
+        margin: 3px 0 7px 33px
+    }
+
+    .navChildren button {
+        font-size: 13px;
+        height: 37px;
+        padding-left: 13px
+    }
+
+    nav .navChildren button.on {
+        background: transparent;
+        box-shadow: none;
+        color: var(--green);
+        font-weight: 600
+    }
+
+    .navChildren button svg {
+        display: none
+    }
+
+    .badge {
+        background: #fff0e3;
+        color: #c76a19;
+        font-size: 12px;
+        border-radius: 7px;
+        padding: 1px 7px;
+        margin-left: auto
+    }
+
+    .account {
+        position: relative
+    }
+
+    .profile[aria-expanded=true] {
+        color: var(--green)
+    }
+
+    .profile[aria-expanded=true] > svg {
+        transform: rotate(180deg)
+    }
+
+    .accountPanel {
+        position: absolute;
+        right: 0;
+        top: calc(100% + 8px);
+        width: max-content;
+        padding: 4px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: #fff;
+        box-shadow: 0 10px 32px #183d3420
+    }
+
+    .accountPanel .nav {
+        display: flex;
+        font-size: 14px;
+        height: 36px;
+        gap: 8px;
+        padding: 0 12px;
+        margin: 0;
+        border-radius: 7px
+    }
+
+    .accountPanel .nav:hover {
+        color: var(--green);
+        background: var(--pale)
+    }
+
+    .accountPanel .logout {
+        color: #b4323a
+    }
+
+    .accountPanel .logout:hover {
+        background: #fff2f2;
+        color: #a1212a
+    }
+
+    .signedOut aside, .signedOut header, .signedOut #mask {
+        display: none
+    }
+
+    .signedOut main {
+        margin: 0;
+        padding: 20px
+    }
+
+    .signedOut #page {
+        min-height: calc(100dvh - 40px);
+        place-items: center
+    }
+
+    .loginCard {
+        width: min(400px, 100%);
+        display: grid;
+        gap: 16px
+    }
+
+    .loginCard .field {
+        margin: 0
+    }
+
+    .loginCard .btn {
+        height: 42px
+    }
+
+    header {
+        left: var(--side);
+        right: 0;
+        height: 66px;
+        padding: 0 30px;
+        border-bottom: 1px solid var(--line)
+    }
+
+    .crumbs {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-size: 14px;
+        white-space: nowrap
+    }
+
+    .crumbs .sidebarToggle {
+        margin-left: -7px;
+        color: #536966;
+        border-radius: 6px
+    }
+
+    .crumbs .sidebarToggle:hover {
+        color: var(--green);
+        background: #edf7f3
+    }
+
+    .crumbs .sidebarToggle:focus-visible {
+        outline: 1px solid var(--green);
+        outline-offset: -1px
+    }
+
+    .crumbParent {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        color: #687b7b
+    }
+
+    .crumbParent:before {
+        content: "";
+        height: 16px;
+        width: 1px;
+        background: #dce5e3;
+        margin: 0 7px 0 1px
+    }
+
+    .crumbParent svg {
+        color: #9aabaa
+    }
+
+    .crumbs [aria-current] {
+        font-weight: 600;
+        color: #243b39
+    }
+
+    .sidebarToggle svg {
+        transition: transform .18s
+    }
+
+    .sidebarToggle[aria-expanded=false] svg {
+        transform: scaleX(-1)
+    }
+
+    @media (min-width: 961px) {
+        .sidebarToggle .mobileLine {
+            display: none
+        }
+    }
+
+    @media (max-width: 960px) {
+        .sidebarToggle[aria-expanded=false] svg {
+            transform: none
+        }
+
+        .sidebarToggle .foldArrow {
+            display: none
+        }
+    }
+
+    @media (max-width: 640px) {
+        .crumbParent {
+            display: none
+        }
+
+        .crumbs {
+            gap: 6px
+        }
+    }
+
+    .icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        position: relative
+    }
+
+    .icon:hover, .search {
+        background: #f4f6f7
+    }
+
+    .search {
+        width: 212px;
+        height: 35px;
+        padding: 0 11px;
+        border-radius: 9px;
+        font-size: 13px;
+        color: #84918f
+    }
+
+    kbd {
+        margin-left: auto;
+        border: 1px solid #dfe5e4;
+        background: white;
+        border-radius: 5px;
+        font: 11px Arial;
+        padding: 2px 5px
+    }
+
+    .dot:after {
+        content: "";
+        background: #ff7955;
+        position: absolute;
+        top: 5px;
+        right: 7px;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        border: 1px solid white
+    }
+
+    .avatar {
+        width: 33px;
+        height: 33px;
+        border-radius: 50%
+    }
+
+    .profile {
+        border-left: 1px solid var(--line);
+        padding-left: 18px
+    }
+
+    main {
+        margin-left: var(--side);
+        padding: 92px 30px 40px
+    }
+
+    #page {
+        max-width: 1660px;
+        margin: auto;
+        display: grid;
+        gap: 20px;
+        grid-template-columns:minmax(0, 1fr)
+    }
+
+    .btn, input, select {
+        border: 1px solid #dfe6e5;
+        background: white;
+        border-radius: 8px;
+        padding: 0 13px;
+        height: 36px;
+        font-size: 13px
+    }
+
+    .btn:hover {
+        border-color: var(--green)
+    }
+
+    .primary {
+        background: var(--green);
+        color: white;
+        border-color: var(--green)
+    }
+
+    .primary:hover {
+        background: #007254;
+        color: white
+    }
+
+    .card {
+        background: white;
+        border: 1px solid var(--line);
+        box-shadow: 0 2px 4px #1a433304;
+        border-radius: 15px;
+        min-width: 0;
+        padding: 21px 23px
+    }
+
+    .metrics, .grid {
+        display: grid;
+        grid-template-columns:repeat(4, minmax(0, 1fr));
+        gap: 18px
+    }
+
+    .metric {
+        position: relative;
+        display: block;
+        text-align: left;
+        padding: 19px 21px;
+        overflow: hidden
+    }
+
+    .metric:hover {
+        border-color: #bedcd2;
+        transform: translateY(-2px)
+    }
+
+    .tile {
+        color: var(--tone);
+        background: color-mix(in srgb, var(--tone) 10%, white);
+        border-radius: 10px;
+        width: 34px;
+        height: 34px;
+        display: grid;
+        place-items: center
+    }
+
+    .metric .row {
+        gap: 10px;
+        color: #52615f;
+        font-weight: 500
+    }
+
+    .num {
+        display: block;
+        font: 600 32px/1.25 "Segoe UI", sans-serif;
+        letter-spacing: -1px;
+        margin: 9px 0 5px
+    }
+
+    .spark {
+        position: absolute;
+        width: 38%;
+        right: 6%;
+        bottom: 20px;
+        height: 48px
+    }
+
+    .grid {
+        grid-template-columns:1.8fr 1fr;
+        gap: 20px
+    }
+
+    .tabs {
+        display: inline-flex;
+        gap: 2px;
+        background: #f3f5f6;
+        padding: 3px;
+        border-radius: 8px
+    }
+
+    .tabs button {
+        color: #71807e;
+        font-size: 12px;
+        padding: 5px 12px;
+        border-radius: 6px
+    }
+
+    .tabs .on {
+        background: white;
+        color: var(--green);
+        font-weight: 600;
+        box-shadow: 0 1px 4px #173a3320
+    }
+
+    .legend {
+        font-size: 12px;
+        color: #677574;
+        margin: 18px 0 12px
+    }
+
+    .legend i {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #00a47a;
+        margin-right: -6px
+    }
+
+    .plot {
+        position: relative;
+        height: 230px;
+        margin: 0 12px 0 36px
+    }
+
+    .plot svg {
+        width: 100%;
+        height: calc(100% - 26px);
+        overflow: visible
+    }
+
+    .axis {
+        position: absolute;
+        color: #8a9798;
+        font-size: 11px;
+        white-space: nowrap;
+        pointer-events: none
+    }
+
+    .tip {
+        position: absolute;
+        pointer-events: none;
+        background: #183833;
+        color: white;
+        padding: 8px 12px;
+        font-size: 12px;
+        border-radius: 8px;
+        box-shadow: 0 4px 18px #1232;
+        z-index: 2
+    }
+
+    .rank {
+        display: grid;
+        gap: 3px;
+        margin-top: 12px
+    }
+
+    .item {
+        display: flex;
+        text-align: left;
+        justify-content: flex-start;
+        width: 100%;
+        padding: 7px 0;
+        gap: 13px;
+        border-radius: 8px
+    }
+
+    .thumb {
+        width: 48px;
+        height: 44px;
+        border-radius: 9px
+    }
+
+    .item strong {
+        margin-left: auto;
+        font-size: 15px
+    }
+
+    .place {
+        width: 20px;
+        text-align: center;
+        color: #899795;
+        font: bold italic 16px Arial
+    }
+
+    .star {
+        color: #ffad29
+    }
+
+    .link {
+        font-size: 13px;
+        gap: 4px
+    }
+
+    .link:hover {
+        text-decoration: underline
+    }
+
+    .tablebox {
+        overflow: auto;
+        margin: 16px -23px -12px
+    }
+
+    table {
+        border-collapse: collapse;
+        width: 100%;
+        text-align: left;
+        font-size: 13px;
+        white-space: nowrap
+    }
+
+    td, th {
+        padding: 14px 16px;
+        border-bottom: 1px solid #eef1f1
+    }
+
+    th {
+        background: #f7f9f9;
+        color: #71807f;
+        font-weight: 500;
+        padding-block: 11px
+    }
+
+    td:first-child, th:first-child {
+        padding-left: 24px
+    }
+
+    td:last-child, th:last-child {
+        text-align: right;
+        padding-right: 24px
+    }
+
+    tbody tr {
+        cursor: pointer
+    }
+
+    tr:last-child td {
+        border: none
+    }
+
+    .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 9px;
+        border-radius: 6px;
+        font-size: 12px;
+        background: var(--pale);
+        color: var(--green)
+    }
+
+    .pill:before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        background: currentColor;
+        border-radius: 50%
+    }
+
+    .gold {
+        background: #fff5e4;
+        color: #c98012
+    }
+
+    .blue {
+        background: #eef4ff;
+        color: #4078db
+    }
+
+    .gray {
+        background: #eff2f3;
+        color: #798582
+    }
+
+    dialog {
+        border: none;
+        border-radius: 18px;
+        padding: 26px;
+        width: min(460px, 94vw);
+        color: inherit;
+        box-shadow: 0 18px 80px #14272324
+    }
+
+    dialog::backdrop, #mask {
+        background: #112d2b52;
+        backdrop-filter: blur(2px)
+    }
+
+    dialog.drawer {
+        margin: 0 0 0 auto;
+        height: 100dvh;
+        max-height: none;
+        border-radius: 0
+    }
+
+    dialog .between {
+        margin-bottom: 18px
+    }
+
+    .field {
+        display: grid;
+        gap: 7px;
+        margin: 16px 0;
+        color: #556866
+    }
+
+    .field input, .field select, dialog input {
+        width: 100%;
+        height: 42px
+    }
+
+    .detail {
+        margin: 20px 0 28px
+    }
+
+    .detail div {
+        display: flex;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 15px 0;
+        border-bottom: 1px solid var(--line);
+        overflow-wrap: anywhere
+    }
+
+    .banner {
+        width: 100%;
+        height: 185px;
+        border-radius: 12px
+    }
+
+    #toast {
+        position: fixed;
+        bottom: 30px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 11px 20px;
+        border-radius: 10px;
+        background: #163831;
+        color: white;
+        z-index: 10
+    }
+
+    #mask {
+        position: fixed;
+        inset: 0;
+        z-index: 5;
+        display: none
+    }
+
+    @media (min-width: 961px) {
+        .mini {
+            --side: 76px
+        }
+
+        .mini aside span, .mini .badge {
+            display: none
+        }
+
+        .mini aside button {
+            padding: 0;
+            justify-content: center
+        }
+
+        .mini .navChildren, .mini .navSection .arrow {
+            display: none
+        }
+
+        .mini .navSection.current {
+            background: var(--pale)
+        }
+    }
+
+    @media (max-width: 1200px) {
+        :root {
+            --side: 190px
+        }
+
+        main, header {
+            padding-inline: 20px
+        }
+
+        .metrics {
+            gap: 12px
+        }
+
+        .metric {
+            padding: 16px
+        }
+
+        .spark {
+            width: 31%
+        }
+
+        .grid {
+            grid-template-columns:1.55fr 1fr
+        }
+
+        .item {
+            gap: 9px
+        }
+    }
+
+    @media (max-width: 960px) {
+        :root {
+            --side: 0px
+        }
+
+        aside {
+            width: 215px;
+            display: none
+        }
+
+        .mini aside {
+            display: flex
+        }
+
+        .mini #mask {
+            display: block
+        }
+
+        .grid {
+            grid-template-columns:1fr
+        }
+
+        .metrics {
+            grid-template-columns:1fr 1fr
+        }
+
+        .spark {
+            width: 40%
+        }
+    }
+
+    @media (max-width: 640px) {
+        header, main {
+            padding-inline: 13px
+        }
+
+        .search {
+            width: 32px;
+            background: none;
+            padding: 0
+        }
+
+        .hide, kbd, .profile span, .profile > svg {
+            display: none
+        }
+
+        .profile {
+            padding-left: 8px
+        }
+
+        .row {
+            gap: 8px
+        }
+
+        h1 {
+            font-size: 21px
+        }
+
+        h2 {
+            font-size: 16px
+        }
+
+        .card {
+            padding: 15px
+        }
+
+        .metric {
+            padding: 12px
+        }
+
+        .metric .row {
+            font-size: 12px;
+            gap: 6px
+        }
+
+        .spark {
+            bottom: 41px;
+            width: 33%;
+            height: 29px
+        }
+
+        .num {
+            font-size: 25px
+        }
+
+        .tabs button {
+            padding: 5px 8px
+        }
+
+        .tablebox {
+            margin-inline: -15px
+        }
+
+        .between {
+            flex-wrap: wrap
+        }
+
+        #page {
+            gap: 14px
+        }
+
+        main {
+            padding-top: 82px
+        }
+
+        .btn {
+            padding-inline: 9px
+        }
+
+        .tile {
+            width: 29px;
+            height: 29px
+        }
+    }
+
+    body {
+        font-variant-numeric: tabular-nums;
+        background: #f4f7f7
+    }
+
+    .brand {
+        color: #103e35
+    }
+
+    .logo, .primary {
+        background: linear-gradient(135deg, #009474, #007553);
+        box-shadow: 0 3px 7px #0078581c
+    }
+
+    .on svg {
+        stroke-width: 2.1
+    }
+
+    nav button.on {
+        box-shadow: inset 3px 0 #009876
+    }
+
+    .rank .item > div {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap
+    }
+
+    .item img, .item strong, .place {
+        flex: none
+    }
+
+    .item strong:after {
+        content: "";
+        display: block;
+        height: 4px;
+        border-radius: 6px;
+        margin-top: 6px;
+        background: linear-gradient(to right, #56b99d var(--ratio), #e8f3ef var(--ratio))
+    }
+
+    .item strong {
+        min-width: 60px;
+        text-align: right
+    }
+
+    .card {
+        box-shadow: 0 2px 5px #122c2a04, 0 5px 18px #122c2a02
+    }
+
+    .card.metric {
+        background: linear-gradient(125deg, white 54%, color-mix(in srgb, var(--tone) 4%, white))
+    }
+
+    .btn:disabled, .icon:disabled {
+        opacity: .42;
+        pointer-events: none
+    }
+
+    input:hover, select:hover {
+        border-color: #9ab9b0
+    }
+
+    :focus-visible {
+        outline: 3px solid #3ca98854;
+        outline-offset: 2px
+    }
+
+    input:focus, select:focus {
+        outline: none;
+        border-color: #008866;
+        box-shadow: 0 0 0 3px #00886616
+    }
+
+    input[type=checkbox] {
+        width: 16px;
+        height: 16px;
+        accent-color: var(--green);
+        vertical-align: middle;
+        margin: 0;
+        cursor: pointer
+    }
+
+    .list {
+        padding: 0;
+        overflow: hidden
+    }
+
+    .bar, .pages, .selection {
+        padding: 16px 20px;
+        flex-wrap: wrap
+    }
+
+    .bar .tools {
+        max-width: 100%
+    }
+
+    .pages .icon {
+        border: 1px solid var(--line)
+    }
+
+    .pages .on {
+        background: var(--pale);
+        border-color: #9bd3bd;
+        color: var(--green)
+    }
+
+    .listTools {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        margin-left: auto;
+        color: #545d65
+    }
+
+    .listTools .icon {
+        height: 34px;
+        width: 34px;
+        border: 0
+    }
+
+    .listTools .icon:hover {
+        color: var(--green);
+        background: var(--pale)
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .listTools .busy svg {
+            animation: spin .45s ease-out
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg)
+            }
+        }
+    }
+
+    .find {
+        display: flex;
+        align-items: center;
+        position: relative;
+        max-width: 100%
+    }
+
+    .find svg {
+        position: absolute;
+        left: 11px;
+        color: var(--muted)
+    }
+
+    .find input {
+        padding-left: 36px;
+        width: 244px;
+        max-width: 100%
+    }
+
+    .statusTabs {
+        display: flex;
+        gap: 25px;
+        overflow: auto;
+        padding: 0 20px;
+        border-bottom: 1px solid var(--line);
+        scrollbar-width: thin
+    }
+
+    .statusTabs button {
+        flex: none;
+        height: 54px;
+        border-bottom: 2px solid transparent;
+        font-size: 13px;
+        color: #546469
+    }
+
+    .statusTabs b {
+        font-size: 11px;
+        padding: 1px 6px;
+        background: #f1f4f5;
+        border-radius: 6px
+    }
+
+    .statusTabs .on {
+        border-color: #008964;
+        color: var(--green);
+        font-weight: 600
+    }
+
+    .statusTabs .on b, .selection {
+        background: var(--pale);
+        color: var(--green)
+    }
+
+    .selection {
+        font-size: 13px;
+        padding-block: 10px
+    }
+
+    .selection .link {
+        font-weight: 600
+    }
+
+    .list .tablebox {
+        margin: 0;
+        max-height: 62vh
+    }
+
+    th {
+        color: #53656a;
+        background: #f5f8f8;
+        position: sticky;
+        top: 0;
+        z-index: 1
+    }
+
+    th, td {
+        padding-inline: 12px
+    }
+
+    .list td, .list th {
+        padding-block: var(--space, 14px)
+    }
+
+    .list tr.selected {
+        background: #eefaf6
+    }
+
+    .list tr:hover {
+        background: #f2f8f6
+    }
+
+    .list td:last-child, .list th:last-child {
+        position: sticky;
+        right: 0;
+        box-shadow: -4px 0 6px -5px #17383130
+    }
+
+    .list tbody tr {
+        background: white
+    }
+
+    .list td:last-child {
+        background: inherit
+    }
+
+    .list th:last-child {
+        z-index: 2
+    }
+
+    .list th button {
+        gap: 4px
+    }
+
+    .sort {
+        color: #94a6a9
+    }
+
+    .sorted {
+        color: var(--green)
+    }
+
+    .food {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        margin-right: 10px;
+        transition: .2s
+    }
+
+    .cell {
+        display: inline-block;
+        max-width: 200px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        vertical-align: middle
+    }
+
+    .gold {
+        color: #9a5b0a;
+        background: #fff3dd
+    }
+
+    .blue {
+        color: #325fb2
+    }
+
+    .gray {
+        color: #596a72
+    }
+
+    .red {
+        color: #b4323a;
+        background: #ffeded
+    }
+
+    .pages {
+        border-top: 1px solid var(--line);
+        color: #57696b;
+        font-size: 13px
+    }
+
+    .pages .icon {
+        width: 31px;
+        height: 31px
+    }
+
+    .pages select {
+        height: 32px
+    }
+
+    .empty {
+        text-align: center;
+        color: var(--muted);
+        padding: 60px 10px
+    }
+
+    .empty p {
+        margin: 12px 0
+    }
+
+    .option {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 0;
+        cursor: pointer
+    }
+
+    .drawer .tools {
+        position: sticky;
+        bottom: 0;
+        background: white;
+        border-top: 1px solid var(--line);
+        padding-top: 16px
+    }
+
+    .drawer .tools:empty {
+        display: none
+    }
+
+    .drawer .tools button {
+        flex: 1;
+        height: 42px
+    }
+
+    .detail div {
+        align-items: center;
+        text-align: right
+    }
+
+    .detail span {
+        flex: none
+    }
+
+    #found {
+        max-height: 56vh;
+        overflow: auto;
+        margin-top: 12px
+    }
+
+    .danger {
+        color: #b4323a
+    }
+
+    .danger:hover {
+        color: #a1212a;
+        border-color: #e6abae;
+        background: #fff5f5
+    }
+
+    .mobileRows {
+        display: none
+    }
+
+    .mobileRow {
+        border-top: 1px solid var(--line);
+        padding: var(--space) 14px;
+        cursor: pointer
+    }
+
+    .mobileRow.selected {
+        background: #effbf6
+    }
+
+    .mobileRow .between {
+        margin-bottom: 8px;
+        font-size: 12px
+    }
+
+    .mobileRow .row {
+        min-width: 0
+    }
+
+    .mobileRow strong {
+        font-weight: 600;
+        font-size: 14px
+    }
+
+    .mobileRow .food {
+        margin: 0;
+        width: 40px;
+        height: 40px
+    }
+
+    .mobileRow .cell {
+        max-width: 150px
+    }
+
+    .mobileRow .sub {
+        margin-top: 5px;
+        overflow-wrap: anywhere
+    }
+
+    .mobileSelect {
+        padding: 9px 14px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 12px
+    }
+
+    .mobileSelect select {
+        height: 30px
+    }
+
+    @media (max-width: 640px) {
+        .bar, .pages, .selection {
+            padding: 12px
+        }
+
+        .bar > .tools:first-child, .find, .find input {
+            width: 100%
+        }
+
+        .statusTabs {
+            padding: 0 12px;
+            gap: 18px
+        }
+
+        .statusTabs button {
+            height: 46px
+        }
+
+        td:first-child, th:first-child {
+            padding-left: 14px
+        }
+
+        td:last-child, th:last-child {
+            padding-right: 14px
+        }
+
+        .pages {
+            gap: 8px
+        }
+
+        .pages .tools {
+            gap: 5px
+        }
+
+        .pages select {
+            padding: 0 6px
+        }
+
+        .list .tablebox {
+            display: none
+        }
+
+        .mobileRows {
+            display: block
+        }
+
+        .statusTabs {
+            scrollbar-width: none
+        }
+
+        .statusTabs::-webkit-scrollbar {
+            display: none
+        }
+
+        .bar {
+            align-items: center;
+            gap: 8px;
+            justify-content: flex-start
+        }
+
+        .bar > .tools {
+            display: contents
+        }
+
+        .listTools {
+            gap: 0
+        }
+
+        .mobileRow .sub {
+            margin: 0;
+            line-height: 1.65
+        }
+
+        .mobileRow .sub b {
+            display: block;
+            color: var(--ink);
+            font-weight: 500
+        }
+
+        .mobileRow .sub i {
+            font-style: normal;
+            display: inline-block
+        }
+
+        .mobileRow .sub {
+            min-width: 0
+        }
+
+        .mobileRow .row {
+            overflow: hidden
+        }
+
+        .mobileRow .food {
+            flex: none
+        }
+
+        .mobileRow .cell {
+            max-width: 130px
+        }
+
+        .mobileRow .between {
+            gap: 6px
+        }
+
+        .mobileRow .row:has(input) {
+            overflow: visible
+        }
+
+        .mobileRow .row:has(input) strong {
+            font-size: 13px
+        }
+
+        .mobileRow .row:has(input) input {
+            flex: none
+        }
+
+        .mobileRow .link {
+            gap: 0
+        }
+
+        .mobileRow .pill {
+            flex: none
+        }
+
+        .bar .icon {
+            width: 32px
+        }
+
+        .bar .btn {
+            gap: 4px
+        }
+
+        .selection {
+            flex-wrap: wrap
+        }
+
+        .plot {
+            margin-left: 28px
+        }
+
+        .axis {
+            font-size: 10px
+        }
+
+        .metric small {
+            font-size: 11px
+        }
+
+        .metric .spark {
+            width: 30%
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        * {
+            transition: none !important
+        }
+    }
+
+    .dishActions {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap
+    }
+
+    .mobileRow .dishActions {
+        border-top: 1px solid var(--line);
+        margin-top: 12px;
+        padding: 10px 4px 0
+    }
+
+    td .dishActions {
+        flex-wrap: nowrap;
+        justify-content: flex-end;
+        gap: 12px
+    }
+
+    td .dishActions .push {
+        margin-left: 0
+    }
+
+    .list:has(.dishActions) :is(th,td) {
+        padding-inline: 9px
+    }
+
+    .list:has(.dishActions) :is(th,td):first-child {
+        padding-left: 18px;
+        width: 44px
+    }
+
+    .list:has(.dishActions) :is(th,td):last-child {
+        padding-right: 18px;
+        width: 1%
+    }
+
+    .dishActions .btn {
+        height: 31px;
+        padding: 0 11px
+    }
+
+    .dishActions .push {
+        margin-left: auto
+    }
+
+    .statusTabs .divider {
+        width: 1px;
+        height: 18px;
+        flex: none;
+        background: var(--line);
+        align-self: center
+    }
+
+    .dishActions .link.danger {
+        color: #b4323a
+    }
+
+    .reason {
+        background: #fff3ef;
+        color: #983e2e;
+        padding: 10px 12px;
+        border-radius: 8px;
+        overflow-wrap: anywhere;
+        font-size: 13px;
+        margin: 12px 0
+    }
+
+    textarea {
+        font: inherit;
+        border: 1px solid #dfe6e5;
+        border-radius: 8px;
+        padding: 10px;
+        resize: vertical;
+        width: 100%
+    }
+
+    .dishPrompt {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 16px 0;
+        overflow-wrap: anywhere
+    }
+
+    .dishPrompt img {
+        flex: none
+    }
+
+    .dishPrompt small {
+        display: block;
+        margin-top: 4px
+    }
+
+    .ingredientMark {
+        display: inline-grid;
+        place-items: center;
+        vertical-align: middle;
+        width: 34px;
+        height: 34px;
+        background: #f4f7f5;
+        border-radius: 9px;
+        margin-right: 9px
+    }
+
+    .ingredientMark svg, .ingredientMark img {
+        width: 27px;
+        height: 27px;
+        object-fit: contain
+    }
+
+    .catalogNote {
+        background: #eef8f4;
+        padding: 12px 18px;
+        color: #376657;
+        font-size: 13px
+    }
+
+    .catalogForm .field {
+        margin: 12px 0
+    }
+
+    .catalogForm .row .field {
+        flex: 1;
+        min-width: 0
+    }
+
+    .catalogForm .tools {
+        padding-bottom: 6px
+    }
+
+    .catalogForm input[type=file] {
+        padding: 8px
+    }
+
+    .catalogForm input::file-selector-button {
+        background: var(--pale);
+        color: var(--green);
+        border: 0;
+        border-radius: 5px;
+        padding: 4px 9px;
+        cursor: pointer
+    }
+
+    .catalogForm .reason:empty {
+        display: none
+    }
+
+    .catalogForm .option {
+        justify-content: space-between
+    }
+
+    .catalogForm input[type=checkbox] {
+        appearance: none;
+        width: 38px;
+        height: 22px;
+        background: #a7b5b2;
+        border: 0;
+        border-radius: 12px;
+        padding: 3px
+    }
+
+    .catalogForm input[type=checkbox]:checked {
+        background: var(--green)
+    }
+
+    .catalogForm input[type=checkbox]:before {
+        content: '';
+        display: block;
+        background: white;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%
+    }
+
+    .catalogForm input[type=checkbox]:checked:before {
+        transform: translateX(16px)
+    }
+
+    .list .catalogCategory {
+        max-width: 140px
+    }
+
+    .iamFilters {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap
+    }
+
+    .iamFilters select {
+        min-width: 126px
+    }
+
+    .iamActions {
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        justify-content: flex-end
+    }
+
+    .iamActions .danger {
+        color: #b4323a
+    }
+
+    .mobileRow .iamActions {
+        margin-top: 10px
+    }
+
+    .iamModules {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        max-width: 240px;
+        min-width: 90px
+    }
+
+    .iamModules span {
+        background: #f0f5f5;
+        padding: 2px 7px;
+        border-radius: 5px;
+        color: #496463;
+        font-size: 12px
+    }
+
+    .iamModules .matched {
+        color: var(--green);
+        background: var(--pale)
+    }
+
+    .iamCodeCell {
+        font: 12px Consolas, monospace;
+        color: #556d73
+    }
+
+    dialog.drawer:has(.iamLayout) {
+        width: min(620px, 100vw);
+        padding: 0
+    }
+
+    dialog.drawer:has(.iamLayout) > .between {
+        padding: 16px 22px;
+        margin: 0;
+        border-bottom: 1px solid var(--line)
+    }
+
+    .iamLayout {
+        display: flex;
+        flex-direction: column;
+        overflow-wrap: anywhere;
+        min-height: calc(100dvh - 67px)
+    }
+
+    .iamLayout .tools {
+        position: static;
+        padding: 0;
+        border: 0;
+        background: none
+    }
+
+    .iamLayout .tools button {
+        flex: none;
+        height: 34px
+    }
+
+    .iamLayout .between {
+        margin: 0
+    }
+
+    .iamLayout h2 {
+        font-size: 16px
+    }
+
+    .iamLayout .icon {
+        width: 30px;
+        height: 30px;
+        color: #617677
+    }
+
+    .iamLayout .icon:hover {
+        background: #e6f3ee;
+        color: var(--green)
+    }
+
+    .iamLayout .between {
+        flex-wrap: wrap;
+        gap: 10px
+    }
+
+    .iamLayout .find {
+        margin: 12px 4px
+    }
+
+    .iamLayout .find input {
+        width: 100%;
+        font-size: 12px
+    }
+
+    .iamTree {
+        overflow: auto;
+        scrollbar-width: thin;
+        scrollbar-color: #cfdbd8 transparent
+    }
+
+    .iamTree {
+        min-height: 0;
+        padding: 0 4px 8px
+    }
+
+    .iamTree summary, .iamLeaf {
+        list-style: none;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        width: 100%;
+        padding: 10px 9px;
+        cursor: pointer;
+        border-radius: 8px;
+        text-align: left;
+        justify-content: flex-start;
+        font-size: 13px
+    }
+
+    .iamTree summary {
+        font-weight: 600
+    }
+
+    .iamTree summary::-webkit-details-marker {
+        display: none
+    }
+
+    .iamTree summary > svg:first-child {
+        transition: transform .16s;
+        color: var(--muted)
+    }
+
+    .iamTree details[open] > summary > svg:first-child {
+        transform: rotate(90deg)
+    }
+
+    .iamTree summary:hover, .iamLeaf:hover {
+        background: #eef4f3
+    }
+
+    .iamLeaf {
+        color: #475e60;
+        margin: 2px 0;
+        gap: 11px
+    }
+
+    .iamTree small {
+        margin-left: auto;
+        white-space: nowrap;
+        font-weight: 500;
+        font-size: 11px;
+        color: #637b7b
+    }
+
+    .iamLeaf span, .iamHeading .row > div {
+        white-space: normal;
+        min-width: 0
+    }
+
+    .iamLayout code {
+        font: 12px/1.5 Consolas, monospace;
+        color: #687c80;
+        display: block;
+        margin-top: 2px
+    }
+
+    .iamHeading {
+        padding: 16px 24px;
+        border-bottom: 1px solid var(--line)
+    }
+
+    .iamHeading .row {
+        min-width: 0;
+        flex: 1
+    }
+
+    .iamHeading h2 {
+        font-size: 17px;
+        line-height: 1.4
+    }
+
+    .iamHeading .sub {
+        margin-top: 4px
+    }
+
+    .iamMark {
+        width: 46px;
+        height: 46px;
+        border-radius: 14px;
+        display: grid;
+        place-items: center;
+        flex: none;
+        background: var(--pale);
+        color: var(--green)
+    }
+
+    .iamMark.alt {
+        color: #476fc2;
+        background: #edf3ff
+    }
+
+    .iamMark.tiny {
+        width: 29px;
+        height: 29px;
+        border-radius: 8px
+    }
+
+    .iamMark.medium {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px
+    }
+
+    .iamHeading .danger {
+        color: #be5358
+    }
+
+    .iamLayout .iamHeading > p {
+        width: 100%;
+        max-height: 62px;
+        overflow: auto
+    }
+
+    .iamBody {
+        padding: 20px 26px;
+        overflow: auto;
+        display: grid;
+        gap: 18px
+    }
+
+    .iamBody .field {
+        margin: 0;
+        font-size: 13px;
+        min-width: 0
+    }
+
+    .iamBody input {
+        width: 100%;
+        height: 39px
+    }
+
+    .iamFields {
+        display: grid;
+        grid-template-columns:1fr 105px;
+        gap: 14px
+    }
+
+    .iamCode {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 10px;
+        border-radius: 8px;
+        background: #f4f7f7
+    }
+
+    .iamCode code {
+        margin: 0;
+        flex: 1;
+        color: #495e60;
+        font-size: 13px
+    }
+
+    .iamRefs {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px
+    }
+
+    .iamRefs button {
+        height: auto;
+        padding: 6px 10px;
+        white-space: normal;
+        color: var(--green);
+        background: var(--pale);
+        border: none
+    }
+
+    .iamRefs > small {
+        margin-right: 8px
+    }
+
+    .cacheInfo {
+        color: #617676;
+        font-size: 12px
+    }
+
+    .cacheInfo:before {
+        content: '';
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #13956b;
+        margin-right: 6px;
+        vertical-align: 2px
+    }
+
+    .iamLayout .iamFoot {
+        position: sticky;
+        bottom: 0;
+        border-top: 1px solid var(--line);
+        margin-top: auto;
+        padding: 15px 22px;
+        flex: none;
+        background: white
+    }
+
+    .grantTools {
+        padding: 16px 26px;
+        display: flex;
+        align-items: center;
+        gap: 10px
+    }
+
+    .grantTools .find {
+        margin: 0 0 0 auto;
+        width: min(52%, 280px)
+    }
+
+    #grants {
+        padding: 0 26px 16px;
+        flex: 1;
+        min-height: 110px
+    }
+
+    #grants > details > summary {
+        padding: 9px 12px;
+        margin-bottom: 10px;
+        background: #f1f7f5;
+        color: #265f52
+    }
+
+    #grants details details {
+        border-bottom: 1px solid var(--line);
+        padding: 3px 0
+    }
+
+    #grants details details summary {
+        padding: 9px 12px
+    }
+
+    #grants details details > div {
+        display: grid;
+        grid-template-columns:repeat(auto-fit, minmax(125px, 1fr));
+        gap: 2px;
+        padding: 0 0 8px 26px
+    }
+
+    #grants .iamLeaf {
+        margin: 0;
+        padding: 7px 9px;
+        color: #304647
+    }
+
+    #grants .iamLeaf:hover {
+        background: #f1f8f5
+    }
+
+    #grants .iamLeaf:has(:checked) {
+        color: #00694e
+    }
+
+    #grants input {
+        appearance: none;
+        flex: none;
+        padding: 0;
+        width: 17px;
+        height: 17px;
+        border-radius: 5px;
+        border: 1px solid #bdceca;
+        background: white;
+        display: grid;
+        place-items: center
+    }
+
+    #grants input:checked, #grants input:indeterminate {
+        background: var(--green);
+        border-color: var(--green)
+    }
+
+    #grants input:checked:after {
+        content: '';
+        width: 7px;
+        height: 4px;
+        border: solid white;
+        border-width: 0 0 2px 2px;
+        transform: rotate(-45deg) translateY(-1px)
+    }
+
+    #grants input:indeterminate:after {
+        content: '';
+        width: 8px;
+        border-bottom: 2px solid white
+    }
+
+    #grants summary small {
+        color: var(--green);
+        font-size: 12px
+    }
+
+    #grantCount b {
+        color: var(--green);
+        font-size: 16px;
+        margin-inline: 3px
+    }
+
+    #grantCount em {
+        font-style: normal;
+        color: #a86912;
+        margin-left: 8px
+    }
+
+    .iamTree .empty {
+        padding: 28px 0
+    }
+
+    @media (min-width: 901px) and (max-width: 1090px) {
+        .iamHeading, .grantTools, .iamFoot, #grants {
+            padding-inline: 15px
+        }
+    }
+
+    @media (max-width: 900px) {
+        .iamHeading, .iamFoot, .grantTools, .iamBody, #grants {
+            padding: 14px
+        }
+
+        .iamHeading h2 {
+            font-size: 17px
+        }
+
+        .iamHeading .row {
+            min-width: 170px
+        }
+
+        #grants {
+            overflow: visible;
+            flex: none;
+            padding-top: 0
+        }
+
+        .iamFoot {
+            position: sticky;
+            bottom: 0;
+            box-shadow: 0 -4px 12px #17383106
+        }
+    }
+
+    @media (max-width: 600px) {
+        #grants details details > div {
+            grid-template-columns:repeat(2, minmax(0, 1fr));
+            padding-left: 8px
+        }
+
+        #grants .iamLeaf {
+            gap: 6px;
+            padding: 8px 4px
+        }
+
+        .iamFields {
+            grid-template-columns:minmax(0, 1fr) 75px
+        }
+
+        .iamBody {
+            overflow: visible
+        }
+
+        .cacheInfo {
+            display: none
+        }
+
+        .grantTools {
+            flex-wrap: wrap
+        }
+
+        .grantTools .find {
+            width: 100%;
+            order: 3
+        }
+
+        .grantTools > .tools {
+            margin-left: auto
+        }
+
+        .iamCode {
+            gap: 8px;
+            padding: 8px
+        }
+
+        .iamCode code {
+            font-size: 12px
+        }
+
+        .iamFoot .btn {
+            padding-inline: 8px
+        }
+
+        .iamFoot {
+            gap: 6px;
+            padding: 10px 12px
+        }
+
+        .iamFoot .tools {
+            margin-left: auto
+        }
+
+        #grantCount em {
+            display: block;
+            margin: 0
+        }
+
+        .iamHeading .sub {
+            line-height: 1.7
+        }
+    }
+
+    .dictValues {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        max-width: 240px
+    }
+
+    .dictValues code, .dictValues small {
+        padding: 3px 7px;
+        border-radius: 5px;
+        background: #eef4f4;
+        color: #476263;
+        max-width: 118px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap
+    }
+
+    .dictValues code {
+        font: 12px Consolas, monospace
+    }
+
+    .dictValues .off {
+        text-decoration: line-through;
+        color: #889593
+    }
+
+    .dictActions {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        justify-content: flex-end
+    }
+
+    .dictActions .danger {
+        color: #b4323a
+    }
+
+    .mobileRow .dictActions {
+        margin-top: 10px
+    }
+
+    dialog.drawer:has(.dictEditor) {
+        width: min(640px, 100vw)
+    }
+
+    .dictEditor .dictHeader {
+        background: #f3f8f6;
+        padding: 15px;
+        border-radius: 10px;
+        overflow-wrap: anywhere;
+        margin-bottom: 22px
+    }
+
+    .dictHeader h2 {
+        font-size: 16px;
+        margin-bottom: 4px
+    }
+
+    .dictEditor .between {
+        flex-wrap: wrap;
+        gap: 8px
+    }
+
+    .dictLine {
+        border-top: 1px solid var(--line);
+        padding: 14px 0;
+        display: grid;
+        grid-template-columns:minmax(0, 1fr) minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 8px
+    }
+
+    .dictLine > div, .dictLine small {
+        overflow-wrap: anywhere;
+        min-width: 0
+    }
+
+    .dictLine code {
+        color: #29574b
+    }
+
+    .dictLine small {
+        display: block;
+        margin-top: 4px
+    }
+
+    .dictLine .icon:disabled {
+        opacity: .3;
+        pointer-events: auto;
+        cursor: not-allowed
+    }
+
+    .dictForm {
+        background: #f8faf9;
+        border: 1px solid var(--line);
+        padding: 14px;
+        border-radius: 12px;
+        margin-bottom: 14px
+    }
+
+    .dictForm .field {
+        margin: 0;
+        font-size: 13px;
+        min-width: 0
+    }
+
+    .dictForm .iamFields {
+        margin-bottom: 12px;
+        grid-template-columns:repeat(2, minmax(0, 1fr))
+    }
+
+    .dictForm .tools {
+        position: static;
+        background: transparent;
+        border: none;
+        justify-content: flex-end
+    }
+
+    .dictError {
+        color: #b4323a;
+        font-size: 13px;
+        margin-top: 10px
+    }
+
+    .dictError:empty {
+        display: none
+    }
+
+    @media (max-width: 540px) {
+        .dictLine {
+            grid-template-columns:minmax(0, 1fr) auto
+        }
+
+        .dictLine > div:first-child {
+            grid-column: 1/-1
+        }
+
+        .dictForm .iamFields {
+            grid-template-columns:1fr
+        }
+
+        .dictForm .tools button {
+            flex: auto
+        }
+    }
+
+    /* 外观设置只更新色值，保留当前工作区状态。 */
+    :root {
+        --surface: #fff;
+        --soft: #f4f7f7;
+        --accent: #008866;
+        --accentText: white;
+        --chart: #009876;
+        --track: #e8eeed;
+        --inputLine: #dfe6e5
+    }
+
+    :root[data-theme=dark] {
+        color-scheme: dark;
+        --ink: #e6edee;
+        --muted: #a0b2b8;
+        --surface: #1c252e;
+        --soft: #252f3b;
+        --line: #303d48;
+        --track: #34414a;
+        --inputLine: #40505e
+    }
+
+    .themeWrap {
+        position: relative
+    }
+
+    .themePanel {
+        position: absolute;
+        right: -44px;
+        top: calc(100% + 9px);
+        width: min(296px, calc(100vw - 24px));
+        padding: 16px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        box-shadow: 0 12px 38px #07192326
+    }
+
+    .themePanel .modes {
+        display: flex;
+        gap: 4px;
+        background: var(--soft);
+        border-radius: 9px;
+        padding: 4px;
+        margin: 14px 0 18px
+    }
+
+    .modes button {
+        flex: 1;
+        gap: 5px;
+        height: 32px;
+        font-size: 13px;
+        border-radius: 7px;
+        color: var(--muted);
+        padding: 0 7px
+    }
+
+    .modes button[aria-pressed=true] {
+        color: var(--green);
+        background: var(--surface);
+        box-shadow: 0 1px 4px #132b3220;
+        font-weight: 600
+    }
+
+    .swatches {
+        display: flex;
+        justify-content: space-between;
+        margin: 12px 2px 16px;
+        gap: 6px
+    }
+
+    .swatches button {
+        height: 26px;
+        width: 26px;
+        border-radius: 50%;
+        background: var(--color);
+        color: white
+    }
+
+    .swatches button[aria-pressed=true] {
+        box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--color)
+    }
+
+    .swatches button[aria-pressed=false] svg {
+        display: none
+    }
+
+    .customColor {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        border-top: 1px solid var(--line);
+        padding-top: 13px
+    }
+
+    .customColor label {
+        cursor: pointer;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        color: var(--muted);
+        font-size: 13px
+    }
+
+    .customColor input[type=color] {
+        width: 28px;
+        height: 28px;
+        cursor: pointer;
+        background: none;
+        padding: 0;
+        border: none
+    }
+
+    .customColor input::-webkit-color-swatch-wrapper {
+        padding: 1px
+    }
+
+    .customColor input::-webkit-color-swatch {
+        border: 1px solid var(--inputLine);
+        border-radius: 7px
+    }
+
+    .customColor input[type=text] {
+        margin-left: auto;
+        width: 94px;
+        height: 32px;
+        padding: 0 9px;
+        font: 13px Consolas, monospace
+    }
+
+    .customColor input:invalid {
+        border-color: #db5353
+    }
+
+    .logo, .primary {
+        background: var(--accent);
+        color: var(--accentText);
+        border-color: transparent;
+        box-shadow: 0 2px 6px #17212a12
+    }
+
+    .primary:hover {
+        background: var(--accent);
+        color: var(--accentText);
+        filter: brightness(.94)
+    }
+
+    .brand, .crumbs [aria-current] {
+        color: var(--ink)
+    }
+
+    .crumbs .sidebarToggle:hover, .themeToggle[aria-expanded=true], .list tr.selected, .mobileRow.selected {
+        background: var(--pale);
+        color: var(--green)
+    }
+
+    nav button.on {
+        box-shadow: inset 3px 0 var(--green)
+    }
+
+    .statusTabs .on, .pages .on, .metric:hover {
+        border-color: var(--green)
+    }
+
+    .legend i:first-child {
+        background: var(--chart)
+    }
+
+    .item strong:after {
+        background: linear-gradient(to right, var(--chart) var(--ratio), var(--track) var(--ratio))
+    }
+
+    .crumbParent:before {
+        background: var(--line)
+    }
+
+    th, td {
+        border-color: var(--line)
+    }
+
+    input:focus, select:focus, textarea:focus {
+        border-color: var(--green);
+        box-shadow: 0 0 0 3px var(--pale)
+    }
+
+    :focus-visible {
+        outline-color: var(--green)
+    }
+
+    .pill:not(.blue,.gold,.gray,.red) {
+        background: #e3f6ef;
+        color: #007858
+    }
+
+    #grants input:is(:checked,:indeterminate) {
+        background: var(--accent);
+        border-color: var(--green)
+    }
+
+    #grants input:checked:after, #grants input:indeterminate:after {
+        border-color: var(--accentText)
+    }
+
+    #grants .iamLeaf:has(:checked) {
+        color: var(--green)
+    }
+
+    @media (max-width: 640px) {
+        header > .row {
+            gap: 4px
+        }
+
+        .themePanel {
+            position: fixed;
+            right: 12px;
+            top: 60px
+        }
+
+        header .icon, header .search {
+            width: 30px
+        }
+    }
+
+    [data-theme=dark] body {
+        background: #121a21
+    }
+
+    [data-theme=dark] :is(aside,header,dialog,.card,.accountPanel,.list tbody tr,.drawer>.tools,.iamFoot,.tabs .on,kbd) {
+        background: var(--surface)
+    }
+
+    [data-theme=dark] :is(.btn:not(.primary),input:not([type=checkbox]),select,textarea,kbd,.pages .icon,.bar .icon) {
+        background-color: var(--surface);
+        border-color: var(--inputLine)
+    }
+
+    [data-theme=dark] :is(input,select,textarea):focus, [data-theme=dark] .btn:hover {
+        border-color: var(--green)
+    }
+
+    [data-theme=dark] :is(.search,.tabs,th,.statusTabs b,.iamCode,.dictForm,.ingredientMark,.iamModules span,.dictValues code,.dictValues small,.dictHeader) {
+        background: var(--soft)
+    }
+
+    [data-theme=dark] :is(.nav,nav button:not(.on),.metric .row,.field,.crumbParent,.sidebarToggle,.pages,.listTools,.iamLeaf,.iamCodeCell,.iamCode code,.dictLine code,.dictValues code,.dictValues small,.iamModules span) {
+        color: #c1ced5
+    }
+
+    [data-theme=dark] :is(.axis,.legend,.statusTabs button:not(.on),.tabs button:not(.on),.search,.cacheInfo,.iamLayout .icon,.iamTree small,th) {
+        color: var(--muted)
+    }
+
+    [data-theme=dark] :is(.icon:hover,nav button:hover,.nav:hover,.item:hover,.list tr:hover,tbody tr:hover,.iamTree summary:hover,#grants .iamLeaf:hover) {
+        background: #283743;
+        color: var(--ink)
+    }
+
+    [data-theme=dark] nav > button.on, [data-theme=dark] :is(.navSection.current,.navSection[aria-expanded=true],.pages .on,.list tr.selected,.iamModules .matched,.statusTabs .on b,.catalogNote,#grants>details>summary) {
+        background: var(--pale);
+        color: var(--green)
+    }
+
+    [data-theme=dark] .card.metric {
+        background: linear-gradient(125deg, var(--surface) 50%, color-mix(in srgb, var(--tone) 9%, var(--surface)))
+    }
+
+    [data-theme=dark] .tile {
+        color: color-mix(in srgb, var(--tone) 72%, white);
+        background: color-mix(in srgb, var(--tone) 14%, var(--surface))
+    }
+
+    [data-theme=dark] .pill:not(.blue,.gold,.gray,.red) {
+        background: #173e35;
+        color: #72dfb8
+    }
+
+    [data-theme=dark] :is(.gold,.badge) {
+        background: #48361e;
+        color: #ffc571
+    }
+
+    [data-theme=dark] .blue {
+        background: #213956;
+        color: #95c1ff
+    }
+
+    [data-theme=dark] .gray {
+        background: #34404c;
+        color: #c7d1dc
+    }
+
+    [data-theme=dark] :is(.red,.reason,.danger:hover,.logout:hover) {
+        background: #49292f;
+        color: #ffadb0
+    }
+
+    [data-theme=dark] :is(.danger,.logout,.dictError), [data-theme=dark] #groupError {
+        color: #ff9298
+    }
+
+    [data-theme=dark] #grants .iamLeaf:not(:has(:checked)) {
+        color: var(--ink)
+    }
+
+    [data-theme=dark] #grants input:not(:checked):not(:indeterminate) {
+        background: var(--soft);
+        border-color: #80909e
+    }
+
+    [data-theme=dark] :is(.tip,#toast) {
+        background: #dce8ec;
+        color: #142329
+    }
+
+    [data-theme=dark] .dot:after {
+        border-color: var(--surface)
+    }
+
+    [data-theme=dark] .iamTree {
+        scrollbar-color: #455560 transparent
+    }
+</style>
+<aside></aside>
+<div id="mask" onclick="toggle()"></div>
+<header class="between"></header>
+<main>
+    <div id="page"></div>
+</main>
+<dialog></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+    const $ = s => document.querySelector(s), modal = $('dialog'), assets = '../design/assets/demo/'
+    const paths = {
+        palette: 'M12 3a9 9 0 1 0 0 18c2 0 2.5-1.5 1.5-3s0-3 2-3H18c5 0 4-12-6-12ZM7 12h.1M9 8h.1M14 7h.1M17 10h.1',
+        sun: 'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5',
+        moon: 'M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z',
+        monitor: 'M3 4h18v13H3zM12 17v3M8 20h8',
+        tick: 'M5 12l5 5 9-10',
+        logout: 'M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M10 12h11m-5-5 5 5-5 5',
+        folder: 'M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+        expand: 'M5 10l7-7 7 7M5 14l7 7 7-7',
+        collapse: 'M5 3l7 7 7-7M5 21l7-7 7 7',
+        edit: 'M14 5l5 5M4 20l5-1L21 7l-4-4L5 15z',
+        trash: 'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7',
+        copy: 'M9 9h12v12H9zM15 6V3H3v12h3',
+        home: 'M5 3h3q2 0 2 2v3q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM16 3h3q2 0 2 2v3q0 2-2 2h-3q-2 0-2-2V5q0-2 2-2ZM5 14h3q2 0 2 2v3q0 2-2 2H5q-2 0-2-2v-3q0-2 2-2ZM16 14h3q2 0 2 2v3q0 2-2 2h-3q-2 0-2-2v-3q0-2 2-2Z',
+        download: 'M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4',
+        gear: 'M10 2h4l.6 2.6 2.1 1.2 2.6-.7 2 3.5-1.9 1.9v3l1.9 1.9-2 3.5-2.6-.7-2.1 1.2L14 22h-4l-.6-2.6-2.1-1.2-2.6.7-2-3.5 1.9-1.9v-3L2.7 8.6l2-3.5 2.6.7 2.1-1.2zM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',
+        list: 'M4 5h.1M4 12h.1M4 19h.1M9 5h12M9 12h12M9 19h12',
+        sort: 'M8 9l4-4 4 4M8 15l4 4 4-4', up: 'M6 15l6-6 6 6', left: 'M15 6l-6 6 6 6',
+        shield: 'M12 2 3 6v5q0 7 9 11 9-4 9-11V6ZM8 12l3 3 5-6',
+        key: 'M14 14a6 6 0 1 0-4-4l-7 7v4h4v-3h3v-2zM16 8h.1',
+        pulse: 'M2 12h5l3-9 4 18 3-9h5',
+        clock: 'M21 12a9 9 0 1 0-18 0 9 9 0 1 0 18 0M12 7v5l4 2',
+        leaf: 'M20 3C13 6 2 3 4 15c2 9 19 6 16-12ZM3 22l11-11',
+        person: 'M16 7a4 4 0 1 0-8 0 4 4 0 1 0 8 0M4 21a8 7 0 0 1 16 0',
+        book: 'M8 5H5v16h14V5h-3M9 3h6v4H9zM9 12h6M9 16h4',
+        bowl: 'M2 12h20a10 10 0 0 1-20 0ZM8 8q-2-2 0-4M13 8q-2-3 0-6M18 8q-2-2 0-4',
+        check: 'M20 11v9H4V4h11M9 10l3 3 9-10',
+        chat: 'M21 11a9 8 0 0 1-9 8l-8 2 1-5a9 8 0 1 1 16-5M8 11h.1M12 11h.1M16 11h.1',
+        users: 'M15 21v-2a6 5 0 0 0-12 0v2M9 3a4 4 0 1 0 .1 0M16 4a4 4 0 0 1 0 7M18 15q4 1 3 6',
+        shop: 'M4 12v9h16v-9M5 3h14l3 6q-2 6-7 1-3 5-6 0-5 5-7-1zM10 21v-6h4v6',
+        chain: 'M10 14l4-4M9 7l2-2a5.65 5.65 0 0 1 8 8l-2 2M15 17l-2 2a5.65 5.65 0 0 1-8-8l2-2',
+        heart: 'M3 13Q-2 1 9 4l3 3 3-3q11-3 6 9l-9 8zM4 12h5l2-3 3 6 2-3h4',
+        chart: 'M4 4v16h17M7 14l5-6 4 3 5-7',
+        data: 'M3 6a9 3 0 1 0 18 0 9 3 0 1 0-18 0v12a9 3 0 0 0 18 0V6M3 12a9 3 0 0 0 18 0',
+        settings: 'M4 6h9m4 0h3M4 12h3m4 0h9M4 18h10m4 0h2M17 6a2 2 0 1 0-4 0 2 2 0 1 0 4 0M11 12a2 2 0 1 0-4 0 2 2 0 1 0 4 0M18 18a2 2 0 1 0-4 0 2 2 0 1 0 4 0',
+        menu: 'M3 4h18v16H3zM9 4v16', right: 'M9 6l6 6-6 6', down: 'M6 9l6 6 6-6',
+        search: 'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M16 16l5 5',
+        bell: 'M5 11q0-8 7-8t7 8v3l2 3H3l2-3zM10 20q2 3 4 0',
+        date: 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4M8 14h1M13 14h1M8 17h1',
+        refresh: 'M20 10a8 8 0 1 0-1 6M20 4v6h-6', x: 'M6 6l12 12M18 6 6 18', plus: 'M12 4v16M4 12h16'
+    }
+    const icon = (k, n = 18) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[k] || paths.book}"/></svg>`
+    const pic = (name, c = 'thumb') => `<img class="${c}" alt="" src="${assets + name}.jpg">`
+    const esc = v => String(v).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
+    const groups = [
+        ['工作台', '运营概览'],
+        ['厨房管理', '预约管理', '菜品管理', '评价管理', '厨房列表', '用户管理', '绑定关系'],
+        ['健康管理', '健康概览', '健康对象', '健康记录', '数据来源', '趋势分析'],
+        ['系统管理', '系统概览', '后台用户', '角色管理', '角色授权', '菜单管理', '权限管理', '权限组', '应用管理', '系统配置', '数据字典', '通知管理', '定时任务', '系统监控', '操作日志', '健康同步']]
+    const icons = 'home book bowl check chat shop users chain heart person pulse data chart home users shield check menu key chain leaf home settings book bell clock pulse list refresh'.split(' ')
+    const names = groups.flatMap(g => g.slice(1))
+    // 保留旧审核页编号，其他模块仍使用原来的页面编号。
+    names.splice(3, 0, null)
+    // 基础食材仅在厨房管理展示，保留原页面编号以免影响其他菜单。
+    names.splice(20, 0, '基础食材')
+    groups[1].splice(3, 0, names[20])
+    const people = ['陈小满', '王一帆', '林晓雨', '张可欣', '李明', '许安安'],
+        shops = ['小满的厨房', '幸福小灶', '林家厨房']
+    const covers = {pork: '红烧肉', fish: '清蒸鲈鱼', tomato: '番茄炒蛋', greens: '时蔬', soup: '蛋花汤'}
+    const dishes = [
+        ['家常红烧肉', 'pork', 4.9, 326, '已上架', '已通过'],
+        ['清蒸鲈鱼', 'fish', 4.8, 284, '已下架', '已通过'],
+        ['番茄炒蛋', 'tomato', 4.9, 256, '已下架', '待审核'],
+        ['蒜蓉时蔬', 'greens', 4.7, 198, '已上架', '已通过'],
+        ['紫菜蛋花汤', 'soup', 4.8, 172, '已下架', '已驳回', '请将菜品名称改为与封面一致的汤品名称。'],
+        ['葱油鲈鱼', 'fish', '暂无', 0, '草稿', '待审核'],
+        ['清炒时蔬', 'greens', '暂无', 0, '草稿', '待提交'],
+        ['秘制五花肉', 'pork', '暂无', 0, '草稿', '待审核']
+    ].map(([name, img, rating, count, status, audit, reason], i) => ({
+        name,
+        img,
+        rating,
+        count,
+        status,
+        audit,
+        reason,
+        shop: shops[i % 3],
+        submitted: audit === '待提交' ? '' : '12-30 09:2' + i
+    }))
+    const states = ['待确认', '已确认', '准备中', '待取餐', '已完成', '已取消']
+    const orders = Array.from({length: 24}, (_, i) => ({
+        id: 'YY20261230' + (1028 - i),
+        name: people[i % 6],
+        dish: dishes[i % 5],
+        shop: shops[i % 3],
+        time: i % 3 ? '晚餐 18:30' : '午餐 12:00',
+        state: [0, 1, 2, 0, 3, 4, 5, 0][i % 8]
+    }))
+    let page = 0, days = 7, filter = '', query = '', offset = 0, timer
+
+    function toast(t) {
+        clearTimeout(timer);
+        $('#toast').textContent = t;
+        $('#toast').hidden = false;
+        timer = setTimeout(() => $('#toast').hidden = true, 2300)
+    }
+
+    function syncSidebar() {
+        const btn = $('.sidebarToggle')
+        if (!btn) return
+        const expanded = document.body.classList.contains('mini') === matchMedia('(max-width:960px)').matches
+        btn.setAttribute('aria-expanded', String(expanded))
+        btn.title = expanded ? '收起侧栏' : '展开侧栏'
+        btn.setAttribute('aria-label', btn.title)
+    }
+
+    function toggle() {
+        document.body.classList.toggle('mini');
+        syncSidebar()
+    }
+
+    matchMedia('(max-width:960px)').addEventListener('change', syncSidebar)
+    const selected = new Set(), hiddenCols = {}
+    let size = 8, sortKey = -1, direction = 1, shop = '', category = '', iconTab = false
+    let subcategory = ''
+
+    function resetList(f = '') {
+        filter = f;
+        query = '';
+        shop = '';
+        category = '';
+        subcategory = '';
+        offset = 0;
+        sortKey = -1;
+        direction = 1;
+        selected.clear()
+    }
+
+    const demoAccounts = [
+        {name: '管理员', role: '超级管理员', roles: ['SUPER_ADMIN'], permissions: ['*']},
+        {name: '运营人员', role: '业务管理', roles: ['OPERATOR'], permissions: []}
+    ]
+    let account = demoAccounts[0]
+    const themeModes = {light: ['浅色', 'sun'], dark: ['深色', 'moon'], auto: ['系统', 'monitor']}
+    const themeColors = {
+        '翡翠绿': '#008566',
+        '湖水青': '#087f91',
+        '晴空蓝': '#2467da',
+        '靛蓝': '#5454cb',
+        '紫罗兰': '#8444c6',
+        '玫瑰红': '#c83167',
+        '琥珀橙': '#c35913'
+    }
+    const systemDark = matchMedia('(prefers-color-scheme: dark)')
+    const themeKey = () => 'miyf:design:theme:' + account.name
+    const validColor = value => /^#[a-f0-9]{6}$/i.test(value)
+    let themeMode, themeColor
+
+    function readTheme() {
+        let saved = {}
+        try {
+            saved = JSON.parse(localStorage.getItem(themeKey())) || {}
+        } catch {
+        }
+        themeMode = Object.hasOwn(themeModes, saved.mode) ? saved.mode : 'light'
+        themeColor = validColor(saved.color) ? saved.color : '#008566'
+        applyTheme()
+    }
+
+    function luminance(rgb) {
+        const parts = rgb.map(n => n / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)
+        return parts[0] * .2126 + parts[1] * .7152 + parts[2] * .0722
+    }
+
+    function applyTheme() {
+        const root = document.documentElement, dark = themeMode === 'dark' || themeMode === 'auto' && systemDark.matches
+        root.dataset.theme = dark ? 'dark' : 'light'
+        const rgb = themeColor.slice(1).match(/../g).map(v => parseInt(v, 16))
+        const mix = (target, amount) => rgb.map(c => Math.round(c + (target - c) * amount))
+
+        // 按钮保留选定颜色，文字与图表采用适合当前底色的同色系。
+        function tone(min, max) {
+            const lum = luminance(rgb)
+            let result = rgb
+            for (let i = 1; i <= 20 && (luminance(result) < min || luminance(result) > max); i++) result = mix(lum < min ? 255 : 0, i / 20)
+            return 'rgb(' + result.join(',') + ')'
+        }
+
+        const vars = {
+            accent: themeColor, accentText: luminance(rgb) > .179 ? '#000' : '#fff',
+            green: dark ? tone(.37, 1) : tone(0, .145), chart: dark ? tone(.32, .76) : tone(.09, .25),
+            pale: 'color-mix(in srgb,var(--green) ' + (dark ? '16%' : '10%') + ',var(--surface))'
+        }
+        for (const [key, value] of Object.entries(vars)) root.style.setProperty('--' + key, value)
+        if (!document.querySelector('.themePanel')) return
+        document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === themeMode))
+        document.querySelectorAll('[data-color]').forEach(b => b.setAttribute('aria-pressed', b.dataset.color === themeColor))
+        $('#colorPicker').value = themeColor
+        $('#colorHex').value = themeColor.toUpperCase()
+    }
+
+    function setTheme(mode, color) {
+        if (!validColor(color)) return
+        themeMode = mode;
+        themeColor = color.toLowerCase()
+        applyTheme()
+        try {
+            localStorage.setItem(themeKey(), JSON.stringify({mode: themeMode, color: themeColor}))
+        } catch {
+            toast('浏览器未允许本地存储，主题仅本次生效')
+        }
+    }
+
+    function themeMenu() {
+        return `<div class="themeWrap"><button class="icon themeToggle" title="主题设置" aria-label="主题设置" aria-controls="themePanel" aria-expanded="false" onclick="toggleTheme()">${icon('palette', 20)}</button>
+ <div class="themePanel" id="themePanel" hidden>
+ <div class="between"><strong>主题设置</strong><button class="link" onclick="setTheme('light','#008566')">恢复默认</button></div>
+ <div class="modes">${Object.entries(themeModes).map(([mode, [name, glyph]]) => `<button data-mode="${mode}" title="${mode === 'auto' ? '跟随系统' : name}" onclick="setTheme('${mode}',themeColor)">${icon(glyph, 15)}${name}</button>`).join('')}</div>
+ <strong>主题色</strong>
+ <div class="swatches">${Object.entries(themeColors).map(([name, color]) => `<button data-color="${color}" style="--color:${color}" aria-label="${name}" title="${name}" onclick="setTheme(themeMode,'${color}')">${icon('tick', 17)}</button>`).join('')}</div>
+ <div class="customColor"><label><input id="colorPicker" type="color" oninput="setTheme(themeMode,this.value)">自定义颜色</label>
+ <input id="colorHex" type="text" aria-label="十六进制颜色" maxlength="7" required pattern="#?[a-fA-F0-9]{6}" oninput="setTheme(themeMode,this.value.startsWith('#')?this.value:'#'+this.value)" onblur="this.value=themeColor.toUpperCase()"></div></div></div>`
+    }
+
+    function toggleTheme(open) {
+        const panel = $('#themePanel')
+        if (!panel) return
+        panel.hidden = !(open ?? panel.hidden)
+        $('.themeToggle').setAttribute('aria-expanded', String(!panel.hidden))
+    }
+
+    systemDark.addEventListener('change', () => {
+        if (themeMode === 'auto') applyTheme()
+    })
+
+    function hasSystemAccess() {
+        return !!account && (account.roles.some(r => r === 'SUPER_ADMIN' || r === 'SYSTEM_ADMIN') ||
+            account.permissions.some(p => p === '*' || p === 'sys:settings:view'))
+    }
+
+    const systemPage = i => groups[3].includes(names[i])
+    const systemSections = [
+        ['账号与角色', 'users', [14, 15, 16]],
+        ['菜单与权限', 'shield', [17, 18, 19]],
+        ['应用与配置', 'settings', [21, 22, 23, 24]],
+        ['运维监控', 'pulse', [25, 26, 27, 28]]
+    ]
+    const businessSections = groups.slice(1, 3).map(([label, ...items], i) => [
+        label, i === 0 ? 'bowl' : 'heart', items.map(name => names.indexOf(name))
+    ])
+    const sectionsFor = id => systemPage(id) ? systemSections : businessSections
+    const sectionFor = id => sectionsFor(id).findIndex(([, , ids]) => ids.includes(id))
+    let openSection = -1
+
+    function sidebarNav() {
+        return navBtn(systemPage(page) ? 13 : 0) + sectionsFor(page).map(([label, glyph, ids], i) =>
+            `<button class="navSection ${ids.includes(page) ? 'current' : ''}" title="${label}" aria-label="${label}" aria-controls="navChildren${i}" aria-expanded="${openSection === i}" onclick="toggleSection(${i})">${icon(glyph)}<span>${label}</span><span class="arrow">${icon('right', 15)}</span></button>
+ <div class="navChildren" id="navChildren${i}" ${openSection === i ? '' : 'hidden'}>${ids.map(navBtn).join('')}</div>`).join('')
+    }
+
+    function toggleSection(index) {
+        const compact = innerWidth > 960 && document.body.classList.contains('mini')
+        if (compact) toggle()
+        openSection = !compact && openSection === index ? -1 : index
+        document.querySelectorAll('.navSection').forEach((button, i) => {
+            button.setAttribute('aria-expanded', String(i === openSection))
+            button.nextElementSibling.hidden = i !== openSection
+        })
+        if (openSection >= 0) $('#navChildren' + openSection).scrollIntoView({block: 'nearest'})
+    }
+
+    function go(i, f = '') {
+        if (!account || systemPage(i) && !hasSystemAccess()) return
+        if (i === 3) return go(2, '待审核')
+        if (!canCloseEditor()) return
+        openSection = sectionFor(i)
+        if (i === 20 && page !== 20) iconTab = false
+        modal.close();
+        page = i;
+        resetList(f);
+        if (innerWidth <= 960) document.body.classList.remove('mini');
+        render();
+        window.scrollTo(0, 0)
+    }
+
+    function openBox(title, body, drawer = false) {
+        modal.className = drawer ? 'drawer' : ''
+        modal.innerHTML = `<div class="between"><h2>${title}</h2><button class="icon" aria-label="关闭" onclick="if(canCloseEditor())modal.close()">${icon('x')}</button></div>${body}`
+        if (!modal.open) modal.showModal()
+    }
+
+    function canCloseEditor() {
+        if (!modal.open) return true
+        if ($('#apiForm')) return leaveApi()
+        if ($('#grants')) return leaveAssignment()
+        return true
+    }
+
+    modal.oncancel = e => {
+        if (!canCloseEditor()) e.preventDefault()
+    }
+    modal.onclick = e => {
+        const r = modal.getBoundingClientRect()
+        if (e.target === modal && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) && canCloseEditor()) modal.close()
+    }
+    const pageName = i => names[i]
+    const navBtn = i => `<button title="${pageName(i)}" class="${page === i ? 'on' : ''}" onclick="go(${i})">${icon(icons[i])}<span>${pageName(i)}</span>${i === 2 && pending() ? '<b class="badge" title="待审核">' + pending() + '</b>' : ''}</button>`
+
+    function shell() {
+        const sys = systemPage(page),
+            section = sectionsFor(page)[sectionFor(page)]?.[0] || groups.find(g => g.includes(names[page]))[0]
+        $('aside').innerHTML = `<button class="brand" onclick="go(0)"><b class="logo">${icon('bowl', 25)}</b><span>miyf</span></button>
+ <nav>${sidebarNav()}</nav>`
+        $('header').innerHTML = `<div class="crumbs"><button class="icon sidebarToggle" onclick="toggle()">
+ <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+ <path d="M3 5h18M3 19h18"/><path class="foldArrow" d="M7 9l-3 3 3 3M11 12h10"/>
+ <path d="M3 12h18" class="mobileLine"/></svg></button>
+ <span class="crumbParent">${section}${icon('right', 14)}</span><span aria-current="page">${pageName(page)}</span></div>
+ <div class="row"><button class="search" aria-label="搜索" onclick="searchBox()">${icon('search', 16)}<span class="hide">搜索功能、预约</span><kbd>Ctrl K</kbd></button>
+ ${themeMenu()}<button class="icon dot" title="待办事项" onclick="alerts()">${icon('bell', 20)}</button>
+ <div class="account"><button class="profile" onclick="toggleAccount()" aria-label="${account.name}账户菜单" aria-expanded="false" aria-controls="accountPanel">${pic('avatar-chen', 'avatar')}<span>${account.name}</span>${icon('down', 15)}</button>
+ <div id="accountPanel" class="accountPanel" hidden>
+ ${sys ? `<button class="nav" onclick="go(0)">${icon('left')}返回业务管理</button>` : hasSystemAccess() ? `<button class="nav" onclick="go(13)">${icon('settings')}系统管理</button>` : ''}
+ <button class="nav logout" onclick="signOut()">${icon('logout')}退出登录</button></div></div></div>`
+        syncSidebar()
+        applyTheme()
+    }
+
+    const pending = () => dishes.filter(d => d.audit === '待审核').length
+    const link = (t, fn) => `<button class="link" onclick="${fn}">${t}${icon('right', 14)}</button>`
+    const pill = t => `<span class="pill ${/驳回|失败/.test(t) ? 'red' : /待确认|待审核|待处理/.test(t) ? 'gold' : /准备中|已确认|待取餐/.test(t) ? 'blue' : /取消|下架|草稿|停用|待提交/.test(t) ? 'gray' : ''}">${esc(t)}</span>`
+    const tabs = (list, val, fn) => `<div class="tabs">${list.map(t => `<button class="${t === val ? 'on' : ''}" onclick="${fn}('${t}')">${t}</button>`).join('')}</div>`
+
+    function curve(a, w, h) {
+        const step = w / (a.length - 1)
+        return a.map((v, i) => i ? 'C' + [(i - .5) * step, h - a[i - 1] * h, (i - .5) * step, h - v * h, i * step, h - v * h] : 'M0,' + (h - v * h)).join(' ')
+    }
+
+    function line(a, w, h, id, color) {
+        const d = curve(a, w, h)
+        return `<defs><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${color}" stop-opacity=".22"/><stop offset="1" stop-color="${color}" stop-opacity=".01"/></linearGradient></defs>
+ <path d="${d} L${w} ${h}H0Z" fill="url(#${id})"/><path d="${d}" stroke="${color}" stroke-width="${id === 'area' ? 3 : 2}" fill="none" vector-effect="non-scaling-stroke"/>`
+    }
+
+    function metrics(items) {
+        return '<div class="metrics">' + items.map(([title, v, p, i], j) => {
+            const color = ['var(--chart)', '#5188ed', '#fa943b', '#9371e6'][j]
+            const a = ['235344658679', '234536557689', '234325476579', '568576346432'][j].split('').map(n => n / 10)
+            return `<button class="card metric" style="--tone:${color}" onclick="go(${i})"><div class="row"><span class="tile">${icon(icons[i], 19)}</span>${title}</div>
+ <b class="num">${v}</b><small>较昨日　<b style="color:${p < 0 ? '#e47352' : 'var(--green)'}">${p < 0 ? '↓' : '↑'} ${Math.abs(p)}%</b></small>
+ <svg class="spark" viewBox="0 0 120 50" preserveAspectRatio="none">${line(a, 120, 50, 's' + j, color)}</svg></button>`
+        }).join('') + '</div>'
+    }
+
+    function range(t) {
+        days = parseInt(t);
+        render()
+    }
+
+    const dates = i => '12/' + String(31 - days + i).padStart(2, '0')
+
+    function chart(title = '预约趋势', unit = '预约量') {
+        const a = [52, 76, 58, 94, 78, 113, 88, 68, 90, 132, 104, 67, 90, 79, 63, 91, 110, 75, 124, 87, 106, 98, 145, 62, 108, 87, 145, 106, 168, 128].slice(-days)
+        const b = a.map((v, i) => Math.round(v * .62 + Math.sin(i * 2) * 18 + 6))
+        const x = i => i * 100 / (days - 1)
+        return `<section class="card"><div class="between"><h2>${title}</h2>${tabs(['7天', '14天', '30天'], days + '天', 'range')}</div>
+ <div class="legend row"><i></i>本期${unit}　<i style="background:#b6c6d3"></i>上期${unit}</div>
+ <div class="plot" onpointermove="hoverPlot(event,[${a}],[${b}])" onpointerleave="this.lastElementChild.hidden=true">
+ <svg viewBox="0 0 600 200" preserveAspectRatio="none">
+ ${[0, 50, 100, 150, 200].map(y => `<path d="M0 ${y}H600" stroke="var(--line)" stroke-dasharray="4 4"/>`).join('')}
+ <path d="${curve(b.map(v => v / 200), 600, 200)}" fill="none" stroke="#b6c6d3" stroke-width="2" stroke-dasharray="6 5"/>
+ ${line(a.map(v => v / 200), 600, 200, 'area', 'var(--chart)')}</svg>
+ ${[0, 50, 100, 150, 200].map(v => `<span class="axis" style="right:102%;bottom:calc(${v / 2}% + ${26 * (1 - v / 200)}px);transform:translateY(50%)">${v}</span>`).join('')}
+ ${a.map((v, i) => `<i class="axis" style="left:${x(i)}%;bottom:calc(${v / 2}% + ${26 * (1 - v / 200)}px);width:8px;height:8px;border-radius:50%;background:var(--surface);border:2px solid var(--chart);transform:translate(-50%,50%)"></i>`).join('')}
+ ${Array.from({length: 7}, (_, j) => Math.round(j * (days - 1) / 6)).map(i => `<span class="axis" style="left:${x(i)}%;bottom:0;transform:translateX(-50%)">${dates(i)}</span>`).join('')}
+ <div class="tip" hidden></div></div></section>`
+    }
+
+    function hoverPlot(e, a, b) {
+        const r = e.currentTarget.getBoundingClientRect(),
+            i = Math.max(0, Math.min(days - 1, Math.round((e.clientX - r.left) / r.width * (days - 1)))),
+            tip = e.currentTarget.lastElementChild
+        tip.hidden = false;
+        tip.style.top = '4px';
+        tip.style.left = Math.min(r.width - 140, i * r.width / (days - 1)) + 'px'
+        tip.innerHTML = dates(i) + '<br>本期 ' + a[i] + '　上期 ' + b[i]
+    }
+
+    function dashboard() {
+        return metrics([['今日预约', '128', 12.3, 1], ['用户总数', '2,846', 5.2, 6], ['菜品总数', 368, 3.6, 2], ['待处理评价', '16', -8.5, 4]]) +
+            `<div class="grid">${chart()}<section class="card"><div class="between"><h2>热门菜品</h2>${link('全部菜品', 'go(2)')}</div>
+ <div class="rank">${dishes.slice(0, 5).map((d, i) => `<button class="item" onclick="dish(${i})"><b class="place" style="color:${['#cb8313', '#788b9e', '#bb7450'][i] || ''}">${i + 1}</b>${pic(d.img)}<div>${esc(d.name)}<br><small><span class="star">★</span> ${d.rating}</small></div><strong style="--ratio:${100 * d.count / dishes[0].count}%">${d.count} <small>次</small></strong></button>`).join('')}</div></section></div>
+ <section class="card"><div class="between"><div class="row"><h2>最新预约</h2>${tabs(['全部', '待确认'], filter || '全部', 'choose')}</div>${link('查看全部', 'go(1,filter)')}</div>${orderTable(true)}</section>`
+    }
+
+    function choose(f) {
+        filter = f === '全部' ? '' : f;
+        offset = 0;
+        selected.clear();
+        render()
+    }
+
+    function table(head, rows) {
+        return `<div class="tablebox"><table><thead><tr>${head.map(h => '<th>' + h + '</th>').join('')}</tr></thead><tbody>${rows.join('') || '<tr><td style="text-align:center;padding:65px" colspan="10">暂无匹配记录</td></tr>'}</tbody></table></div>`
+    }
+
+    function tr(data, fn) {
+        return `<tr onclick="${fn}">${data.map(d => '<td>' + d + '</td>').join('')}<td><button class="link">查看详情</button></td></tr>`
+    }
+
+    function orderTable() {
+        const list = orders.filter(o => !filter || states[o.state] === filter)
+        return table(['预约编号', '预约用户', '所属厨房', '预约菜品', '用餐时间', '状态', '操作'], list.slice(0, 5).map(o => tr([o.id, o.name, o.shop, pic(o.dish.img, 'food') + '<span class="cell">' + esc(o.dish.name) + '</span>', '12-30　' + o.time, pill(states[o.state])], 'order(' + orders.indexOf(o) + ')')))
+    }
+
+    const details = (keys, values) => '<div class="detail">' + keys.map((k, i) => `<div><span style="color:var(--muted)">${k}</span>${esc(values[i])}</div>`).join('') + '</div>'
+
+    function order(i) {
+        const o = orders[i], s = o.state
+        openBox('预约详情', pic(o.dish.img, 'banner') + details(['预约编号', '当前状态', '预约用户', '所属厨房', '预约菜品', '用餐时间'], [o.id, states[s], o.name, o.shop, o.dish.name, '12-30 ' + o.time]) +
+            `<div class="tools">${s < 4 ? `<button class="btn primary" onclick="advance(${i},${s + 1})">${['确认预约', '开始准备', '通知取餐', '完成预约'][s]}</button>` : ''}${s === 0 ? `<button class="btn danger" onclick="cancelOrder(${i})">取消预约</button>` : ''}</div>`, true)
+    }
+
+    function cancelOrder(i) {
+        const o = orders[i]
+        openBox('确认取消预约？', `<p>${o.name} · ${esc(o.dish.name)} · ${o.time}</p><p class="sub" style="margin:10px 0 22px">取消后，此预约将结束，无法继续备餐。</p><div class="tools"><button class="btn" onclick="order(${i})">返回详情</button><button class="btn danger" onclick="advance(${i},5)">确认取消</button></div>`)
+    }
+
+    function advance(i, s) {
+        orders[i].state = s;
+        modal.close();
+        if (page === 1) selected.delete(i);
+        render();
+        toast('预约状态已更新为「' + states[s] + '」')
+    }
+
+    const match = arr => arr.join(' ').toLowerCase().includes(query.toLowerCase())
+    const dishSteps = {
+        '提交审核': ['提交后暂时无法编辑，可在审核完成前撤回。', {audit: '待审核', reason: '', submitted: '12-30 10:30'}],
+        '撤回审核': ['撤回后可修改菜品并重新提交。', {audit: '待提交', submitted: ''}],
+        '通过': ['通过后仍需手动上架，用户才能预约。', {audit: '已通过', reason: ''}],
+        '驳回': ['请说明需要修改的内容，驳回后菜品将下架。', {audit: '已驳回', status: '已下架'}],
+        '上架': ['上架后用户可以查看和预约这道菜。', {status: '已上架'}],
+        '下架': ['下架后用户端将不再展示。保留审核结果，可直接重新上架。', {status: '已下架'}]
+    }
+
+    function allowedSteps(d) {
+        if (d.audit === '待审核') return ['通过', '驳回', '撤回审核']
+        if (d.audit === '已通过') return [d.status === '已上架' ? '下架' : '上架']
+        return ['提交审核']
+    }
+
+    function dishActions(i, detail = false) {
+        const d = dishes[i], steps = allowedSteps(d)
+        const action = (key, style) => `<button class="${style}" onclick="askDish(${i},'${key}')">${key}</button>`
+        return `<div class="dishActions" onclick="event.stopPropagation()">
+ ${detail ? '' : `<button class="link" onclick="dish(${i})">${d.audit === '已驳回' ? '驳回原因' : '详情'}</button>`}
+ ${steps.includes('撤回审核') ? (detail ? action('撤回审核', 'link') : '') : `<button class="link" onclick="editDish(${i})">编辑</button>`}
+ ${steps.includes('驳回') ? action('驳回', 'link danger push') : ''}
+ ${action(steps[0], steps[0] === '下架' ? 'btn danger push' : steps[0] === '通过' ? 'btn primary' : 'btn primary push')}</div>`
+    }
+
+    function askDish(i, key) {
+        const d = dishes[i]
+        if (!allowedSteps(d).includes(key)) return
+        openBox(key === '通过' ? '通过审核' : key + ' · 菜品管理', `<div class="dishPrompt">${pic(d.img)}<div><b>${esc(d.name)}</b><small>${d.shop} · ${d.audit} · ${d.status}</small></div></div>
+ <p>${dishSteps[key][0]}</p><form onsubmit="applyDish(event,${i},'${key}')">
+ ${key === '驳回' ? '<label class="field">驳回原因<textarea name="reason" rows="3" required maxlength="200" placeholder="请填写驳回原因" oninput="this.setCustomValidity(this.value.trim()?\'\':\'请填写驳回原因\')"></textarea></label>' : ''}
+ <div class="tools" style="justify-content:flex-end;margin-top:22px"><button type="button" class="btn" onclick="modal.close()">取消</button><button class="btn ${['下架', '驳回'].includes(key) ? 'danger' : 'primary'}">确认${key}</button></div></form>`)
+    }
+
+    function applyDish(e, i, key) {
+        e.preventDefault()
+        const d = dishes[i]
+        if (!allowedSteps(d).includes(key)) return
+        if (key === '驳回') {
+            const reason = e.target.reason.value.trim()
+            if (!reason) return
+            d.reason = reason
+        }
+        Object.assign(d, dishSteps[key][1])
+        if (page === 2) selected.delete(i)
+        modal.close();
+        render()
+        toast(key === '通过' ? '审核已通过，可手动上架' : d.name + ' · ' + (key === '上架' || key === '下架' ? d.status : d.audit))
+    }
+
+    function dish(i) {
+        const d = dishes[i]
+        openBox('菜品详情', pic(d.img, 'banner') + (d.reason ? '<div class="reason">驳回原因　' + esc(d.reason) + '</div>' : '') +
+            details(['名称', '所属厨房', '审核状态', '提交时间', '上架状态', '评分', '预约次数'], [d.name, d.shop, d.audit, d.submitted || '—', d.status, d.rating, d.count]) + dishActions(i, true), true)
+    }
+
+    function editDish(i) {
+        const d = dishes[i]
+        if (!d) return
+        if (d.audit === '待审核') return dish(i)
+        openBox('编辑菜品', `<form onsubmit="saveDish(event,${i})">
+ ${d.reason ? '<div class="reason">驳回原因　' + esc(d.reason) + '</div>' : ''}
+ <label class="field">菜品名称<input required maxlength="24" name="dishName" value="${esc(d.name)}"></label>
+ <label class="field">所属厨房<input disabled value="${esc(d.shop)}"></label>
+ <label class="field">示例封面<select name="cover">${Object.entries(covers).map(([key, label]) => `<option value="${key}" ${d.img === key ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
+ <p class="sub" style="margin-bottom:18px">修改名称或封面后需重新审核，已上架菜品将自动下架。</p>
+ <button class="btn primary">保存修改</button></form>`, true)
+    }
+
+    function saveDish(e, i) {
+        e.preventDefault()
+        const f = e.target, name = f.dishName.value.trim()
+        if (!name) {
+            f.dishName.focus();
+            return
+        }
+        const d = dishes[i], img = f.cover.value
+        if (!d || d.audit === '待审核') return
+        if (d.name === name && d.img === img) {
+            modal.close();
+            return
+        }
+        Object.assign(d, {name, img, audit: '待提交', reason: '', submitted: ''})
+        if (d.status === '已上架') d.status = '已下架'
+        if (page === 2) selected.delete(i)
+        modal.close();
+        render();
+        toast('修改已保存，请重新提交审核')
+    }
+
+    // 除预约和菜品外，各业务列表共用筛选和详情布局。
+    const records = {
+        4: [['评价用户', '菜品', '评价内容', '评分', '状态'], people.map((p, i) => [p, dishes[i % 5].name, ['味道很好，软糯入味', '鱼很新鲜', '有点咸，希望下次少放盐'][i % 3], i % 3 === 2 ? '3 星' : '5 星', i < 3 ? '待处理' : '已处理'])],
+        5: [['厨房名称', '负责人', '成员数', '状态'], shops.map((s, i) => [s, people[i], i + 4, '营业'])],
+        6: [['昵称', '用户编号', '加入日期', '状态'], people.map((p, i) => [p, 'U100' + i, '2026-11-2' + i, '启用'])],
+        7: [['用户', '厨房', '申请时间', '状态'], people.map((p, i) => [p, shops[i % 3], '12-29 12:00', i < 2 ? '待确认' : '已绑定'])],
+        9: [['主体编号', '名称', '最近同步', '状态'], people.map((p, i) => ['H00' + i, p, '12-30 08:00', '启用'])],
+        10: [['健康对象', '指标', '采样值', '采样时间', '来源'], people.map((p, i) => [p, i % 2 ? '步数' : '心率', i % 2 ? 4200 + i * 124 + ' 步' : 68 + i + ' 次/分', '12-30 08:10', i % 2 ? '设备同步' : '手动录入'])],
+        11: [['名称', '编码', '支持指标', '状态'], [['设备同步', 'DEVICE', '步数、心率', '启用'], ['手动录入', 'MANUAL', '体重、血压', '启用']]],
+        14: [['用户名', '角色', '最近登录', '状态'], [['管理员', '超级管理员', '12-30 09:00', '启用'], ['小满', '运营人员', '12-29 18:00', '启用']]],
+        15: [['角色', '角色编码', '用户数', '状态'], [['超级管理员', 'ADMIN', 1, '启用'], ['运营人员', 'OPERATOR', 3, '启用']]],
+        16: [['角色', '权限范围', '授权方式'], [['超级管理员', '全部模块', '角色授权'], ['运营人员', '厨房管理', '角色授权']]],
+        17: [['菜单名称', '上级菜单', '排序', '状态'], groups.slice(1, 3).flatMap(g => g.slice(1).map((n, i) => [n, g[0], i + 1, '启用']))],
+        21: [['应用名称', '应用类型', '状态'], [['miyf 管理后台', 'Web', '启用'], ['miyf 小程序', '微信', '启用']]],
+        22: [['配置项', '当前值', '范围'], [['默认时区', 'Asia/Shanghai', '全局'], ['语言', '简体中文', '全局']]],
+        24: [['通知名称', '渠道', '状态'], [['预约已确认', '站内通知', '启用'], ['取餐提醒', '站内通知', '启用']]],
+        25: [['任务名称', '执行周期', '上次运行', '状态'], [['健康数据同步', '每小时', '09:00', '正常'], ['统计汇总', '每日', '00:00', '正常']]],
+        26: [['服务', '响应时间', '状态'], [['厨房服务', '32 ms', '正常'], ['健康服务', '46 ms', '正常'], ['用户服务', '28 ms', '正常']]],
+        27: [['操作人', '操作内容', '时间', '状态'], [['管理员', '确认预约', '12-30 10:21', '成功'], ['小满', '审核菜品', '12-30 09:30', '成功']]],
+        28: [['来源', '同步时间', '样本数', '状态'], [['设备同步', '12-30 09:00', 128, '成功'], ['设备同步', '12-30 08:00', 115, '成功']]]
+    }
+
+    function rows(i) {
+        const [head, data] = records[i]
+        return table([...head, '操作'], data.map((a, j) => match(a) && (!filter || a.at(-1) === filter) ? tr(a.map((v, k) => k === head.length - 1 && head[k].includes('状态') ? pill(v) : esc(v)), 'record(' + i + ',' + j + ')') : ''))
+    }
+
+    const ingredientIcons = [
+        ['番茄', '蔬菜', '<circle cx="16" cy="18" r="12" fill="#ed6048"/><path fill="#418357" d="M16 10L8 6l5 6-4 4 7-2 6 2-3-5 5-5-7 3V3h-2z"/>'],
+        ['鸡蛋', '肉蛋水产', '<path fill="#e8ab61" d="M6 19Q7 4 16 2q9 2 10 17a10 10 0 1 1-20 0"/><ellipse cx="12" cy="14" rx="2" ry="5" fill="#ffe6c3"/>'],
+        ['猪肉', '肉蛋水产', '<path fill="#d76860" d="M2 10l21-5 7 5v14L9 29l-7-5z"/><path fill="#ffb6a9" d="M2 10l21-5 7 5-21 5z"/><path stroke="#ffe8d8" stroke-width="4" fill="none" d="M2 16l7 5 21-5"/>'],
+        ['黄瓜', '蔬菜', '<path stroke="#398861" stroke-width="12" stroke-linecap="round" d="M8 24L24 8"/><circle fill="#bee69b" cx="8" cy="24" r="5"/>'],
+        ['土豆', '蔬菜', '<ellipse fill="#dba85c" cx="16" cy="16" rx="14" ry="10" transform="rotate(-35 16 16)"/><path stroke="#946832" stroke-width="2" d="M9 18h2m9-8h2m-4 10h2"/>'],
+        ['生抽', '调料', '<path fill="#78492b" d="M12 6h8v5q5 3 5 7v11H7V18q0-4 5-7z"/><path fill="#c04b33" d="M11 2h10v5H11z"/><path fill="#fff4cc" d="M7 17h18v8H7z"/>'],
+        ['通用', '水果及其他', '<path fill="#58a470" d="M6 24Q0 6 28 3 29 32 6 24"/><path stroke="#377556" stroke-width="2" d="M3 29L20 12"/>']
+    ].map(([name, category, svg], i) => ({name, key: name, category, svg, sort: (i + 1) * 10, enabled: true}))
+    const ingredients = [
+        ['番茄', '蔬菜', '个', '洗净去蒂，切块'],
+        ['鸡蛋', '蛋奶', '个', '单独磕入碗中，检查蛋壳碎片'],
+        ['五花肉', '肉禽', '克', '切成厚度均匀的片或块', '猪肉'],
+        ['黄瓜', '蔬菜', '根', '洗净去两端，切片或拍碎'],
+        ['土豆', '蔬菜', '个', '去皮切块，冲去表面淀粉'],
+        ['生抽', '调料', '毫升', '量取备用，酌情减盐'],
+        ['老抽', '调料', '毫升', '少量分次加入调色', '生抽', false]
+    ].map(([name, category, unit, processing, key = name, enabled = true]) => ({
+        name,
+        category,
+        unit,
+        processing,
+        key,
+        enabled
+    }))
+    const catalogRows = () => iconTab ? ingredientIcons : ingredients
+    const catalogTitle = () => iconTab ? '食材图标' : '默认食材'
+    const catalogKey = () => page === 20 ? catalogTitle() : page
+    const lookupIcon = key => ingredientIcons.find(x => x.key === key)
+
+    function ingredientMark(key) {
+        const item = lookupIcon(key)
+        return `<span class="ingredientMark">${item.image ? `<img alt="" src="${item.image}">` : `<svg viewBox="0 0 32 32" aria-hidden="true">${item.svg}</svg>`}</span>`
+    }
+
+    function catalogSource() {
+        const head = iconTab ? ['图标名称', '分类', '图标标识', '组内排序', '状态'] : ['食材名称', '分类', '常用单位', '食材图标', '备菜说明', '状态']
+        return [head, catalogRows().map(x => [x.name, x.category, ...(iconTab ? [x.key, x.sort] : [x.unit, lookupIcon(x.key).name, x.processing || '—']), x.enabled ? '启用' : '停用'])]
+    }
+
+    function changeCatalog(tab) {
+        iconTab = tab;
+        resetList();
+        render()
+    }
+
+    function editIngredient(id = -1) {
+        const entry = catalogRows()[id], x = entry || {name: '', category: '', unit: '克', enabled: true, sort: 0}
+        const choices = ingredientIcons.filter(a => a.enabled || a.key === x.key)
+        openBox((entry ? '编辑' : '新增') + catalogTitle(), `<form class="catalogForm" onsubmit="saveIngredient(event,${id})">
+ <label class="field">名称<input name="itemName" required maxlength="${iconTab ? 32 : 64}" value="${esc(x.name)}" placeholder="请输入名称"></label>
+ ${iconTab ? `
+ ${x.svg ? `<div class="row">${ingredientMark(x.key)}内置图标 · ${esc(x.key)}</div>` : `<label class="field">图标图片
+ <img id="iconPreview" width="64" height="64" alt="预览" ${x.image ? 'src="' + x.image + '"' : 'hidden'}>
+ <input type="file" name="picture" accept="image/png,image/jpeg,image/webp" ${entry ? '' : 'required'} onchange="previewIngredient(this)">
+ <small>PNG、JPG 或 WebP，最大 2 MB，仅在本页预览。</small></label>`}
+ <label class="field">组内排序<input type="number" required name="position" min="0" max="2147483647" step="1" value="${x.sort}"></label>` : `
+ <div class="row"><label class="field">分类<input required name="groupName" list="categories" maxlength="24" value="${esc(x.category)}" placeholder="选择或输入分类"></label>
+ <datalist id="categories">${[...new Set(ingredients.map(a => a.category))].map(t => `<option value="${esc(t)}"></option>`).join('')}</datalist>
+ <label class="field">常用单位<input required name="unit" maxlength="16" value="${esc(x.unit)}"></label></div>
+ <label class="field">食材图标<select required name="iconKey" onchange="$('#chosenIcon').innerHTML=ingredientMark(this.value)"><option value="" disabled ${entry ? '' : 'selected'}>请选择图标</option>
+ ${choices.map(a => `<option value="${esc(a.key)}" ${a.key === x.key ? 'selected' : ''}>${esc(a.name)} · ${a.category}${a.enabled ? '' : '（停用）'}</option>`).join('')}</select></label>
+ <div id="chosenIcon">${entry ? ingredientMark(x.key) : ''}</div>
+ <label class="field">备菜说明<textarea rows="3" name="processing" maxlength="200" placeholder="选填，例如洗净去蒂，切块">${esc(x.processing || '')}</textarea></label>`}
+ <label class="option">启用<input type="checkbox" name="enabled" role="switch" ${x.enabled ? 'checked' : ''}></label>
+ <p class="sub">${iconTab ? '停用后不可新选，已关联的食材仍保留该图标。' : '已启用的食材改名后，厨房中的原食材保留。'}</p>
+ <p class="reason" role="alert"></p><div class="tools" style="margin-top:18px"><button type="button" class="btn" onclick="modal.close()">取消</button><button class="btn primary">保存</button></div></form>`, true)
+    }
+
+    async function previewIngredient(input) {
+        const file = input.files[0], preview = $('#iconPreview'), error = $('.catalogForm .reason')
+        input.setCustomValidity('');
+        error.textContent = '';
+        preview.hidden = true
+        if (!file) return
+        const fail = msg => {
+            input.setCustomValidity(msg);
+            error.textContent = msg
+        }
+        if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 2097152) return fail('请选择 2 MB 以内的 PNG、JPG 或 WebP 图片')
+        input.setCustomValidity('请等待图片读取完成')
+        const reader = new FileReader()
+        reader.onload = async () => {
+            if (input.files[0] !== file) return
+            preview.src = reader.result
+            try {
+                await preview.decode();
+                if (input.files[0] === file) {
+                    preview.hidden = false;
+                    input.setCustomValidity('')
+                }
+            } catch {
+                if (input.files[0] === file) fail('图片无法读取，请重新选择')
+            }
+        }
+        reader.onerror = () => fail('图片无法读取，请重新选择')
+        reader.readAsDataURL(file)
+    }
+
+    function saveIngredient(e, id) {
+        e.preventDefault()
+        const f = e.target, rows = catalogRows(), old = rows[id], name = f.itemName.value.trim()
+        const fail = t => f.querySelector('.reason').textContent = t
+        if (!name) return fail('请填写名称')
+        const item = {...old, name, enabled: f.enabled.checked}
+        if (iconTab) {
+            Object.assign(item, {
+                key: old?.key || 'img_' + rows.length,
+                category: old?.category || '自定义',
+                sort: Number(f.position.value)
+            })
+            if (f.picture?.files.length) item.image = $('#iconPreview').src
+            if (!item.svg && !item.image) return fail('请选择图标图片')
+        } else {
+            if (rows.some(x => x !== old && x.name.toLowerCase() === name.toLowerCase())) return fail('已有同名默认食材')
+            Object.assign(item, {
+                category: f.groupName.value.trim(),
+                unit: f.unit.value.trim(),
+                key: f.iconKey.value,
+                processing: f.processing.value.trim()
+            })
+            if (!item.category || !item.unit) return fail('请填写分类和常用单位')
+            if (!lookupIcon(item.key)?.enabled && item.key !== old?.key) return fail('请选择启用的图标')
+        }
+        if (old) rows[id] = item
+        else {
+            rows.unshift(item);
+            resetList()
+        }
+        selected.clear()
+        if (iconTab) rows.sort((a, b) => a.sort - b.sort)
+        if (category && !rows.some(x => x.category === category)) category = ''
+        modal.close();
+        render();
+        toast(catalogTitle() + '已保存到本次预览')
+    }
+
+    const dictApps = {globe: '全局', kitchen: '厨房', health: '健康'}
+    const dictionaries = [
+        ['globe', 'bool', '布尔值', [['true', '是'], ['false', '否']]],
+        ['kitchen', 'xxx', '厨房示例', [['value1', '选项一'], ['vlue2', '选项二']]],
+        ['kitchen', 'ORDER_STATUS', '预约状态', [['PENDING', '待确认'], ['CONFIRMED', '已确认'], ['PREPARING', '准备中'], ['READY', '待取餐'], ['COMPLETED', '已完成'], ['CANCELLED', '已取消']]],
+        ['kitchen', 'DISH_STATUS', '菜品状态', [['ON_SALE', '已上架'], ['OFF_SALE', '已下架'], ['DRAFT', '草稿']]]
+    ].map(([app, code, name, items], i) => ({
+        app, code, name, sort: (i + 1) * 10, status: '启用', description: '',
+        items: items.map(([value, label], j) => ({value, label, sort: (j + 1) * 10, status: '启用', remark: ''}))
+    }))
+    const dictScope = app => dictApps[app] + ' · ' + app
+    const dictItems = d => [...d.items].sort((a, b) => a.sort - b.sort || a.value.localeCompare(b.value))
+
+    function dictTabs() {
+        return `<div class="statusTabs">${['', ...Object.keys(dictApps)].map(app =>
+            `<button class="${category === app ? 'on' : ''}" onclick="category='${app}';offset=0;selected.clear();render()">${app ? dictScope(app) : '全部应用'}<b>${dictionaries.filter(d => !app || d.app === app).length}</b></button>`).join('')}</div>`
+    }
+
+    function dictOptions(values, current) {
+        return values.map(v => `<option value="${v}" ${v === current ? 'selected' : ''}>${dictApps[v] ? dictScope(v) : v}</option>`).join('')
+    }
+
+    function dictSettings(row) {
+        return `<div class="iamFields"><label class="field">排序<input type="number" name="position" required step="1" value="${row?.sort ?? 0}"></label>
+ <label class="field">状态<select name="state">${dictOptions(['启用', '停用'], row?.status || '启用')}</select></label></div>`
+    }
+
+    function dictionaryForm(id = -1) {
+        const d = dictionaries[id]
+        openBox(d ? '编辑字典' : '新增字典', `<form onsubmit="saveDictionary(event,${id})">
+ <label class="field">所属应用<select name="application" required ${d ? 'disabled' : ''}><option value="" disabled ${d || category ? '' : 'selected'}>请选择应用</option>${dictOptions(Object.keys(dictApps), d?.app || category)}</select></label>
+ <label class="field">字典编码<input name="dictCode" required placeholder="例如 bool" value="${esc(d?.code || '')}" ${d ? 'disabled' : ''}></label>
+ <label class="field">字典名称<input name="dictName" required placeholder="例如 布尔值" value="${esc(d?.name || '')}"></label>
+ ${dictSettings(d)}
+ <label class="field">说明<textarea name="description" rows="2">${esc(d?.description || '')}</textarea></label>
+ <p class="dictError" role="alert"></p>
+ <div class="tools"><button type="button" class="btn" onclick="modal.close()">取消</button><button class="btn primary">${d ? '保存' : '保存并添加字典项'}</button></div></form>`, true)
+    }
+
+    function saveDictionary(e, id) {
+        e.preventDefault()
+        const f = e.target, d = dictionaries[id], app = f.application.value, code = f.dictCode.value.trim(),
+            name = f.dictName.value.trim()
+        const fail = msg => f.querySelector('.dictError').textContent = msg
+        if (!app || !name || !code) return fail('请选择应用并填写字典名称和编码')
+        if (dictionaries.some(x => x !== d && x.app === app && x.code === code)) return fail('该应用下已存在相同的字典编码')
+        const values = {
+            app,
+            code,
+            name,
+            status: f.state.value,
+            sort: Number(f.position.value),
+            description: f.description.value.trim()
+        }
+        if (d) Object.assign(d, values)
+        else {
+            dictionaries.push({...values, items: []})
+            resetList();
+            category = app
+            offset = Math.floor((dictionaries.filter(x => x.app === app).length - 1) / size) * size
+        }
+        modal.close();
+        render()
+        if (d) toast('字典已更新')
+        else openItems(dictionaries.length - 1, true)
+    }
+
+    function deleteDictionary(id) {
+        const d = dictionaries[id]
+        if (!confirm('确认删除「' + dictScope(d.app) + ' / ' + d.code + '」及其全部 ' + d.items.length + ' 个字典项？')) return
+        dictionaries.splice(id, 1);
+        selected.clear();
+        render();
+        toast('已删除演示字典及其字典项')
+    }
+
+    function dictPreview(id) {
+        const items = dictItems(dictionaries[id])
+        if (!items.length) return '<small>暂无字典项</small>'
+        return `<div class="dictValues">${items.slice(0, 2).map(x => `<code class="${x.status === '停用' ? 'off' : ''}" title="${esc(x.label)}">${esc(x.value)}</code>`).join('')}${items.length > 2 ? '<small>+' + (items.length - 2) + '</small>' : ''}</div>`
+    }
+
+    function openItems(id, create = false) {
+        const d = dictionaries[id]
+        openBox('维护字典项', `<div class="dictEditor"><div class="dictHeader"><h2>${esc(d.name)}</h2>${dictScope(d.app)}　/　<code>${esc(d.code)}</code>${d.description ? '<p class="sub">' + esc(d.description) + '</p>' : ''}</div>
+ <div class="between"><h2>字典项 <small id="itemCount"></small></h2><button class="btn primary" id="addItem" onclick="itemForm(${id})">${icon('plus', 16)}新增字典项</button></div>
+ <div id="itemForm"></div><div id="itemList"></div></div>`, true)
+        drawItems(id)
+        if (create) itemForm(id)
+    }
+
+    function drawItems(id) {
+        const d = dictionaries[id]
+        $('#itemCount').textContent = d.items.length + ' 项'
+        $('#itemForm').innerHTML = ''
+        $('#itemList').inert = false
+        $('#addItem').disabled = false
+        $('#itemList').innerHTML = dictItems(d).map(x => {
+            const j = d.items.indexOf(x), enabled = x.status === '启用'
+            return `<div class="dictLine"><div><b>${esc(x.label)}</b><small>字典值　<code>${esc(x.value)}</code></small></div>
+ <div>${pill(x.status)}<small>排序 ${x.sort}${x.remark ? ' · ' + esc(x.remark) : ''}</small></div>
+ <div class="dictActions"><button class="link" onclick="itemForm(${id},${j})">编辑</button>
+ <button class="link" onclick="toggleItem(${id},${j})">${enabled ? '停用' : '启用'}</button>
+ <button class="icon danger" aria-label="删除字典项" title="${enabled ? '先停用再删除' : '删除字典项'}" ${enabled ? 'disabled' : ''} onclick="deleteItem(${id},${j})">${icon('trash', 16)}</button></div></div>`
+        }).join('') || '<div class="empty">暂无字典项</div>'
+    }
+
+    function itemForm(id, j = -1) {
+        const d = dictionaries[id], x = d.items[j]
+        $('#addItem').disabled = true
+        $('#itemList').inert = true
+        $('#itemForm').innerHTML = `<form class="dictForm" onsubmit="saveItem(event,${id},${j})">
+ <div class="iamFields"><label class="field">字典值<input name="itemValue" required placeholder="例如 true" value="${esc(x?.value || '')}" ${x ? 'disabled' : ''}></label>
+ <label class="field">显示标签<input name="itemLabel" required placeholder="例如 是" value="${esc(x?.label || '')}"></label></div>
+ ${dictSettings(x || {sort: (dictItems(d).at(-1)?.sort ?? 0) + 10})}
+ <label class="field">备注<input name="remark" placeholder="选填" value="${esc(x?.remark || '')}"></label>
+ <p class="dictError" role="alert"></p><div class="tools"><button type="button" class="btn" onclick="drawItems(${id})">取消</button>
+ ${x ? '' : '<button class="btn" value="more">保存并继续</button>'}<button class="btn primary">保存</button></div></form>`
+        $('#itemForm input:not(:disabled)').focus()
+    }
+
+    function saveItem(e, id, j) {
+        e.preventDefault()
+        const f = e.target, d = dictionaries[id], x = d.items[j], value = f.itemValue.value.trim(),
+            label = f.itemLabel.value.trim()
+        const fail = msg => f.querySelector('.dictError').textContent = msg
+        if (!value || !label) return fail('请填写字典值和显示标签')
+        if (d.items.some(a => a !== x && a.value === value)) return fail('该字典中已存在相同的字典值')
+        const data = {
+            value,
+            label,
+            status: f.state.value,
+            sort: Number(f.position.value),
+            remark: f.remark.value.trim()
+        }
+        if (x) Object.assign(x, data)
+        else d.items.push(data)
+        drawItems(id);
+        results(true)
+        if (e.submitter?.value === 'more') itemForm(id)
+    }
+
+    function toggleItem(id, j) {
+        const x = dictionaries[id].items[j]
+        x.status = x.status === '启用' ? '停用' : '启用'
+        drawItems(id);
+        results(true)
+    }
+
+    function deleteItem(id, j) {
+        const d = dictionaries[id], x = d.items[j]
+        if (x.status === '启用' || !confirm('确认删除字典项「' + x.label + '」？')) return
+        d.items.splice(j, 1);
+        drawItems(id);
+        results(true)
+    }
+
+    function record(i, j) {
+        if (i === 23) return openItems(j)
+        if (i === 18) return editPermission(j)
+        if (i === 19) return pickGroup(accessGroups[j])
+        if (i === 20) return editIngredient(j)
+        const [head, data] = records[i], a = data[j]
+        openBox(names[i] + ' · 详情', details(head, a), true)
+    }
+
+    const tool = (key, label, fn, on = false) => `<button class="icon ${on ? 'on' : ''}" title="${label}" aria-label="${label}" onclick="${fn}">${icon(key, 17)}</button>`
+    const iamList = () => page === 18 || page === 19
+
+    function groupModules(g) {
+        return [...new Set(g.ids.map(id => apiPermissions[id].module))]
+    }
+
+    function iamFilters() {
+        const modules = [...new Set(apiPermissions.filter(x => !category || domains[x.domain] === category).map(x => x.module))]
+        const options = (list, current) => list.map(t => `<option ${current === t ? 'selected' : ''}>${esc(t)}</option>`).join('')
+        return `<div class="iamFilters"><select aria-label="大类" onchange="category=this.value;subcategory='';selected.clear();offset=0;render()"><option value="">全部大类</option>${options(domains, category)}</select>
+ <select aria-label="小类" onchange="subcategory=this.value;refine()"><option value="">全部小类</option>${options(modules, subcategory)}</select></div>`
+    }
+
+    function rowActions(id, mobile = false) {
+        if (page === 23) return `<div class="dictActions"><button class="link">维护字典项</button><button class="link" onclick="event.stopPropagation();dictionaryForm(${id})">编辑</button><button class="link danger" onclick="event.stopPropagation();deleteDictionary(${id})">删除</button></div>`
+        if (page === 2) return dishActions(id)
+        if (page === 19) return `<div class="iamActions"><button class="link">分配权限</button><button class="link" onclick="event.stopPropagation();activeGroup=accessGroups[${id}];groupForm(true)">编辑</button><button class="link danger" onclick="event.stopPropagation();deleteGroup(${id})">删除</button></div>`
+        return `<button class="link">${page === 18 || page === 20 ? '编辑' : '详情'}${mobile ? icon('right', 14) : ''}</button>`
+    }
+
+    function source() {
+        if (page === 23) return [['字典名称', '字典编码', '所属应用', '字典值', '项数', '排序', '状态'], dictionaries.map(d => [d.name, d.code, dictScope(d.app), dictItems(d).map(x => x.value).join('、'), d.items.length, d.sort, d.status])]
+        if (page === 18) return [['权限名称', '权限标识', '大类', '小类', '排序', '说明'], apiPermissions.map(x => [x.name, x.code, domains[x.domain], x.module, x.sort, x.description || '—'])]
+        if (page === 19) return [['权限组名称', '权限组编码', '大类', '小类', '权限数', '排序'], accessGroups.map(g => [g.name, g.code, domains[g.domain], groupModules(g).join('、') || '—', g.ids.length, g.sort])]
+        if (page === 20) return catalogSource()
+        if (page === 1) return [['预约编号', '用户', '所属厨房', '菜品', '用餐时间', '状态'], orders.map(o => [o.id, o.name, o.shop, o.dish.name, '12-30 ' + o.time, states[o.state]])]
+        if (page === 2) return [['菜品', '所属厨房', '评分', '预约次数', '提交时间', '审核状态', '上架状态'], dishes.map(d => [d.name, d.shop, d.rating, d.count, d.submitted || '—', d.audit, d.status])]
+        return records[page]
+    }
+
+    // 用原始行号关联详情和勾选状态，排序、翻页不改变操作对象。
+    function matchesStatus(row, t) {
+        return !t || row.cells.at(-1) === t || (page === 2 && row.cells.at(-2) === t)
+    }
+
+    function getList() {
+        const [head, data] = source()
+        const base = data.map((cells, id) => ({cells, id})).filter(({cells, id}) =>
+            (match(cells) || page === 23 && dictionaries[id].items.some(x => match([x.label]))) &&
+            (!category || (page === 23 ? dictionaries[id].app : cells[iamList() ? 2 : 1]) === category) &&
+            (!subcategory || cells[3].split('、').includes(subcategory)) && (!shop || cells[page === 2 ? 1 : 2] === shop))
+        const items = base.filter(r => matchesStatus(r, filter))
+        if (sortKey >= 0) items.sort((a, b) => direction * String(a.cells[sortKey]).localeCompare(String(b.cells[sortKey]), 'zh-CN', {numeric: true}))
+        const cols = head.map((_, i) => i).filter(i => !hiddenCols[catalogKey()]?.includes(i))
+        return {head, cols, base, items}
+    }
+
+    function listing() {
+        const [head, data] = source()
+        const opts = page === 20 || page === 23 ? ['启用', '停用'] : head.at(-1).includes('状态') ? [...new Set(data.map(a => a.at(-1)))] : []
+        return `<section class="card list">
+ ${page === 23 ? dictTabs() : ''}
+ ${page === 20 ? `<div class="statusTabs"><button class="${iconTab ? '' : 'on'}" onclick="changeCatalog(false)">默认食材<b>${ingredients.length}</b></button><button class="${iconTab ? 'on' : ''}" onclick="changeCatalog(true)">食材图标<b>${ingredientIcons.length}</b></button></div>
+ <div class="catalogNote">${iconTab ? '停用的图标仍会显示在原有食材中，新增食材时不可选用。' : '新增或重新启用默认食材时，系统会为所有厨房补齐缺项。同名食材保持原样，停用不会删除已有食材。'}</div>` : ''}
+ ${page === 1 || page === 2 ? '<div id="status" class="statusTabs"></div>' : ''}
+ <div class="between bar"><div class="tools">
+ <label class="find">${icon('search', 17)}<input type="search" aria-label="关键词" placeholder="${page === 1 ? '搜索预约编号、用户、菜品' : page === 20 ? '搜索名称、分类或图标' : page === 23 ? '搜索字典名称、编码、值或标签' : '搜索' + head.slice(0, 2).join('、')}" value="${esc(query)}" oninput="query=this.value.trim();refine()"></label>
+ ${iamList() ? iamFilters() : ''}
+ ${page === 20 ? `<select class="catalogCategory" aria-label="分类" onchange="category=this.value;refine()"><option value="">全部分类</option>${[...new Set(data.map(a => a[1]))].map(t => `<option value="${esc(t)}" ${category === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : ''}
+ ${page === 1 || page === 2 ? `<select aria-label="厨房" onchange="shop=this.value;refine()"><option value="">全部厨房</option>${shops.map(t => `<option ${shop === t ? 'selected' : ''}>${t}</option>`).join('')}</select>` :
+            opts.length ? `<select aria-label="状态" onchange="filter=this.value;refine()"><option value="">全部状态</option>${opts.map(t => `<option ${filter === t ? 'selected' : ''}>${t}</option>`).join('')}</select>` : ''}
+ <button class="btn" onclick="go(page)">重置</button></div>
+ <div class="listTools" role="group" aria-label="列表工具">
+ ${tool('refresh', '刷新列表', 'refreshList(this)')}
+ <button class="icon" id="exportBtn" onclick="downloadRows()">${icon('download', 17)}</button>
+ ${tool('gear', '设置显示字段', 'columns()')}</div></div>
+ <div id="results"></div></section>`
+    }
+
+    function refreshList(button) {
+        results(true)
+        button.classList.add('busy')
+        setTimeout(() => button.classList.remove('busy'), 450)
+        toast('已刷新当前列表')
+    }
+
+    function refine() {
+        offset = 0;
+        selected.clear();
+        results()
+    }
+
+    function sortBy(i) {
+        if (sortKey !== i) {
+            sortKey = i;
+            direction = 1
+        } else if (direction === 1) direction = -1
+        else sortKey = -1
+        offset = 0;
+        results()
+    }
+
+    function columns() {
+        const {head, cols} = getList()
+        openBox('设置显示字段', `<form onsubmit="applyColumns(event)"><p class="sub">勾选要显示的字段，下载的 CSV 将保留相同字段。</p>
+ ${head.map((h, i) => `<label class="option"><input type="checkbox" value="${i}" ${cols.includes(i) ? 'checked' : ''} ${i === 0 ? 'disabled' : ''}>${h}</label>`).join('')}
+ <div class="tools"><button type="button" class="btn" onclick="this.form.querySelectorAll('input').forEach(c=>c.checked=true)">恢复全部</button><button class="btn primary">应用</button></div></form>`)
+    }
+
+    function applyColumns(e) {
+        e.preventDefault()
+        hiddenCols[catalogKey()] = Array.from(e.target.querySelectorAll('input:not(:checked)'), c => Number(c.value))
+        if (hiddenCols[catalogKey()].includes(sortKey)) sortKey = -1
+        modal.close();
+        results()
+    }
+
+    function downloadRows() {
+        const {head, cols, items} = getList()
+        const records = items.filter(r => !selected.size || selected.has(r.id))
+        if (!records.length) return
+        // 避免用户输入的菜品名称被表格软件当作公式执行。
+        const quote = value => {
+            const v = String(value)
+            return '"' + (/^[\s]*[=+@-]/.test(v) ? "'" : '') + v.replaceAll('"', '""') + '"'
+        }
+        const csv = [head, ...records.map(r => r.cells)].map(row => cols.map(i => quote(row[i])).join(',')).join('\r\n')
+        const a = document.createElement('a')
+        a.href = URL.createObjectURL(new Blob(['\uFEFF', csv], {type: 'text/csv;charset=utf-8'}))
+        a.download = (page === 20 ? catalogTitle() : names[page]) + '-演示数据.csv';
+        a.click()
+        setTimeout(() => URL.revokeObjectURL(a.href), 30000)
+        toast('已生成 ' + records.length + ' 条演示数据')
+    }
+
+    function checkRows(ids, checked) {
+        ids.forEach(id => checked ? selected.add(id) : selected.delete(id))
+        results(true)
+    }
+
+    function mobileList(head, cols, part, ids) {
+        const options = cols.map(i => [1, -1].map(dir => `<option value="${i},${dir}" ${sortKey === i && direction === dir ? 'selected' : ''}>${head[i]} ${dir === 1 ? '升序' : '降序'}</option>`).join('')).join('')
+        return `<div class="mobileRows"><div class="between mobileSelect"><label class="row"><input type="checkbox" id="mobileAll" ${ids.every(id => selected.has(id)) ? 'checked' : ''} onchange="checkRows([${ids}],this.checked)">选择本页</label>
+ <select aria-label="排序" onchange="[sortKey,direction]=this.value.split(',').map(Number);offset=0;results()"><option value="-1,1">默认排序</option>${options}</select></div>
+ ${part.map(({cells, id}) => {
+            const fn = page === 1 ? 'order(' + id + ')' : page === 2 ? 'dish(' + id + ')' : 'record(' + page + ',' + id + ')'
+            const status = cols.find(i => head[i].includes('状态'))
+            const food = cols.find(i => head[i] === '菜品')
+            const img = page === 1 ? orders[id].dish.img : page === 2 ? dishes[id].img : null
+            const text = page === 1 ?
+                '<b>' + cols.filter(i => i === 1 || i === 3).map(i => esc(cells[i])).join(' · ') + '</b>' + cols.filter(i => i === 2 || i === 4).map(i => '<i>' + esc(cells[i]) + '</i>').join('　') :
+                page === 2 ? cols.filter(i => i !== status && i !== 0).map(i => ['', '', '评分 ', '预约 ', '提交 ', '', ''][i] + esc(cells[i])).join(' · ') :
+                    cols.filter(i => i !== status && i !== 0).map(i => esc(cells[i])).join(' · ')
+            return `<article class="mobileRow ${selected.has(id) ? 'selected' : ''}" onclick="${fn}">
+ <div class="between"><div class="row"><input type="checkbox" aria-label="选择第${id + 1}条" ${selected.has(id) ? 'checked' : ''} onclick="event.stopPropagation()" onchange="checkRows([${id}],this.checked)"><strong class="cell">${esc(cells[0])}</strong></div>${status === undefined ? '' : pill(cells[status])}</div>
+ <div class="between" style="margin:0"><div class="row" style="flex:1">${page === 20 ? ingredientMark(catalogRows()[id].key) : img && food !== undefined ? pic(img, 'food') : ''}<span class="sub">${text}</span></div>${[2, 19, 23].includes(page) ? '' : rowActions(id, true)}</div>${[2, 19, 23].includes(page) ? rowActions(id) : ''}</article>`
+        }).join('')}</div>`
+    }
+
+    function listTable(head, cols, part) {
+        const ids = part.map(r => r.id)
+        const box = `<input id="allRows" type="checkbox" aria-label="选择本页" ${ids.every(id => selected.has(id)) ? 'checked' : ''} onchange="checkRows([${ids}],this.checked)">`
+        const titles = cols.map(i => `<button class="${sortKey === i ? 'sorted' : ''}" onclick="sortBy(${i})">${head[i]}<span class="${sortKey === i ? '' : 'sort'}">${icon(sortKey === i ? direction === 1 ? 'up' : 'down' : 'sort', 15)}</span></button>`)
+        return mobileList(head, cols, part, ids) + table([box, ...titles, '操作'], part.map(({cells, id}) => {
+            const fn = page === 1 ? 'order(' + id + ')' : page === 2 ? 'dish(' + id + ')' : 'record(' + page + ',' + id + ')'
+            const img = page === 1 ? orders[id].dish.img : page === 2 ? dishes[id].img : null
+            const fields = cols.map(i => {
+                if (head[i].includes('状态')) return pill(cells[i])
+                const text = esc(cells[i])
+                if (page === 23 && i === 3) return dictPreview(id)
+                if (iamList() && i === 1) return `<span class="cell iamCodeCell" title="${text}">${text}</span>`
+                if (iamList() && i === 3 && cells[i] !== '—') return '<div class="iamModules">' + cells[i].split('、').map(m => `<span class="${m === subcategory ? 'matched' : ''}">${esc(m)}</span>`).join('') + '</div>'
+                if (page === 20 && i === 0) return ingredientMark(catalogRows()[id].key) + `<span class="cell" title="${text}">${text}</span>`
+                return (img && head[i] === '菜品' ? pic(img, 'food') : '') + `<span class="cell" title="${text}">${text}</span>`
+            })
+            return `<tr class="${selected.has(id) ? 'selected' : ''}" onclick="${fn}"><td onclick="event.stopPropagation()"><input type="checkbox" aria-label="选择第${id + 1}条" ${selected.has(id) ? 'checked' : ''} onchange="checkRows([${id}],this.checked)"></td>
+ ${fields.map(v => '<td>' + v + '</td>').join('')}<td>${rowActions(id)}</td></tr>`
+        }))
+    }
+
+    function pager(count) {
+        const total = Math.ceil(count / size), current = offset / size
+        return `<div class="between pages"><span>共 ${count} 条</span><div class="tools">
+ <select aria-label="每页条数" onchange="size=Number(this.value);offset=0;results()">${[5, 8, 10, 20, 50].map(v => `<option value="${v}" ${v === size ? 'selected' : ''}>${v} 条 / 页</option>`).join('')}</select>
+ <button class="icon" aria-label="上一页" onclick="offset-=size;results()" ${current ? '' : 'disabled'}>${icon('left', 15)}</button>
+ ${Array.from({length: total}, (_, i) => `<button class="icon ${i === current ? 'on' : ''}" onclick="offset=${i}*size;results()">${i + 1}</button>`).join('')}
+ <button class="icon" aria-label="下一页" onclick="offset+=size;results()" ${current + 1 >= total ? 'disabled' : ''}>${icon('right', 15)}</button></div></div>`
+    }
+
+    function results(keepScroll = false) {
+        const {head, cols, items, base} = getList(), count = items.length
+        const old = $('#results .tablebox')
+        if (page === 1 || page === 2) {
+            const options = page === 1 ? states : ['待审核', '已通过', '已驳回', '待提交', '已上架', '已下架', '草稿']
+            $('#status').innerHTML = ['', ...options].map(t => `${t === '已上架' ? '<span class="divider"></span>' : ''}<button class="${filter === t ? 'on' : ''}" onclick="filter='${t}';refine()">${t || '全部'}<b>${base.filter(r => matchesStatus(r, t)).length}</b></button>`).join('')
+            const active = $('#status .on')
+            if (active) $('#status').scrollLeft = active.offsetLeft - $('#status').offsetLeft - $('#status').clientWidth / 2 + active.clientWidth / 2
+        }
+        $('#exportBtn').disabled = !count
+        const label = selected.size ? '下载选中的 ' + selected.size + ' 条记录（CSV）' : '下载筛选结果（CSV）'
+        $('#exportBtn').title = label
+        $('#exportBtn').setAttribute('aria-label', label)
+        if (!count) {
+            $('#results').innerHTML = `<div class="empty">${icon('search', 34)}<p>没有符合条件的记录</p><button class="btn" onclick="go(page)">清空筛选</button></div>`
+            return
+        }
+        offset = Math.min(offset, Math.floor((count - 1) / size) * size)
+        const part = items.slice(offset, offset + size)
+        const summary = selected.size ? `<div class="row selection">已选 ${selected.size} 条<button class="link" onclick="checkRows([${items.map(r => r.id)}],true)">选中全部 ${count} 条</button><button class="link" onclick="selected.clear();results(true)">取消选择</button></div>` : ''
+        const left = old?.scrollLeft, top = old?.scrollTop
+        $('#results').innerHTML = summary + listTable(head, cols, part) + pager(count)
+        $('#mobileAll').indeterminate = $('#allRows').indeterminate = !$('#allRows').checked && part.some(r => selected.has(r.id))
+        if (old) $('#results .tablebox').scrollTo(left, keepScroll ? top : 0)
+    }
+
+    function overview() {
+        const health = page === 8, i = health ? 11 : 26
+        return metrics(health ? [['健康主体', '862', 2.5, 9], ['采样总数', '18,204', 6.4, 10], ['今日采样', '128', 12.3, 12], ['数据源', '2', 0, 11]] : [['后台用户', '24', 4.3, 14], ['今日操作', '128', 12.3, 27], ['运行服务', '3', 0, 26], ['定时任务', '2', 0, 25]]) +
+            chart(health ? '采样趋势' : '操作趋势', health ? '采样数' : '操作数') + `<section class="card"><div class="between"><h2>${names[i]}</h2>${link('查看全部', 'go(' + i + ')')}</div>${rows(i)}</section>`
+    }
+
+    // 权限目录由服务端扫描生成。预览仅在权限组中维护接口标识集合。
+    const domains = ['厨房业务', '健康管理', '基础框架']
+    const apiPermissions = [
+        [0, '预约管理', '预约列表', 'kitchen:order:list'],
+        [0, '预约管理', '预约详情', 'kitchen:order:detail'],
+        [0, '预约管理', '更新预约', 'kitchen:order:update'],
+        [0, '预约管理', '取消预约', 'kitchen:order:cancel'],
+        [0, '菜品管理', '菜品列表', 'kitchen:dish:list'],
+        [0, '菜品管理', '编辑菜品', 'kitchen:dish:update'],
+        [0, '菜品管理', '菜品审核', 'kitchen:dish:audit'],
+        [0, '菜品管理', '上架菜品', 'kitchen:dish:publish'],
+        [0, '菜品管理', '下架菜品', 'kitchen:dish:unpublish'],
+        [0, '基础食材', '维护食材目录', 'kitchen:admin:ingredient:manage'],
+        [0, '评价管理', '评价列表', 'kitchen:comment:list'],
+        [0, '评价管理', '隐藏评价', 'kitchen:comment:hide'],
+        [1, '健康数据', '健康概览', 'health:overview:view'],
+        [1, '健康数据', '健康对象', 'health:subject:list'],
+        [1, '健康数据', '采样记录', 'health:sample:list'],
+        [1, '健康数据', '趋势分析', 'health:trend:view'],
+        [1, '数据来源', '数据源列表', 'health:provider:list'],
+        [1, '数据来源', '触发同步', 'health:sync:trigger'],
+        [2, '用户与角色', '后台用户', 'iam:user:list'],
+        [2, '用户与角色', '角色列表', 'iam:role:list'],
+        [2, '访问控制', '菜单列表', 'iam:menu:list'],
+        [2, '访问控制', '权限目录', 'iam:permission:list'],
+        [2, '访问控制', '权限组列表', 'iam:perm-group:list']
+    ].map(([domain, module, name, code], id) => ({
+        domain,
+        module,
+        name,
+        code,
+        id,
+        description: '',
+        sort: (id + 1) * 10
+    }))
+    const accessGroups = [
+        ['厨房运营', 'kitchen_ops', 0, [0, 1, 2, 4, 5, 7, 8, 9, 10], '运营人员'],
+        ['菜品审核', 'dish_review', 0, [4, 6], '运营人员'],
+        ['预约查询', 'order_read', 0, [0, 1], ''],
+        ['健康数据', 'health_read', 1, [12, 13, 14, 15], '超级管理员'],
+        ['数据同步', 'health_sync', 1, [16, 17], '超级管理员'],
+        ['权限管理', 'iam_admin', 2, [18, 19, 20, 21, 22], '超级管理员']
+    ].map(([name, code, domain, ids, role], i) => ({
+        name,
+        code,
+        domain,
+        ids,
+        role,
+        sort: (i + 1) * 10,
+        description: ''
+    }))
+    let activeApi = apiPermissions[0], activeGroup = accessGroups[0], grantQuery = ''
+    let draftIds = new Set(activeGroup.ids)
+
+    // 仅在预览页面内重建已保存的权限快照，未提交的勾选不进入缓存。
+    function buildPreviewCache() {
+        return apiPermissions.map(api => ({
+            ...api,
+            groups: accessGroups.filter(g => g.ids.includes(api.id)).map(g => g.code)
+        }))
+    }
+
+    let previewCache = buildPreviewCache(), cacheTime = ''
+
+    function refreshPermissionCache(saved = false) {
+        previewCache = buildPreviewCache()
+        cacheTime = new Date().toLocaleTimeString('zh-CN', {hour12: false})
+        if ($('#cacheInfo')) $('#cacheInfo').textContent = '模拟缓存 · ' + cacheTime + ' 已刷新'
+        toast(saved ? '已保存并刷新模拟权限缓存' : '已刷新模拟缓存，仅包含已保存的权限')
+    }
+
+    function apiDirty() {
+        const f = $('#apiForm')
+        return f && (f.apiName.value !== activeApi.name || f.description.value !== activeApi.description || f.position.value !== String(activeApi.sort))
+    }
+
+    function leaveApi() {
+        return !apiDirty() || confirm('权限修改尚未保存，确定放弃修改？')
+    }
+
+    function apiChanged() {
+        const dirty = apiDirty()
+        $('#saveApi').disabled = $('#resetApi').disabled = !dirty
+        $('#apiForm').apiName.setCustomValidity($('#apiForm').apiName.value.trim() ? '' : '请输入权限名称')
+        $('#apiState').textContent = dirty ? '未保存' : ''
+    }
+
+    function savePermissionChanges(e) {
+        e.preventDefault()
+        const f = e.target
+        const name = f.apiName.value.trim()
+        if (!name) return
+        Object.assign(activeApi, {name, description: f.description.value.trim(), sort: Number(f.position.value)})
+        modal.close();
+        results(true);
+        refreshPermissionCache(true)
+    }
+
+    const dirtyAssignment = () => activeGroup && (draftIds.size !== activeGroup.ids.length || activeGroup.ids.some(id => !draftIds.has(id)))
+
+    function leaveAssignment() {
+        if (!dirtyAssignment()) return true
+        if (!confirm('当前权限组有未保存的勾选。放弃这些变更并继续？')) return false
+        draftIds = new Set(activeGroup.ids)
+        return true
+    }
+
+    function pickGroup(g) {
+        if (!g || !canCloseEditor()) return
+        activeGroup = g;
+        draftIds = new Set(g.ids);
+        grantQuery = ''
+        openBox('分配权限', '<section class="iamLayout">' + groupDetail() + '</section>', true)
+        drawTree()
+    }
+
+    function branch(title, body) {
+        return `<details open><summary>${icon('right', 14)}<input type="checkbox" aria-label="选择${esc(title)}下显示的接口" onclick="event.stopPropagation()" onchange="grantBranch(this)">${esc(title)}<small></small></summary><div>${body}</div></details>`
+    }
+
+    function treeTools(id) {
+        return `<div class="tools">${tool('expand', '展开全部', "expandTree('" + id + "',true)")}${tool('collapse', '收起全部', "expandTree('" + id + "',false)")}</div>`
+    }
+
+    function expandTree(id, open) {
+        document.querySelectorAll('#' + id + ' details').forEach(d => d.open = open)
+    }
+
+    function treeSearch() {
+        return `<label class="find">${icon('search', 16)}<input type="search" placeholder="搜索模块、接口或权限标识" oninput="grantQuery=this.value;drawTree()"></label>`
+    }
+
+    function drawTree() {
+        const q = grantQuery.trim().toLowerCase()
+        // 分配时加载产品域内的全部接口，列表小类筛选不限制授权范围。
+        const list = apiPermissions.filter(x => x.domain === activeGroup.domain && [x.name, x.code, x.module].join(' ').toLowerCase().includes(q))
+        const modules = [...new Set(list.map(x => x.module))].map(m => {
+            const leaves = list.filter(x => x.module === m).sort((a, b) => a.sort - b.sort)
+            const nodes = leaves.map(x => `<label class="iamLeaf" title="${x.code}"><input type="checkbox" data-api="${x.id}" onchange="grantOne(this)"><span>${esc(x.name)}</span></label>`).join('')
+            return branch(m, nodes)
+        }).join('')
+        $('#grants').innerHTML = modules ? branch(domains[activeGroup.domain], modules) : '<div class="empty">暂无匹配结果</div>'
+        $('#scopeHint').hidden = !q
+        syncGrants()
+    }
+
+    function editPermission(id) {
+        activeApi = apiPermissions[id]
+        openBox('编辑权限', '<section class="iamLayout" id="apiDetail">' + apiDetail() + '</section>', true)
+    }
+
+    async function copyPermission() {
+        const code = $('.iamCode code')
+        try {
+            await navigator.clipboard.writeText(code.textContent);
+            toast('权限标识已复制')
+        } catch {
+            const range = document.createRange()
+            range.selectNodeContents(code)
+            getSelection().removeAllRanges();
+            getSelection().addRange(range)
+            toast('已选中权限标识，请手动复制')
+        }
+    }
+
+    function apiDetail() {
+        const x = activeApi, refs = accessGroups.filter(g => previewCache[x.id].groups.includes(g.code))
+        const roles = [...new Set(refs.map(g => g.role).filter(Boolean))]
+        return `<div class="between iamHeading"><small>大类　${domains[x.domain]}</small><small>小类　${x.module}</small></div>
+ <form id="apiForm" class="iamBody" oninput="apiChanged()" onsubmit="savePermissionChanges(event)">
+ <div class="iamFields"><label class="field">权限名称<input name="apiName" required value="${esc(x.name)}"></label>
+ <label class="field">排序<input type="number" name="position" required value="${x.sort}"></label></div>
+ <div class="field">权限标识<div class="iamCode"><code>${x.code}</code><small>只读</small><button type="button" class="icon" title="复制权限标识" aria-label="复制权限标识" onclick="copyPermission()">${icon('copy', 16)}</button></div></div>
+ <label class="field">说明<textarea name="description" rows="3" placeholder="补充此权限的用途（选填）">${esc(x.description)}</textarea></label>
+ <div class="iamRefs"><small>所属权限组</small>${refs.map(g => `<button type="button" class="btn" onclick="pickGroup(accessGroups[${accessGroups.indexOf(g)}])">${esc(g.name)}${icon('right', 13)}</button>`).join('') || '<small>暂无</small>'}</div>
+ <div class="iamRefs"><small>关联角色</small>${roles.map(esc).join('、') || '暂无'}</div></form>
+ <div class="between iamFoot"><small id="apiState" aria-live="polite"></small><div class="tools"><button class="btn" id="resetApi" disabled onclick="$('#apiDetail').innerHTML=apiDetail()">重置</button><button class="btn primary" id="saveApi" form="apiForm" disabled>保存并刷新缓存</button></div></div>`
+    }
+
+    function grantOne(el) {
+        const id = Number(el.dataset.api)
+        if (el.checked) draftIds.add(id)
+        else draftIds.delete(id)
+        syncGrants()
+    }
+
+    function grantBranch(el) {
+        el.closest('details').querySelectorAll('[data-api]').forEach(c => {
+            const id = Number(c.dataset.api)
+            if (el.checked) draftIds.add(id)
+            else draftIds.delete(id)
+        })
+        syncGrants()
+    }
+
+    function syncGrants() {
+        document.querySelectorAll('#grants [data-api]').forEach(c => c.checked = draftIds.has(Number(c.dataset.api)))
+        document.querySelectorAll('#grants details').forEach(d => {
+            const c = d.querySelector('summary input'), total = d.querySelectorAll('[data-api]').length,
+                n = d.querySelectorAll('[data-api]:checked').length
+            c.checked = n === total;
+            c.indeterminate = n > 0 && n < total
+            d.querySelector('summary small').textContent = n + ' / ' + total
+        })
+        $('#grantCount').innerHTML = '已选 <b>' + draftIds.size + '</b> 项接口权限' + (dirtyAssignment() ? '<em>未保存</em>' : '')
+        $('#saveGrants').disabled = $('#undoGrants').disabled = !dirtyAssignment()
+    }
+
+    function saveGrants() {
+        activeGroup.ids = [...draftIds]
+        modal.close();
+        results(true);
+        refreshPermissionCache(true)
+    }
+
+    function groupDetail() {
+        const g = activeGroup
+        if (!g) return '<div class="empty">暂无权限组，请先新增权限组</div>'
+        return `<div class="between iamHeading"><div class="row"><span class="iamMark">${icon('shield', 25)}</span><div><h2>${esc(g.name)}</h2>
+ <p class="sub">${domains[g.domain]}　/　${esc(g.code)} <span class="hide">　·　排序 ${g.sort}</span></p></div></div>
+ ${g.description ? '<p class="sub">' + esc(g.description) + '</p>' : ''}</div>
+ <div class="grantTools"><h2>接口权限</h2>${treeSearch()}${treeTools('grants')}</div>
+ <small id="scopeHint" style="padding:0 26px 10px" hidden>勾选父节点只影响搜索结果中的接口。</small>
+ <div id="grants" class="iamTree"></div>
+ <div class="between iamFoot"><span id="grantCount" class="sub" aria-live="polite"></span><div class="tools"><button class="btn" id="undoGrants" onclick="draftIds=new Set(activeGroup.ids);syncGrants()">重置</button><button class="btn primary" id="saveGrants" onclick="saveGrants()">保存并刷新缓存</button></div></div>`
+    }
+
+    function groupForm(edit) {
+        const g = edit ? activeGroup : {
+            code: '',
+            name: '',
+            sort: 0,
+            domain: Math.max(0, domains.indexOf(category)),
+            description: ''
+        }
+        openBox(edit ? '编辑权限组' : '新增权限组', `<form onsubmit="saveGroup(event,${edit})">
+ <label class="field">名称<input required name="groupName" value="${esc(g.name)}"></label>
+ <label class="field">编码<input required name="groupCode" ${edit ? 'disabled' : ''} value="${esc(g.code)}"></label>
+ <label class="field">大类（产品域）<select name="domain">${domains.map((t, i) => `<option value="${i}" ${i === g.domain ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+ <label class="field">排序<input type="number" name="position" value="${g.sort}" required></label>
+ <label class="field">说明<textarea name="description" rows="3">${esc(g.description)}</textarea></label>
+ <p id="groupError" role="alert" style="color:#ad2734;margin-bottom:12px"></p>
+ <div class="tools"><button type="button" class="btn" onclick="modal.close()">取消</button><button class="btn primary">保存</button></div></form>`, true)
+    }
+
+    function saveGroup(e, edit) {
+        e.preventDefault()
+        const f = e.target, name = f.groupName.value.trim(), code = f.groupCode.value.trim(),
+            domain = Number(f.domain.value)
+        if (!name || !code) {
+            $('#groupError').textContent = '请填写名称和编码';
+            return
+        }
+        if (!edit && accessGroups.some(g => g.code === code)) {
+            $('#groupError').textContent = '该编码已存在';
+            return
+        }
+        const changed = edit && domain !== activeGroup.domain
+        if (changed && activeGroup.ids.length) {
+            $('#groupError').textContent = '请先清空并保存原产品域的权限，再切换产品域。';
+            return
+        }
+        const g = edit ? activeGroup : {ids: [], role: ''}
+        Object.assign(g, {name, code, domain, sort: Number(f.position.value), description: f.description.value.trim()})
+        if (!edit) accessGroups.push(g)
+        modal.close();
+        refreshPermissionCache(true);
+        results(true)
+        if (!edit) pickGroup(g)
+    }
+
+    function deleteGroup(id) {
+        if (!confirm('确定删除权限组「' + accessGroups[id].name + '」及本组的权限分配？')) return
+        accessGroups.splice(id, 1)
+        selected.clear();
+        refreshPermissionCache(true);
+        results(true)
+    }
+
+    function render() {
+        const scroll = $('nav')?.scrollTop || 0
+        shell()
+        $('nav').scrollTop = scroll
+        $('nav .on')?.scrollIntoView({block: 'nearest'})
+        const action = page === 23 ? `<button class="btn primary" onclick="dictionaryForm()">${icon('plus', 16)}新增字典</button>` :
+            page === 18 || page === 19 ? `<span class="cacheInfo" id="cacheInfo">模拟缓存${cacheTime ? ' · ' + cacheTime + ' 已刷新' : ''}</span><button class="btn" onclick="refreshPermissionCache()">${icon('refresh', 15)}刷新权限缓存</button>${page === 19 ? '<button class="btn primary" onclick="groupForm(false)">' + icon('plus', 16) + '新增权限组</button>' : ''}` : page === 20 ? `<button class="btn primary" onclick="editIngredient()">${icon('plus', 16)}新增${catalogTitle()}</button>` : [0, 8, 12, 13].includes(page) ? `<button class="btn" aria-label="刷新" title="刷新" onclick="render();toast('已刷新演示数据')">${icon('refresh', 16)}</button>` : ''
+        $('#page').innerHTML = `<div class="between"><h1>${pageName(page)}</h1><div class="tools">${page === 0 ? `<span class="row" style="font-size:13px;color:var(--muted);margin-right:7px">${icon('date', 16)}2026年12月30日<span class="hide">星期三</span></span>` : ''}${action}</div></div>` +
+            (page === 0 ? dashboard() : page === 8 || page === 13 ? overview() : page === 12 ? chart('每日采样趋势', '采样数') : listing())
+        if ($('#results')) results()
+    }
+
+    function searchBox() {
+        if (!account || !canCloseEditor()) return
+        toggleAccount(false)
+        openBox('快速查找', '<input type="search" placeholder="搜索菜单、用户或预约编号" oninput="find(this.value)"><div id="found"></div>')
+        find('');
+        $('dialog input').focus()
+    }
+
+    function find(s) {
+        const links = names.map((n, i) => (!systemPage(i) || hasSystemAccess()) && (n?.includes(s) || (i === 20 && '基础食材默认食材'.includes(s))) ? navBtn(i) : '').join('') + (s && '菜品审核待审核'.includes(s) ? '<button class="nav" onclick="go(2,\'待审核\')">菜品管理 · 待审核</button>' : '') + (s && '食材图标'.includes(s) ? '<button class="nav" onclick="go(20);changeCatalog(true)">食材图标</button>' : '')
+        const matches = orders.map((o, i) => s && (o.name + o.id).includes(s) ? `<button class="nav" onclick="order(${i})">${icon('book')}${o.name} · ${o.id}</button>` : '').join('')
+        $('#found').innerHTML = links + matches || '<p style="padding:20px">暂无匹配结果</p>'
+    }
+
+    function alerts() {
+        openBox('待办事项', `<button class="nav" onclick="go(1,'待确认')">${icon('book')}待确认预约<b class="badge">${orders.filter(o => !o.state).length}</b></button><button class="nav" onclick="go(2,'待审核')">${icon('check')}待审核菜品<b class="badge">${pending()}</b></button>`)
+    }
+
+    function toggleAccount(open) {
+        const panel = $('#accountPanel')
+        if (!panel) return
+        panel.hidden = !(open ?? panel.hidden)
+        $('.profile').setAttribute('aria-expanded', String(!panel.hidden))
+    }
+
+    function closeOtherMenus(e) {
+        if (!e.target.closest('.account')) toggleAccount(false)
+        if (!e.target.closest('.themeWrap')) toggleTheme(false)
+    }
+
+    document.addEventListener('click', closeOtherMenus)
+    document.addEventListener('focusin', closeOtherMenus)
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && $('#themePanel:not([hidden])')) {
+            toggleTheme(false);
+            $('.themeToggle').focus()
+        }
+        if (e.key === 'Escape' && $('#accountPanel:not([hidden])')) {
+            toggleAccount(false);
+            $('.profile').focus()
+        }
+        if (e.key === 'ArrowDown' && e.target.matches('.profile')) {
+            e.preventDefault();
+            toggleAccount(true);
+            $('#accountPanel button').focus()
+        }
+    })
+
+    function signOut() {
+        account = null
+        document.body.classList.remove('mini')
+        document.body.classList.add('signedOut')
+        $('aside').replaceChildren();
+        $('header').replaceChildren();
+        modal.close();
+        modal.replaceChildren()
+        $('#toast').hidden = true
+        $('#page').innerHTML = `<form class="card loginCard" onsubmit="event.preventDefault();signIn(this.accountId.value)">
+ <img class="banner" src="${assets}kitchen.jpg" alt=""><h1>登录 miyf 管理后台</h1>
+ <label class="field">演示账户<select name="accountId">${demoAccounts.map((a, i) => `<option value="${i}">${a.name} · ${a.role}</option>`).join('')}</select></label>
+ <button class="btn primary">进入演示后台</button></form>`
+        window.scrollTo(0, 0)
+    }
+
+    function signIn(id) {
+        account = demoAccounts[id]
+        readTheme()
+        document.body.classList.remove('signedOut')
+        go(0)
+    }
+
+    document.addEventListener('keydown', e => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            searchBox()
+        }
+    })
+    readTheme()
+    render()
+</script>
+</html>

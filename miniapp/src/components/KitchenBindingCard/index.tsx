@@ -1,4 +1,4 @@
-import {Image, Text, View} from '@tarojs/components'
+import { Image, Text, View } from '@tarojs/components'
 import MiniIcon from '@/components/MiniIcon'
 import './KitchenBindingCard.scss'
 
@@ -22,21 +22,22 @@ export default function KitchenBindingCard({
   onClick
 }: KitchenBindingCardProps) {
   return (
-    <View className={`kitchen-binding-card ck-pressable${coverUrl ? ' kitchen-binding-card--cover' : ''}`} onClick={onClick}>
-      {coverUrl ? (
-        <Image className='kitchen-binding-card__cover' src={coverUrl} mode='aspectFill' lazyLoad />
-      ) : null}
-      {coverUrl && <View className='kitchen-binding-card__shade' />}
-      <View className='kitchen-binding-card__inner'>
-        <View className='kitchen-binding-card__ico'>
-          <MiniIcon name='kitchen' size='md' tone='pine' />
+    <View
+      className={`kitchen-binding-card ck-pressable${coverUrl ? ' kitchen-binding-card--cover' : ''}`}
+      onClick={onClick}
+    >
+      {coverUrl ? <Image className="kitchen-binding-card__cover" src={coverUrl} mode="aspectFill" lazyLoad /> : null}
+      {coverUrl && <View className="kitchen-binding-card__shade" />}
+      <View className="kitchen-binding-card__inner">
+        <View className="kitchen-binding-card__ico">
+          <MiniIcon name="kitchen" size="md" tone="pine" />
         </View>
-        <View className='kitchen-binding-card__body'>
-          <Text className='kitchen-binding-card__name'>{kitchenName}</Text>
-          <Text className='kitchen-binding-card__status'>{statusText}</Text>
+        <View className="kitchen-binding-card__body">
+          <Text className="kitchen-binding-card__name">{kitchenName}</Text>
+          <Text className="kitchen-binding-card__status">{statusText}</Text>
         </View>
         <Text
-          className='kitchen-binding-card__go'
+          className="kitchen-binding-card__go"
           onClick={(e) => {
             e.stopPropagation?.()
             onAction()

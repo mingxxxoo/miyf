@@ -1,5 +1,5 @@
-import Taro, {useDidShow} from '@tarojs/taro'
-import {useUserStore} from '@/stores/userStore'
+import Taro, { useDidShow } from '@tarojs/taro'
+import { useUserStore } from '@/stores/userStore'
 
 /**
  * 厨师工作台守卫：须具备厨师身份，且 activeRole 为 CHEF。

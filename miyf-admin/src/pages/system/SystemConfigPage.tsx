@@ -1,192 +1,192 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import {useCallback, useEffect, useMemo, useState} from 'react'
 import {
-  Button,
-  Form,
-  Input,
-  InputNumber,
-  Popconfirm,
-  Select,
-  Space,
-  Switch,
-  Table,
-  Tag,
-  Typography,
-  message,
-} from 'antd';
-import type { ColumnsType } from 'antd/es/table';
-import { notifyError } from '@/api/errors';
-import { useSubmitting } from '@/hooks/useSubmitting';
-import { sysConfigApi, type SysConfig } from '@/modules/system/api';
-import {
-  ChangeSummaryModal,
-  EmptyState,
-  FormItem,
-  FormModal,
-  LoadingState,
-  PageHeader,
-  PageToolbar,
-  type ChangeItem,
-} from '@/ui';
+    Button,
+    Card,
+    Form,
+    Input,
+    InputNumber,
+    message,
+    Popconfirm,
+    Select,
+    Space,
+    Switch,
+    Table,
+    Tag,
+    Typography
+} from '@/ui/controls'
+import type {ColumnsType} from 'antd/es/table'
+import {notifyError} from '@/api/errors'
+import {useSubmitting} from '@/hooks/useSubmitting'
+import {type SysConfig, sysConfigApi} from '@/modules/system/api'
+import {type ChangeItem, ChangeSummaryModal, FormDrawer, FormItem, PageHeader, StatusBadge} from '@/ui'
+import ListFilters from '@/ui/ListFilters'
+import {ENABLED_STATUS} from '@/constants/status'
+import {usePermissionStore} from '@/stores/permissionStore'
 
 const VALUE_TYPES = [
   { value: 'STRING', label: '字符串' },
   { value: 'NUMBER', label: '数字' },
   { value: 'BOOLEAN', label: '布尔' },
-  { value: 'JSON', label: 'JSON' },
-];
+    {value: 'JSON', label: 'JSON'}
+]
 
 const GROUP_LABELS: Record<string, string> = {
+    default: '默认分组',
   platform: '平台信息',
   business: '业务设置',
   security: '安全设置',
   search: '搜索',
   site: '站点',
-  upload: '上传',
-};
+    upload: '上传'
+}
 
-const GROUP_ORDER = ['platform', 'business', 'search', 'security', 'site', 'upload'];
+const GROUP_ORDER = ['platform', 'business', 'search', 'security', 'site', 'upload']
 
 function groupTitle(code: string) {
-  return GROUP_LABELS[code] || code;
+    return GROUP_LABELS[code] || code
 }
 
 function isHighRisk(cfg: SysConfig) {
   if (cfg.sensitive) {
-    return true;
+      return true
   }
-  const key = (cfg.configKey || '').toLowerCase();
-  const group = (cfg.groupCode || '').toLowerCase();
-  return (
-    group.includes('security') ||
-    key.includes('password') ||
-    key.includes('secret') ||
-    key.includes('token')
-  );
+    const key = (cfg.configKey || '').toLowerCase()
+    const group = (cfg.groupCode || '').toLowerCase()
+    return group.includes('security') || key.includes('password') || key.includes('secret') || key.includes('token')
 }
 
 function normalizeValue(v: string | undefined) {
-  return v ?? '';
+    return v ?? ''
 }
 
 /**
  * 基础设置：以列表维护平台、业务与安全配置；保存前摘要确认。
  */
 export default function SystemConfigPage() {
-  const [loading, setLoading] = useState(false);
-  const [configs, setConfigs] = useState<SysConfig[]>([]);
-  const [originals, setOriginals] = useState<Record<string, string>>({});
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [keyword, setKeyword] = useState('');
-  const [createOpen, setCreateOpen] = useState(false);
-  const [summaryOpen, setSummaryOpen] = useState(false);
-  const [form] = Form.useForm();
-  const { submitting, run } = useSubmitting();
+    const [loading, setLoading] = useState(false)
+    const [configs, setConfigs] = useState<SysConfig[]>([])
+    const [originals, setOriginals] = useState<Record<string, string>>({})
+    const [values, setValues] = useState<Record<string, string>>({})
+    const [keyword, setKeyword] = useState('')
+    const [group, setGroup] = useState<string>()
+    const [status, setStatus] = useState<string>()
+    const canCreate = usePermissionStore((s) => s.hasPermission('sys:config:create'))
+    const canUpdate = usePermissionStore((s) => s.hasPermission('sys:config:update'))
+    const canDelete = usePermissionStore((s) => s.hasPermission('sys:config:delete'))
+    const [createOpen, setCreateOpen] = useState(false)
+    const [summaryOpen, setSummaryOpen] = useState(false)
+    const [form] = Form.useForm()
+    const {submitting, run} = useSubmitting()
 
   const hydrate = useCallback((list: SysConfig[]) => {
-    const nextOrig: Record<string, string> = {};
-    const nextVals: Record<string, string> = {};
+      const nextOrig: Record<string, string> = {}
+      const nextVals: Record<string, string> = {}
     for (const item of list) {
       // 敏感配置不回传明文：编辑区留空，表示“未改动则保留原值”
-      const v = item.sensitive ? '' : normalizeValue(item.configValue);
-      nextOrig[item.id] = v;
-      nextVals[item.id] = v;
+        const v = item.sensitive ? '' : normalizeValue(item.configValue)
+        nextOrig[item.id] = v
+        nextVals[item.id] = v
     }
-    setConfigs(list);
-    setOriginals(nextOrig);
-    setValues(nextVals);
-  }, []);
+      setConfigs(list)
+      setOriginals(nextOrig)
+      setValues(nextVals)
+  }, [])
 
   const fetchData = useCallback(async () => {
-    setLoading(true);
+      setLoading(true)
     try {
-      const list = await sysConfigApi.list({
-        keyword: keyword.trim() || undefined,
-      });
-      hydrate(list);
+        const list = await sysConfigApi.list()
+        hydrate(list)
     } catch (err) {
-      hydrate([]);
-      notifyError(err, '加载失败');
+        hydrate([])
+        notifyError(err, '加载失败')
     } finally {
-      setLoading(false);
+        setLoading(false)
     }
-  }, [hydrate, keyword]);
+  }, [hydrate])
 
   useEffect(() => {
-    void fetchData();
-  }, [fetchData]);
+      void fetchData()
+  }, [fetchData])
 
   const dirtyIds = useMemo(() => {
     return configs
       .filter((c) => {
-        const next = normalizeValue(values[c.id]);
+          const next = normalizeValue(values[c.id])
         if (c.sensitive) {
-          return next !== '';
+            return next !== ''
         }
-        return next !== normalizeValue(originals[c.id]);
+          return next !== normalizeValue(originals[c.id])
       })
-      .map((c) => c.id);
-  }, [configs, values, originals]);
+        .map((c) => c.id)
+  }, [configs, values, originals])
 
-  const dirtyCount = dirtyIds.length;
+    const dirtyCount = dirtyIds.length
 
   const changeItems: ChangeItem[] = useMemo(() => {
     return dirtyIds.map((id) => {
-      const cfg = configs.find((c) => c.id === id)!;
+        const cfg = configs.find((c) => c.id === id)!
       return {
         label: cfg.name || cfg.configKey,
-        from: originals[id] || '—',
-        to: values[id] || '—',
-      };
-    });
-  }, [dirtyIds, configs, originals, values]);
+          from: cfg.sensitive ? (cfg.configured ? '已配置' : '未配置') : originals[id] || '—',
+          to: cfg.sensitive ? '已修改（内容隐藏）' : values[id] || '—'
+      }
+    })
+  }, [dirtyIds, configs, originals, values])
 
   const hasHighRiskChange = useMemo(() => {
     return dirtyIds.some((id) => {
-      const cfg = configs.find((c) => c.id === id);
-      return cfg ? isHighRisk(cfg) : false;
-    });
-  }, [dirtyIds, configs]);
+        const cfg = configs.find((c) => c.id === id)
+        return cfg ? isHighRisk(cfg) : false
+    })
+  }, [dirtyIds, configs])
 
   const sortedConfigs = useMemo(() => {
     return [...configs].sort((a, b) => {
-      const ga = a.groupCode || 'default';
-      const gb = b.groupCode || 'default';
-      const ia = GROUP_ORDER.indexOf(ga);
-      const ib = GROUP_ORDER.indexOf(gb);
-      const groupCmp =
-        ia >= 0 || ib >= 0
-          ? (ia >= 0 ? ia : 999) - (ib >= 0 ? ib : 999)
-          : ga.localeCompare(gb);
-      if (groupCmp !== 0) return groupCmp;
-      return (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.configKey.localeCompare(b.configKey);
-    });
-  }, [configs]);
+        const ga = a.groupCode || 'default'
+        const gb = b.groupCode || 'default'
+        const ia = GROUP_ORDER.indexOf(ga)
+        const ib = GROUP_ORDER.indexOf(gb)
+        const groupCmp = ia >= 0 || ib >= 0 ? (ia >= 0 ? ia : 999) - (ib >= 0 ? ib : 999) : ga.localeCompare(gb)
+        if (groupCmp !== 0) return groupCmp
+        return (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.configKey.localeCompare(b.configKey)
+    })
+  }, [configs])
+
+    // 仅过滤展示行，跨分组的变更仍参与同一次保存确认。
+    const filtered = sortedConfigs.filter(
+        (c) =>
+            (!group || (c.groupCode || 'default') === group) &&
+            (!status || c.status === status) &&
+            [c.name, c.configKey, c.description].some((v) => v?.toLowerCase().includes(keyword.toLowerCase()))
+    )
 
   const setValue = (id: string, next: string) => {
-    setValues((prev) => ({ ...prev, [id]: next }));
-  };
+      setValues((prev) => ({...prev, [id]: next}))
+  }
 
   const restoreOne = (id: string) => {
-    setValues((prev) => ({ ...prev, [id]: originals[id] ?? '' }));
-  };
+      setValues((prev) => ({...prev, [id]: originals[id] ?? ''}))
+  }
 
   const openCreate = () => {
-    form.resetFields();
+      form.resetFields()
     form.setFieldsValue({
       valueType: 'STRING',
       groupCode: 'platform',
       status: 'ENABLED',
       sortOrder: 0,
-      sensitive: false,
-    });
-    setCreateOpen(true);
-  };
+        sensitive: false
+    })
+      setCreateOpen(true)
+  }
 
   const handleCreate = () =>
     run(async () => {
-      const raw = await form.validateFields();
+        const raw = await form.validateFields().catch(() => null)
+        if (!raw) return
       try {
-        await sysConfigApi.create({
+          const created = await sysConfigApi.create({
           configKey: raw.configKey as string,
           configValue: raw.configValue as string | undefined,
           sensitive: Boolean(raw.sensitive),
@@ -195,41 +195,44 @@ export default function SystemConfigPage() {
           name: raw.name as string,
           description: raw.description as string | undefined,
           status: raw.status as string,
-          sortOrder: raw.sortOrder as number | undefined,
-        });
-        message.success('配置已创建');
-        setCreateOpen(false);
-        await fetchData();
+              sortOrder: raw.sortOrder as number | undefined
+          })
+          message.success('配置已创建')
+          setCreateOpen(false)
+          const initial = created.sensitive ? '' : normalizeValue(created.configValue)
+          setConfigs((previous) => [...previous, created])
+          setValues((previous) => ({...previous, [created.id]: initial}))
+          setOriginals((previous) => ({...previous, [created.id]: initial}))
       } catch (err) {
-        notifyError(err, '创建失败');
+          notifyError(err, '创建失败')
       }
-    });
+    })
 
   const handleDelete = (id: string) =>
     run(async () => {
       try {
-        await sysConfigApi.remove(id);
-        message.success('已删除');
-        await fetchData();
+          await sysConfigApi.remove(id)
+          message.success('已删除')
+          setConfigs((previous) => previous.filter((c) => c.id !== id))
       } catch (err) {
-        notifyError(err, '删除失败');
+          notifyError(err, '删除失败')
       }
-    });
+    })
 
   const requestSave = () => {
     if (!dirtyCount) {
-      message.info('没有需要保存的变更');
-      return;
+        message.info('没有需要保存的变更')
+        return
     }
-    setSummaryOpen(true);
-  };
+      setSummaryOpen(true)
+  }
 
   const confirmSave = () =>
     run(async () => {
       try {
         for (const id of dirtyIds) {
-          const cfg = configs.find((c) => c.id === id);
-          if (!cfg) continue;
+            const cfg = configs.find((c) => c.id === id)
+            if (!cfg) continue
           await sysConfigApi.update(id, {
             configKey: cfg.configKey,
             // 敏感项留空表示保留原值
@@ -240,20 +243,20 @@ export default function SystemConfigPage() {
             name: cfg.name,
             description: cfg.description,
             status: cfg.status,
-            sortOrder: cfg.sortOrder,
-          });
+              sortOrder: cfg.sortOrder
+          })
         }
-        message.success(`已保存 ${dirtyIds.length} 项配置`);
-        setSummaryOpen(false);
-        await fetchData();
+          message.success(`已保存 ${dirtyIds.length} 项配置`)
+          setSummaryOpen(false)
+          await fetchData()
       } catch (err) {
-        notifyError(err, '保存失败');
+          notifyError(err, '保存失败')
       }
-    });
+    })
 
   const renderEditor = (cfg: SysConfig) => {
-    const value = values[cfg.id] ?? '';
-    const type = (cfg.valueType || 'STRING').toUpperCase();
+      const value = values[cfg.id] ?? ''
+      const type = (cfg.valueType || 'STRING').toUpperCase()
     if (cfg.sensitive) {
       return (
         <Input.Password
@@ -262,7 +265,7 @@ export default function SystemConfigPage() {
           placeholder={cfg.configured ? '已配置，留空保留原值' : '未配置'}
           autoComplete="new-password"
         />
-      );
+      )
     }
     if (type === 'BOOLEAN') {
       return (
@@ -270,7 +273,7 @@ export default function SystemConfigPage() {
           checked={value === 'true' || value === '1'}
           onChange={(checked) => setValue(cfg.id, checked ? 'true' : 'false')}
         />
-      );
+      )
     }
     if (type === 'NUMBER') {
       return (
@@ -279,30 +282,20 @@ export default function SystemConfigPage() {
           value={value === '' ? null : Number(value)}
           onChange={(n) => setValue(cfg.id, n == null ? '' : String(n))}
         />
-      );
+      )
     }
     if (type === 'JSON') {
       return (
-        <Input.TextArea
-          rows={3}
-          value={value}
-          onChange={(e) => setValue(cfg.id, e.target.value)}
-          placeholder="JSON"
-        />
-      );
+          <Input.TextArea rows={3} value={value} onChange={(e) => setValue(cfg.id, e.target.value)} placeholder="JSON"/>
+      )
     }
-    return (
-      <Input
-        value={value}
-        onChange={(e) => setValue(cfg.id, e.target.value)}
-        placeholder={cfg.configKey}
-      />
-    );
-  };
+      return <Input value={value} onChange={(e) => setValue(cfg.id, e.target.value)} placeholder={cfg.configKey}/>
+  }
 
   const columns: ColumnsType<SysConfig> = [
     {
-      title: '名称',
+        title: '配置项',
+        sorter: (a, b) => a.configKey.localeCompare(b.configKey),
       dataIndex: 'name',
       width: 180,
       render: (name: string, row) => (
@@ -319,31 +312,33 @@ export default function SystemConfigPage() {
             {row.configKey}
           </Typography.Text>
         </Space>
-      ),
+      )
     },
     {
       title: '分组',
       dataIndex: 'groupCode',
       width: 120,
-      render: (code: string) => groupTitle(code || 'default'),
+        render: (code: string) => groupTitle(code || 'default')
     },
     {
       title: '类型',
       dataIndex: 'valueType',
       width: 90,
-      render: (t: string) => t || 'STRING',
+        render: (t: string) => VALUE_TYPES.find((item) => item.value === t)?.label || t || '字符串'
     },
     {
-      title: '配置值',
+        title: '当前值',
       key: 'value',
-      render: (_, row) => renderEditor(row),
+        render: (_, row) =>
+            canUpdate ? renderEditor(row) : row.sensitive ? (row.configured ? '已配置' : '未配置') : row.configValue || '—'
     },
+      {title: '状态', dataIndex: 'status', width: 90, render: (v) => <StatusBadge code={v} map={ENABLED_STATUS}/>},
     {
       title: '说明',
       dataIndex: 'description',
       ellipsis: true,
       width: 180,
-      render: (v?: string) => v || '—',
+        render: (v?: string) => v || '—'
     },
     {
       title: '操作',
@@ -351,70 +346,88 @@ export default function SystemConfigPage() {
       width: 140,
       fixed: 'right',
       render: (_, row) => {
-        const dirty = dirtyIds.includes(row.id);
+          const dirty = dirtyIds.includes(row.id)
         return (
           <Space>
-            <Button type="link" size="small" disabled={!dirty} onClick={() => restoreOne(row.id)}>
-              恢复
-            </Button>
-            <Popconfirm title="确认删除该配置？" onConfirm={() => void handleDelete(row.id)}>
-              <Button type="link" size="small" danger>
-                删除
-              </Button>
-            </Popconfirm>
+              {canUpdate && (
+                  <Button type="link" size="small" disabled={!dirty} onClick={() => restoreOne(row.id)}>
+                      恢复
+                  </Button>
+              )}
+              {canDelete && (
+                  <Popconfirm
+                      title={dirty ? '该配置有未保存修改，确认删除？' : '确认删除该配置？'}
+                      onConfirm={() => void handleDelete(row.id)}
+                  >
+                      <Button type="link" size="small" danger>
+                          删除
+                      </Button>
+                  </Popconfirm>
+              )}
           </Space>
-        );
-      },
-    },
-  ];
+        )
+      }
+    }
+  ]
 
   return (
     <div className="ck-page">
       <PageHeader
-        title="基础设置"
-        description="以列表维护平台、业务与安全配置；保存前可预览变更摘要"
+          title="系统配置"
+          description={dirtyCount ? '保存将包含其他筛选条件下的修改。保存或恢复变更后可刷新列表。' : undefined}
         extra={
-          <Space>
-            <Button onClick={() => void fetchData()} loading={loading}>
-              刷新
-            </Button>
-            <Button type="primary" disabled={!dirtyCount} onClick={requestSave}>
-              保存变更{dirtyCount ? ` (${dirtyCount})` : ''}
-            </Button>
+            <Space wrap>
+                {!!dirtyCount && <Button onClick={() => setValues({...originals})}>全部恢复</Button>}
+                {canCreate && <Button onClick={openCreate}>新增配置</Button>}
+                {canUpdate && (
+                    <Button type="primary" disabled={!dirtyCount} onClick={requestSave}>
+                        保存变更{dirtyCount ? ` (${dirtyCount})` : ''}
+                    </Button>
+                )}
           </Space>
         }
       />
 
-      <PageToolbar
-        left={
-          <Input.Search
-            allowClear
-            placeholder="搜索键 / 名称"
-            style={{ width: 240 }}
-            onSearch={setKeyword}
-            onChange={(e) => {
-              if (!e.target.value) setKeyword('');
-            }}
-          />
-        }
-        right={<Button onClick={openCreate}>新增配置</Button>}
-      />
-
-      {loading && !configs.length ? (
-        <LoadingState tip="加载配置中…" />
-      ) : !configs.length ? (
-        <EmptyState description="暂无配置" actionText="新增配置" onAction={openCreate} />
-      ) : (
+        <Card>
         <Table<SysConfig>
+            toolbar={
+                <ListFilters
+                    keyword={keyword}
+                    onKeyword={setKeyword}
+                    placeholder="搜索配置键、名称或说明"
+                    statuses={ENABLED_STATUS}
+                    status={status}
+                    onStatus={setStatus}
+                    refreshDisabled={!!dirtyCount}
+                    loading={loading}
+                    refresh={fetchData}
+                    onReset={() => {
+                        setKeyword('')
+                        setStatus(undefined)
+                        setGroup(undefined)
+                    }}
+                >
+                    <Select
+                        allowClear
+                        aria-label="配置分组"
+                        value={group}
+                        onChange={setGroup}
+                        placeholder="全部分组"
+                        options={[...new Set(sortedConfigs.map((c) => c.groupCode || 'default'))].map((value) => ({
+                            value,
+                            label: groupTitle(value)
+                        }))}
+                    />
+                </ListFilters>
+            }
           rowKey="id"
           size="middle"
           loading={loading}
           columns={columns}
-          dataSource={sortedConfigs}
-          pagination={{ pageSize: 20, showSizeChanger: true, showTotal: (t) => `共 ${t} 条` }}
-          scroll={{ x: 960 }}
+            dataSource={filtered}
+            scroll={{x: 1080}}
         />
-      )}
+        </Card>
 
       <ChangeSummaryModal
         open={summaryOpen}
@@ -426,13 +439,16 @@ export default function SystemConfigPage() {
         onCancel={() => setSummaryOpen(false)}
       />
 
-      <FormModal
+        <FormDrawer
+            width={620}
+            columns={2}
         title="新增配置"
-        open={createOpen}
+            open={createOpen && canCreate}
         form={form}
-        confirmLoading={submitting}
-        onOk={() => void handleCreate()}
-        onCancel={() => setCreateOpen(false)}
+            onSave={async () => {
+                await handleCreate()
+            }}
+            onClose={() => setCreateOpen(false)}
       >
         <FormItem name="configKey" label="配置键" rules={[{ required: true }]}>
           <Input placeholder="如：site.name" />
@@ -450,7 +466,7 @@ export default function SystemConfigPage() {
           <Select
             options={[
               { value: 'ENABLED', label: '启用' },
-              { value: 'DISABLED', label: '禁用' },
+                {value: 'DISABLED', label: '禁用'}
             ]}
           />
         </FormItem>
@@ -466,7 +482,7 @@ export default function SystemConfigPage() {
         <FormItem name="description" label="说明" full>
           <Input.TextArea rows={2} />
         </FormItem>
-      </FormModal>
+        </FormDrawer>
     </div>
-  );
+  )
 }

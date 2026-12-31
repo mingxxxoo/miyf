@@ -1,8 +1,7 @@
-import {get, post, put, uploadImage} from '@/api/request'
-import type {LoginResult, User} from '@/types'
-import {asId} from '@/utils/id'
-import {toAbsoluteResourceUrl} from '@/utils/resourceUrl'
-
+import { get, post, put, uploadImage } from '@/api/request'
+import type { LoginResult, User } from '@/types'
+import { asId } from '@/utils/id'
+import { toAbsoluteResourceUrl } from '@/utils/resourceUrl'
 
 interface LoginVoRaw {
   token: string
@@ -38,18 +37,11 @@ export interface WxLoginProfile {
 function mapUser(raw: UserVoRaw | LoginVoRaw, profile?: WxLoginProfile): User {
   const loginLike = raw as LoginVoRaw
   const userLike = raw as UserVoRaw
-  const avatar =
-    toAbsoluteResourceUrl(userLike.avatarUrl || loginLike.avatarUrl) ||
-    profile?.avatarUrl
+  const avatar = toAbsoluteResourceUrl(userLike.avatarUrl || loginLike.avatarUrl) || profile?.avatarUrl
   return {
     id: asId(String(loginLike.userId ?? userLike.id ?? '')),
     username: userLike.username || loginLike.username || profile?.username,
-    nickname:
-      userLike.nickname ||
-      loginLike.displayName ||
-      profile?.nickname ||
-      loginLike.username ||
-      '微信用户',
+    nickname: userLike.nickname || loginLike.displayName || profile?.nickname || loginLike.username || '微信用户',
     phone: userLike.phone || profile?.phone,
     wechatId: userLike.wechatId || profile?.wechatId,
     avatarUrl: avatar,
@@ -62,10 +54,7 @@ function mapUser(raw: UserVoRaw | LoginVoRaw, profile?: WxLoginProfile): User {
 /**
  * 微信 code 登录（资料字段可选；首次登录建议传昵称）。
  */
-export async function wxLogin(
-  code: string,
-  profile?: WxLoginProfile
-): Promise<{ login: LoginResult; user: User }> {
+export async function wxLogin(code: string, profile?: WxLoginProfile): Promise<{ login: LoginResult; user: User }> {
   const body: Record<string, string> = { code }
   if (profile?.username?.trim()) body.username = profile.username.trim()
   if (profile?.phone?.trim()) body.phone = profile.phone.trim()
@@ -98,10 +87,7 @@ export async function fetchMyProfile(): Promise<User> {
 }
 
 /** 更新昵称 / 头像 URL */
-export async function updateMyProfile(payload: {
-  nickname?: string
-  avatarUrl?: string
-}): Promise<User> {
+export async function updateMyProfile(payload: { nickname?: string; avatarUrl?: string }): Promise<User> {
   const raw = await put<UserVoRaw>('/api/user/me', payload, { showLoading: true })
   return mapUser(raw)
 }

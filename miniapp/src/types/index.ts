@@ -53,13 +53,7 @@ export interface Dish {
   recipe?: Recipe
 }
 
-export type OrderStatus =
-  | 'PENDING'
-  | 'CONFIRMED'
-  | 'PREPARING'
-  | 'READY'
-  | 'COMPLETED'
-  | 'CANCELLED'
+export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'PREPARING' | 'READY' | 'COMPLETED' | 'CANCELLED'
 
 export interface OrderItem {
   id?: string
@@ -169,14 +163,7 @@ export interface DishTemplate {
 }
 
 /** 做菜任务状态 */
-export type CookingTaskStatus =
-  | 'PENDING'
-  | 'CLAIMED'
-  | 'PREPARING'
-  | 'COOKING'
-  | 'PAUSED'
-  | 'COMPLETED'
-  | 'CANCELLED'
+export type CookingTaskStatus = 'PENDING' | 'CLAIMED' | 'PREPARING' | 'COOKING' | 'PAUSED' | 'COMPLETED' | 'CANCELLED'
 
 /** 任务创建时固化的菜品快照 */
 export interface CookingDishSnapshot {

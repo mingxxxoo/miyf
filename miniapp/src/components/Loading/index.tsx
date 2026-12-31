@@ -13,12 +13,12 @@ export default function Loading({ text, fullscreen = false }: LoadingProps) {
 
   return (
     <View className={`loading ${fullscreen ? 'loading--fullscreen' : ''}`}>
-      <View className='loading__spinner'>
-        <View className='loading__dot loading__dot--1' />
-        <View className='loading__dot loading__dot--2' />
-        <View className='loading__dot loading__dot--3' />
+      <View className="loading__spinner">
+        <View className="loading__dot loading__dot--1" />
+        <View className="loading__dot loading__dot--2" />
+        <View className="loading__dot loading__dot--3" />
       </View>
-      <Text className='loading__text'>{displayText}</Text>
+      <Text className="loading__text">{displayText}</Text>
     </View>
   )
 }

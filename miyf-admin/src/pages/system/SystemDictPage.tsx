@@ -1,222 +1,234 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Button,
+  Card,
+  Drawer,
   Form,
   Input,
   InputNumber,
-  List,
+  message,
   Popconfirm,
   Select,
   Space,
   Table,
+  Tabs,
+  Tag,
   Tooltip,
-  Typography,
-  message,
-} from 'antd';
-import type { ColumnsType } from 'antd/es/table';
-import { notifyError } from '@/api/errors';
-import { ENABLED_STATUS } from '@/constants/status';
-import { useSubmitting } from '@/hooks/useSubmitting';
-import { sysDictApi, type SysDictItem, type SysDictType } from '@/modules/system/api';
-import {
-  EmptyState,
-  FormItem,
-  FormModal,
-  PageHeader,
-  SplitWorkspace,
-  StatusBadge,
-} from '@/ui';
+  Typography
+} from '@/ui/controls'
+import type { ColumnsType } from 'antd/es/table'
+import { notifyError } from '@/api/errors'
+import { ENABLED_STATUS } from '@/constants/status'
+import { useSubmitting } from '@/hooks/useSubmitting'
+import { sysDictApi, type SysDictItem, type SysDictType } from '@/modules/system/api'
+import { EmptyState, FormItem, FormModal, PageHeader, StatusBadge } from '@/ui'
 
-/**
- * 数据字典：左侧类型 / 右侧字典项。启用中的项禁止删除。
- */
+import { useAuthStore } from '@/stores/authStore'
+
+const applications = [
+  { value: 'globe', label: '全局' },
+  { value: 'kitchen', label: '厨房' },
+  { value: 'health', label: '健康' }
+]
+
 export default function SystemDictPage() {
-  const [typeLoading, setTypeLoading] = useState(false);
-  const [itemLoading, setItemLoading] = useState(false);
-  const [types, setTypes] = useState<SysDictType[]>([]);
-  const [items, setItems] = useState<SysDictItem[]>([]);
-  const [selectedTypeId, setSelectedTypeId] = useState<string | null>(null);
-  const [typeKeyword, setTypeKeyword] = useState('');
-  const [typeOpen, setTypeOpen] = useState(false);
-  const [itemOpen, setItemOpen] = useState(false);
-  const [editingType, setEditingType] = useState<SysDictType | null>(null);
-  const [editingItem, setEditingItem] = useState<SysDictItem | null>(null);
-  const [typeForm] = Form.useForm();
-  const [itemForm] = Form.useForm();
-  const { submitting, run } = useSubmitting();
+  const permissions = useAuthStore((s) => s.permissions)
+  const can = (action: string) => permissions.includes('*') || permissions.includes('sys:dict:' + action)
+  const [scope, setScope] = useState('all')
+  const itemRequest = useRef(0)
+  const [typeLoading, setTypeLoading] = useState(false)
+  const [types, setTypes] = useState<SysDictType[]>([])
+  const [items, setItems] = useState<SysDictItem[]>([])
+  const [selectedTypeId, setSelectedTypeId] = useState<string | null>(null)
+  const [typeKeyword, setTypeKeyword] = useState('')
+  const [typeOpen, setTypeOpen] = useState(false)
+  const [itemOpen, setItemOpen] = useState(false)
+  const [editingType, setEditingType] = useState<SysDictType | null>(null)
+  const [editingItem, setEditingItem] = useState<SysDictItem | null>(null)
+  const [typeForm] = Form.useForm()
+  const [itemForm] = Form.useForm()
+  const { submitting, run } = useSubmitting()
 
-  const selectedType = types.find((t) => t.id === selectedTypeId) ?? null;
+  const [status, setStatus] = useState<string>()
+  const selectedType = types.find((t) => t.id === selectedTypeId)
+  const activeId = selectedType?.id
 
-  const sortedItems = useMemo(
-    () =>
-      [...items].sort(
-        (a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.itemValue.localeCompare(b.itemValue),
-      ),
-    [items],
-  );
+  const grouped = useMemo(() => {
+    const result = new Map<string, SysDictItem[]>()
+    for (const item of items) {
+      if (!result.has(item.typeId)) result.set(item.typeId, [])
+      result.get(item.typeId)!.push(item)
+    }
+    return result
+  }, [items])
+
+  const query = typeKeyword.trim().toLowerCase()
+  const matches = (text: string) => text.toLowerCase().includes(query)
+  const filtered = types.filter(
+    (t) =>
+      (scope === 'all' || scope === t.application) &&
+      (!status || status === t.status) &&
+      (matches(t.name) ||
+        matches(t.code) ||
+        grouped.get(t.id)?.some((item) => matches(item.itemValue) || matches(item.itemLabel)))
+  )
 
   const fetchTypes = useCallback(async () => {
-    setTypeLoading(true);
+    const id = ++itemRequest.current
+    setTypeLoading(true)
     try {
-      const list = await sysDictApi.listTypes(typeKeyword.trim() || undefined);
-      setTypes(list);
+      const [list, entries] = await Promise.all([sysDictApi.listTypes(), sysDictApi.listAllItems()])
+      if (id !== itemRequest.current) return
+      setItems(entries)
+      setTypes(list)
       setSelectedTypeId((prev) => {
-        if (prev && list.some((t) => t.id === prev)) return prev;
-        return list[0]?.id ?? null;
-      });
+        if (prev && list.some((t) => t.id === prev)) return prev
+        return null
+      })
     } catch (err) {
-      setTypes([]);
-      notifyError(err, '加载字典类型失败');
+      if (id !== itemRequest.current) return
+      setTypes([])
+      notifyError(err, '加载字典类型失败')
     } finally {
-      setTypeLoading(false);
+      if (id === itemRequest.current) setTypeLoading(false)
     }
-  }, [typeKeyword]);
-
-  const fetchItems = useCallback(async (typeId: string) => {
-    setItemLoading(true);
-    try {
-      setItems(await sysDictApi.listItems(typeId));
-    } catch (err) {
-      setItems([]);
-      notifyError(err, '加载字典项失败');
-    } finally {
-      setItemLoading(false);
-    }
-  }, []);
+  }, [])
 
   useEffect(() => {
-    void fetchTypes();
-  }, [fetchTypes]);
-
-  useEffect(() => {
-    if (selectedTypeId) {
-      void fetchItems(selectedTypeId);
-    } else {
-      setItems([]);
+    void fetchTypes()
+    return () => {
+      itemRequest.current += 1
     }
-  }, [selectedTypeId, fetchItems]);
+  }, [fetchTypes])
 
   const openCreateType = () => {
-    setEditingType(null);
-    typeForm.resetFields();
-    typeForm.setFieldsValue({ status: 'ENABLED', sortOrder: 0 });
-    setTypeOpen(true);
-  };
+    setEditingType(null)
+    typeForm.resetFields()
+    typeForm.setFieldsValue({ application: scope === 'all' ? 'globe' : scope, status: 'ENABLED', sortOrder: 0 })
+    setTypeOpen(true)
+  }
 
   const openEditType = (row: SysDictType) => {
-    setEditingType(row);
+    setEditingType(row)
     typeForm.setFieldsValue({
+      application: row.application,
       code: row.code,
       name: row.name,
       description: row.description,
       status: row.status,
-      sortOrder: row.sortOrder ?? 0,
-    });
-    setTypeOpen(true);
-  };
+      sortOrder: row.sortOrder ?? 0
+    })
+    setTypeOpen(true)
+  }
 
   const submitType = () =>
     run(async () => {
-      const values = await typeForm.validateFields();
+      const values = await typeForm.validateFields().catch(() => null)
+      if (!values) return
       const payload = {
+        application: values.application as string,
         code: values.code as string,
         name: values.name as string,
         description: values.description as string | undefined,
         status: values.status as string,
-        sortOrder: values.sortOrder as number | undefined,
-      };
+        sortOrder: values.sortOrder as number | undefined
+      }
       try {
         if (editingType) {
-          await sysDictApi.updateType(editingType.id, payload);
-          message.success('字典类型已更新');
+          await sysDictApi.updateType(editingType.id, payload)
+          message.success('字典类型已更新')
         } else {
-          const created = await sysDictApi.createType(payload);
-          message.success('字典类型已创建');
-          setSelectedTypeId(created.id);
+          const created = await sysDictApi.createType(payload)
+          message.success('字典类型已创建')
+          setSelectedTypeId(created.id)
+          setScope(created.application)
+          setStatus(undefined)
+          setTypeKeyword('')
         }
-        setTypeOpen(false);
-        await fetchTypes();
+        setTypeOpen(false)
+        await fetchTypes()
       } catch (err) {
-        notifyError(err, '保存失败');
+        notifyError(err, '保存失败')
       }
-    });
+    })
 
   const deleteType = (id: string) =>
     run(async () => {
       try {
-        await sysDictApi.removeType(id);
-        message.success('已删除');
-        if (selectedTypeId === id) setSelectedTypeId(null);
-        await fetchTypes();
+        await sysDictApi.removeType(id)
+        message.success('已删除')
+        if (selectedTypeId === id) setSelectedTypeId(null)
+        await fetchTypes()
       } catch (err) {
-        notifyError(err, '删除失败');
+        notifyError(err, '删除失败')
       }
-    });
+    })
 
   const openCreateItem = () => {
-    if (!selectedTypeId) {
-      message.warning('请先选择字典类型');
-      return;
+    if (!activeId) {
+      message.warning('请先选择字典类型')
+      return
     }
-    setEditingItem(null);
-    itemForm.resetFields();
-    itemForm.setFieldsValue({ status: 'ENABLED', sortOrder: 0, typeId: selectedTypeId });
-    setItemOpen(true);
-  };
+    setEditingItem(null)
+    itemForm.resetFields()
+    itemForm.setFieldsValue({ status: 'ENABLED', sortOrder: 0, typeId: activeId })
+    setItemOpen(true)
+  }
 
   const openEditItem = (row: SysDictItem) => {
-    setEditingItem(row);
+    setEditingItem(row)
     itemForm.setFieldsValue({
       typeId: row.typeId,
       itemValue: row.itemValue,
       itemLabel: row.itemLabel,
       sortOrder: row.sortOrder ?? 0,
       status: row.status,
-      remark: row.remark,
-    });
-    setItemOpen(true);
-  };
+      remark: row.remark
+    })
+    setItemOpen(true)
+  }
 
   const submitItem = () =>
     run(async () => {
-      const values = await itemForm.validateFields();
+      const values = await itemForm.validateFields().catch(() => null)
+      if (!values) return
       const payload = {
-        typeId: (values.typeId as string) || selectedTypeId!,
+        typeId: (values.typeId as string) || activeId!,
         itemValue: values.itemValue as string,
         itemLabel: values.itemLabel as string,
         sortOrder: values.sortOrder as number | undefined,
         status: values.status as string,
-        remark: values.remark as string | undefined,
-      };
+        remark: values.remark as string | undefined
+      }
       try {
         if (editingItem) {
-          await sysDictApi.updateItem(editingItem.id, payload);
-          message.success('字典项已更新');
+          await sysDictApi.updateItem(editingItem.id, payload)
+          message.success('字典项已更新')
         } else {
-          await sysDictApi.createItem(payload);
-          message.success('字典项已创建');
+          await sysDictApi.createItem(payload)
+          message.success('字典项已创建')
         }
-        setItemOpen(false);
-        if (selectedTypeId) await fetchItems(selectedTypeId);
+        setItemOpen(false)
+        await fetchTypes()
       } catch (err) {
-        notifyError(err, '保存失败');
+        notifyError(err, '保存失败')
       }
-    });
+    })
 
   const deleteItem = (row: SysDictItem) =>
     run(async () => {
       if (row.status === 'ENABLED') {
-        message.warning('使用中的字典项请先停用');
-        return;
+        message.warning('使用中的字典项请先停用')
+        return
       }
       try {
-        await sysDictApi.removeItem(row.id);
-        message.success('已删除');
-        if (selectedTypeId) await fetchItems(selectedTypeId);
+        await sysDictApi.removeItem(row.id)
+        message.success('已删除')
+        await fetchTypes()
       } catch (err) {
-        notifyError(err, '删除失败');
+        notifyError(err, '删除失败')
       }
-    });
+    })
 
   const itemColumns: ColumnsType<SysDictItem> = [
     { title: '值', dataIndex: 'itemValue', width: 140 },
@@ -226,24 +238,24 @@ export default function SystemDictPage() {
       title: '状态',
       dataIndex: 'status',
       width: 90,
-      render: (v: string) => <StatusBadge code={v} map={ENABLED_STATUS} />,
+      render: (v: string) => <StatusBadge code={v} map={ENABLED_STATUS} />
     },
     {
       title: '操作',
       width: 150,
       render: (_, row) => {
-        const enabled = row.status === 'ENABLED';
+        const enabled = row.status === 'ENABLED'
         const deleteBtn = (
           <Button type="link" size="small" danger disabled={enabled}>
             删除
           </Button>
-        );
+        )
         return (
           <Space>
-            <Button type="link" size="small" onClick={() => openEditItem(row)}>
+            <Button type="link" size="small" disabled={!can('update')} onClick={() => openEditItem(row)}>
               编辑
             </Button>
-            {enabled ? (
+            {!can('delete') ? null : enabled ? (
               <Tooltip title="使用中的字典项请先停用">{deleteBtn}</Tooltip>
             ) : (
               <Popconfirm title="确认删除该字典项？" onConfirm={() => void deleteItem(row)}>
@@ -251,111 +263,179 @@ export default function SystemDictPage() {
               </Popconfirm>
             )}
           </Space>
-        );
-      },
-    },
-  ];
+        )
+      }
+    }
+  ]
 
   return (
     <div className="ck-page">
-      <PageHeader
-        title="数据字典"
-        description="维护字典类型与字典项；使用中的字典项需先停用再删除"
-      />
+      <PageHeader title="数据字典" description="维护字典类型与字典项；使用中的字典项需先停用再删除" />
 
-      <SplitWorkspace
-        leftWidth={360}
-        leftTitle="字典类型"
-        leftExtra={
-          <Space wrap>
-            <Input.Search
-              allowClear
-              placeholder="编码 / 名称"
-              style={{ width: 140 }}
-              onSearch={setTypeKeyword}
-            />
-            <Button type="primary" size="small" onClick={openCreateType}>
-              新增
-            </Button>
-          </Space>
-        }
-        left={
-          types.length ? (
-            <List
-              loading={typeLoading}
-              dataSource={types}
-              renderItem={(row) => (
-                <List.Item
-                  className={row.id === selectedTypeId ? 'ant-list-item-selected' : undefined}
-                  style={{
-                    cursor: 'pointer',
-                    padding: '10px 16px',
-                    background: row.id === selectedTypeId ? 'var(--ck-primary-soft, #fff7ed)' : undefined,
-                  }}
-                  onClick={() => setSelectedTypeId(row.id)}
-                  actions={[
-                    <Button key="edit" type="link" size="small" onClick={(e) => {
-                      e.stopPropagation();
-                      openEditType(row);
-                    }}>
+      <Tabs
+        activeKey={scope}
+        onChange={setScope}
+        items={[
+          { key: 'all', label: `全部 (${types.length})` },
+          ...applications.map((a) => ({
+            key: a.value,
+            label: `${a.label} (${types.filter((t) => t.application === a.value).length})`
+          }))
+        ]}
+      />
+      <Card>
+        <Space wrap>
+          <Input.Search
+            allowClear
+            placeholder="名称、编码、值或标签"
+            style={{ width: 210 }}
+            value={typeKeyword}
+            onChange={(e) => setTypeKeyword(e.target.value)}
+          />
+          <Select
+            allowClear
+            placeholder="全部状态"
+            style={{ width: 124 }}
+            value={status}
+            onChange={setStatus}
+            options={[
+              { value: 'ENABLED', label: '启用' },
+              { value: 'DISABLED', label: '禁用' }
+            ]}
+          />
+          <Button
+            onClick={() => {
+              setTypeKeyword('')
+              setStatus(undefined)
+            }}
+          >
+            重置
+          </Button>
+          <Button loading={typeLoading} onClick={fetchTypes}>
+            刷新
+          </Button>
+          <Button type="primary" disabled={!can('create')} onClick={openCreateType}>
+            新增字典
+          </Button>
+        </Space>
+        <Table<SysDictType>
+          key={scope + typeKeyword + status}
+          rowKey="id"
+          loading={typeLoading}
+          dataSource={filtered}
+          excel={{
+            title: '数据字典',
+            filters: { scope, typeKeyword, status },
+            headers: ['字典名称', '编码', '所属应用', '字典值', '项数', '排序', '状态'],
+            cells: (row) => [
+              row.name,
+              row.code,
+              row.application,
+              grouped
+                .get(row.id)
+                ?.map((item) => item.itemLabel + '=' + item.itemValue)
+                .join('、') ?? '',
+              grouped.get(row.id)?.length ?? 0,
+              row.sortOrder ?? 0,
+              ENABLED_STATUS[row.status]?.text ?? row.status
+            ]
+          }}
+          columns={[
+            {
+              title: '字典名称',
+              dataIndex: 'name',
+              sorter: (a, b) => a.name.localeCompare(b.name)
+            },
+            { title: '编码', dataIndex: 'code', render: (v) => <code>{v}</code> },
+            {
+              title: '所属应用',
+              dataIndex: 'application',
+              render: (v) => <Tag>{applications.find((a) => a.value === v)?.label ?? v}</Tag>
+            },
+            {
+              title: '字典值',
+              render: (_, row) => {
+                const entries = grouped.get(row.id) ?? []
+                return entries.length ? (
+                  <Space size={4} wrap>
+                    {entries.slice(0, 3).map((item) => (
+                      <Tag key={item.id} color={item.status === 'ENABLED' ? 'processing' : 'default'}>
+                        {item.itemLabel}
+                      </Tag>
+                    ))}
+                    {entries.length > 3 && <small>+{entries.length - 3}</small>}
+                  </Space>
+                ) : (
+                  '暂无字典项'
+                )
+              }
+            },
+            { title: '项数', render: (_, row) => grouped.get(row.id)?.length ?? 0 },
+            {
+              title: '排序',
+              dataIndex: 'sortOrder',
+              sorter: (a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)
+            },
+            {
+              title: '状态',
+              dataIndex: 'status',
+              render: (v) => <StatusBadge code={v} map={ENABLED_STATUS} />
+            },
+            {
+              title: '操作',
+              render: (_, row) => (
+                <Space>
+                  <Button type="link" onClick={() => setSelectedTypeId(row.id)}>
+                    维护字典项
+                  </Button>
+                  {can('update') && (
+                    <Button type="link" onClick={() => openEditType(row)}>
                       编辑
-                    </Button>,
+                    </Button>
+                  )}
+                  {can('delete') && (
                     <Popconfirm
-                      key="del"
-                      title="删除类型将级联删除字典项，确认？"
+                      title={`确认删除「${row.name}」及其全部 ${grouped.get(row.id)?.length ?? 0} 个字典项？`}
                       onConfirm={() => void deleteType(row.id)}
                     >
-                      <Button type="link" size="small" danger onClick={(e) => e.stopPropagation()}>
-                        删
+                      <Button type="link" danger>
+                        删除
                       </Button>
-                    </Popconfirm>,
-                  ]}
-                >
-                  <List.Item.Meta
-                    title={
-                      <Space>
-                        <span>{row.name}</span>
-                        <StatusBadge code={row.status} map={ENABLED_STATUS} />
-                      </Space>
-                    }
-                    description={
-                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                        {row.code}
-                        {row.description ? ` · ${row.description}` : ''}
-                      </Typography.Text>
-                    }
-                  />
-                </List.Item>
-              )}
-            />
-          ) : (
-            <EmptyState description="暂无字典类型" actionText="新增类型" onAction={openCreateType} />
-          )
-        }
-        rightTitle={selectedType ? `字典项 · ${selectedType.name}` : '字典项'}
-        rightExtra={
-          <Button type="primary" disabled={!selectedTypeId} onClick={openCreateItem}>
+                    </Popconfirm>
+                  )}
+                </Space>
+              )
+            }
+          ]}
+        />
+      </Card>
+      <Drawer
+        width={620}
+        open={!!selectedType}
+        title="维护字典项"
+        onClose={() => setSelectedTypeId(null)}
+        extra={
+          <Button type="primary" disabled={!activeId || !can('create')} onClick={openCreateItem}>
             新增字典项
           </Button>
         }
-        right={
-          <Table<SysDictItem>
-            rowKey="id"
-            size="small"
-            loading={itemLoading}
-            columns={itemColumns}
-            dataSource={sortedItems}
-            pagination={false}
-            locale={{
-              emptyText: (
-                <EmptyState
-                  description={selectedTypeId ? '暂无字典项' : '请先选择左侧字典类型'}
-                />
-              ),
-            }}
-          />
-        }
-      />
+      >
+        <Typography.Title level={4}>{selectedType?.name}</Typography.Title>
+        <Tag>{applications.find((a) => a.value === selectedType?.application)?.label}</Tag>
+        <code>{selectedType?.code}</code>
+        <Typography.Paragraph type="secondary">{selectedType?.description}</Typography.Paragraph>
+        <Table<SysDictItem>
+          rowKey="id"
+          size="small"
+          loading={typeLoading}
+          columns={itemColumns}
+          dataSource={activeId ? (grouped.get(activeId) ?? []) : []}
+          pagination={false}
+          locale={{
+            emptyText: <EmptyState description="暂无字典项" />
+          }}
+        />
+      </Drawer>
 
       <FormModal
         title={editingType ? '编辑字典类型' : '新增字典类型'}
@@ -365,6 +445,9 @@ export default function SystemDictPage() {
         onOk={() => void submitType()}
         onCancel={() => setTypeOpen(false)}
       >
+        <FormItem name="application" label="所属应用" rules={[{ required: true }]}>
+          <Select options={applications} disabled={!!editingType} />
+        </FormItem>
         <FormItem name="code" label="编码" rules={[{ required: true }]}>
           <Input placeholder="如：common_status" disabled={!!editingType} />
         </FormItem>
@@ -375,7 +458,7 @@ export default function SystemDictPage() {
           <Select
             options={[
               { value: 'ENABLED', label: '启用' },
-              { value: 'DISABLED', label: '禁用' },
+              { value: 'DISABLED', label: '禁用' }
             ]}
           />
         </FormItem>
@@ -408,7 +491,7 @@ export default function SystemDictPage() {
           <Select
             options={[
               { value: 'ENABLED', label: '启用' },
-              { value: 'DISABLED', label: '禁用' },
+              { value: 'DISABLED', label: '禁用' }
             ]}
           />
         </FormItem>
@@ -420,5 +503,5 @@ export default function SystemDictPage() {
         </FormItem>
       </FormModal>
     </div>
-  );
+  )
 }

@@ -9,13 +9,7 @@ interface StarRatingProps {
   onChange?: (value: number) => void
 }
 
-export default function StarRating({
-  value,
-  max = 5,
-  size = 'md',
-  readonly = false,
-  onChange
-}: StarRatingProps) {
+export default function StarRating({ value, max = 5, size = 'md', readonly = false, onChange }: StarRatingProps) {
   const stars = Array.from({ length: max }, (_, i) => i + 1)
 
   const handleTap = (star: number) => {

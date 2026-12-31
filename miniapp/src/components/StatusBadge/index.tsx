@@ -1,5 +1,5 @@
-import {Text, View} from '@tarojs/components'
-import type {OrderStatus} from '@/types'
+import { Text, View } from '@tarojs/components'
+import type { OrderStatus } from '@/types'
 import './StatusBadge.scss'
 
 const STATUS_MAP: Record<OrderStatus, { label: string; tone: string }> = {

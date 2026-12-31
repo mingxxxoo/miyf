@@ -1,119 +1,111 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { Button, Select, Space, message } from 'antd';
+import { Button, message, Popconfirm, Select, Space, Tabs } from '@/ui/controls'
 
-import SearchForm from '@/components/SearchForm';
+import { useSearchParams } from 'react-router-dom'
+import { useAuthStore } from '@/stores/authStore'
 
-import PageTable from '@/components/PageTable';
+import PageTable from '@/components/PageTable'
 
-import StarRating from '@/components/StarRating';
+import StarRating from '@/components/StarRating'
 
-import { confirmDialog } from '@/components/ConfirmDialog';
+import { confirmDialog } from '@/components/ConfirmDialog'
 
-import { commentApi } from '@/api';
+import { commentApi } from '@/api'
 
-import type { Comment } from '@/types';
-import { EmptyState, PageHeader, StatusBadge } from '@/ui';
-import { COMMENT_STATUS } from '@/constants/status';
-
-
+import type { Comment } from '@/types'
+import { EmptyState, PageHeader, StatusBadge } from '@/ui'
+import { COMMENT_STATUS } from '@/constants/status'
 
 export default function CommentsPage() {
+  const [loading, setLoading] = useState(false)
 
-  const [loading, setLoading] = useState(false);
+  const [data, setData] = useState<Comment[]>([])
 
-  const [data, setData] = useState<Comment[]>([]);
+  const [total, setTotal] = useState(0)
 
-  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1)
 
-  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(8)
 
-  const [pageSize, setPageSize] = useState(10);
+  const [params, setParams] = useSearchParams()
+  const status = params.get('status') || undefined
+  const permissions = useAuthStore((s) => s.permissions)
+  const can = (action: string) => permissions.includes('*') || permissions.includes('kitchen:comment:' + action)
+  const filter = (value?: string) => {
+    setPage(1)
+    setParams(value ? { status: value } : {})
+  }
+  const approve = async (id: string) => {
+    try {
+      await commentApi.approve(id)
+      message.success('评价已公开并计入评分')
+      await fetchData()
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : '审核失败')
+    }
+  }
 
-  const [status, setStatus] = useState<string | undefined>();
-
-
-
+  const request = useRef(0)
   const fetchData = useCallback(async () => {
+    const id = ++request.current
 
-    setLoading(true);
+    setLoading(true)
 
     try {
+      const res = await commentApi.page({ page, pageSize, status })
+      if (id !== request.current) return
 
-      const res = await commentApi.page({ page, pageSize, status });
+      setData(res.records ?? [])
 
-      setData(res.records ?? []);
-
-      setTotal(res.total ?? 0);
-
+      setTotal(res.total ?? 0)
     } catch (err) {
+      if (id !== request.current) return
 
-      setData([]);
+      setData([])
 
-      setTotal(0);
+      setTotal(0)
 
-      message.error(err instanceof Error ? err.message : '加载评论失败');
-
+      message.error(err instanceof Error ? err.message : '加载评论失败')
     } finally {
-
-      setLoading(false);
-
+      if (id === request.current) setLoading(false)
     }
-
-  }, [page, pageSize, status]);
-
-
+  }, [page, pageSize, status])
 
   useEffect(() => {
-
-    void fetchData();
-
-  }, [fetchData]);
-
-
+    void fetchData()
+    return () => {
+      request.current += 1
+    }
+  }, [fetchData])
 
   const toggleHide = (record: Comment) => {
+    const hidden = record.status === 'HIDDEN' || record.hidden
 
-    const hidden = record.status === 'HIDDEN' || record.hidden;
-
-    const action = hidden ? '恢复' : '隐藏';
+    const action = hidden ? '恢复' : '隐藏'
 
     confirmDialog({
-
       title: `${action}评论`,
 
       content: `确定要${action}这条评论吗？评分会随之重算。`,
 
       onOk: async () => {
-
         try {
+          if (hidden) await commentApi.restore(record.id)
+          else await commentApi.hide(record.id)
 
-          if (hidden) await commentApi.restore(record.id);
+          message.success(`已${action}`)
 
-          else await commentApi.hide(record.id);
-
-          message.success(`已${action}`);
-
-          void fetchData();
-
+          void fetchData()
         } catch (err) {
-
-          message.error(err instanceof Error ? err.message : '操作失败');
-
+          message.error(err instanceof Error ? err.message : '操作失败')
         }
-
-      },
-
-    });
-
-  };
-
-
+      }
+    })
+  }
 
   const handleDelete = (record: Comment) => {
-
     confirmDialog({
-
       title: '删除评论',
 
       content: '删除后不可恢复，评分会重算。确定吗？',
@@ -121,178 +113,144 @@ export default function CommentsPage() {
       danger: true,
 
       onOk: async () => {
-
         try {
+          await commentApi.remove(record.id)
 
-          await commentApi.remove(record.id);
+          message.success('已删除')
 
-          message.success('已删除');
-
-          void fetchData();
-
+          void fetchData()
         } catch (err) {
-
-          message.error(err instanceof Error ? err.message : '删除失败');
-
+          message.error(err instanceof Error ? err.message : '删除失败')
         }
-
-      },
-
-    });
-
-  };
-
-
+      }
+    })
+  }
 
   return (
-
     <div className="ck-page">
-
-      <PageHeader title="评论管理" />
-<SearchForm
-
-        fields={[
-
-          {
-
-            name: 'status',
-
-            label: '状态',
-
-            element: (
-
-              <Select
-
-                allowClear
-
-                placeholder="全部"
-
-                options={[
-
-                  { value: 'NORMAL', label: '显示中' },
-
-                  { value: 'HIDDEN', label: '已隐藏' },
-
-                ]}
-
-              />
-
-            ),
-
-          },
-
-        ]}
-
-        loading={loading}
-
-        onSearch={(values) => {
-
-          setStatus(values.status ? String(values.status) : undefined);
-
-          setPage(1);
-
-        }}
-
-      />
+      <PageHeader title="评价管理" />
+      <div className="list-toolbar">
+        <Tabs
+          activeKey={status === 'PENDING' ? 'PENDING' : status ? 'PROCESSED' : 'ALL'}
+          onChange={(key) => filter(key === 'ALL' ? undefined : key)}
+          items={[
+            { key: 'ALL', label: '全部' },
+            { key: 'PENDING', label: '待处理' },
+            {
+              key: 'PROCESSED',
+              label: '已处理'
+            }
+          ]}
+        />
+        <Space wrap>
+          <Select
+            allowClear
+            placeholder="公开状态"
+            style={{ width: 150 }}
+            value={status === 'HIDDEN' || status === 'NORMAL' ? status : undefined}
+            onChange={filter}
+            options={[
+              { value: 'NORMAL', label: '显示中' },
+              { value: 'HIDDEN', label: '已隐藏' }
+            ]}
+          />
+          <Button onClick={() => filter()}>重置</Button>
+        </Space>
+      </div>
 
       <PageTable<Comment>
-
-        title="评论列表"
+        excel={{
+          title: '评价列表',
+          url: '/admin/comments/export',
+          filters: { status },
+          headers: ['菜品', '评分', '状态', '时间']
+        }}
 
         loading={loading}
 
         rowKey="id"
 
         columns={[
-
           { title: '用户', dataIndex: 'userNickname', render: (v?: string) => v || '厨房朋友' },
 
           { title: '菜品', dataIndex: 'dishName', render: (v?: string) => v || '—' },
 
           {
-
             title: '评分',
 
             dataIndex: 'rating',
 
-            render: (v: number) => <StarRating value={v} disabled allowHalf={false} />,
-
+            render: (v: number) => <StarRating value={v} disabled allowHalf={false} />
           },
 
           {
-
             title: '内容',
 
             dataIndex: 'content',
 
             ellipsis: true,
 
-            render: (v?: string) => v || '（只打了分）',
-
+            render: (v?: string) => v || '（只打了分）'
           },
 
           {
-
             title: '状态',
 
             dataIndex: 'status',
 
             render: (s?: string, r?: Comment) => (
-              <StatusBadge code={s === 'HIDDEN' || r?.hidden ? 'HIDDEN' : 'NORMAL'} map={COMMENT_STATUS} />
-            ),
-
+              <StatusBadge code={s ?? (r?.hidden ? 'HIDDEN' : 'NORMAL')} map={COMMENT_STATUS} />
+            )
           },
 
           {
-
             title: '时间',
 
             dataIndex: 'createTime',
 
-            render: (v: string) => String(v || '').replace('T', ' ').slice(0, 16),
-
+            render: (v: string) =>
+              String(v || '')
+                .replace('T', ' ')
+                .slice(0, 16)
           },
 
           {
-
             title: '操作',
 
             key: 'action',
 
             render: (_, record) => {
-
-              const hidden = record.status === 'HIDDEN' || record.hidden;
+              const hidden = record.status === 'HIDDEN' || record.hidden
 
               return (
-
                 <Space>
+                  {record.status === 'PENDING' && can('approve') && (
+                    <Popconfirm title="通过后将公开评价并计入评分，确认通过？" onConfirm={() => approve(record.id)}>
+                      <Button type="primary" size="small">
+                        通过
+                      </Button>
+                    </Popconfirm>
+                  )}
+                  {can(hidden ? 'restore' : 'hide') && (
+                    <Button type="link" onClick={() => toggleHide(record)}>
+                      {hidden ? '恢复' : '隐藏'}
+                    </Button>
+                  )}
 
-                  <Button type="link" onClick={() => toggleHide(record)}>
-
-                    {hidden ? '恢复' : '隐藏'}
-
-                  </Button>
-
-                  <Button type="link" danger onClick={() => handleDelete(record)}>
-
-                    删除
-
-                  </Button>
-
+                  {can('delete') && (
+                    <Button type="link" danger onClick={() => handleDelete(record)}>
+                      删除
+                    </Button>
+                  )}
                 </Space>
-
-              );
-
-            },
-
-          },
-
+              )
+            }
+          }
         ]}
 
         dataSource={data}
 
         pagination={{
-
           current: page,
 
           pageSize,
@@ -300,23 +258,14 @@ export default function CommentsPage() {
           total,
 
           onChange: (p, ps) => {
+            setPage(p)
 
-            setPage(p);
-
-            setPageSize(ps);
-
-          },
-
+            setPageSize(ps)
+          }
         }}
 
         locale={{ emptyText: <EmptyState description="暂无评论，等第一位食客打分吧" /> }}
-
       />
-
     </div>
-
-  );
-
+  )
 }
-
-

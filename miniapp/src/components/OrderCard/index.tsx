@@ -1,7 +1,7 @@
-import {Text, View} from '@tarojs/components'
+import { Text, View } from '@tarojs/components'
 import Taro from '@tarojs/taro'
-import type {Order} from '@/types'
-import {isCommented} from '@/utils/commented'
+import type { Order } from '@/types'
+import { isCommented } from '@/utils/commented'
 import StatusBadge from '../StatusBadge'
 import './OrderCard.scss'
 
@@ -22,7 +22,7 @@ function flowStep(status: string): number {
 function itemSummary(order: Order) {
   const items = order.items || []
   if (!items.length) return '预约菜品'
-  return items.map(it => it.dishName).join(' · ')
+  return items.map((it) => it.dishName).join(' · ')
 }
 
 export function mealChip(order: Order): string {
@@ -50,14 +50,12 @@ function formatTime(value?: string) {
 
 export default function OrderCard({ order }: OrderCardProps) {
   const step = flowStep(order.status)
-  const active =
-    order.status !== 'COMPLETED' &&
-    order.status !== 'CANCELLED' &&
-    step >= 0
+  const active = order.status !== 'COMPLETED' && order.status !== 'CANCELLED' && step >= 0
   const meal = mealChip(order)
-  const reviewItem = order.status === 'COMPLETED'
-    ? order.items?.find(item => !item.commented && !isCommented(order.id, item.dishId))
-    : undefined
+  const reviewItem =
+    order.status === 'COMPLETED'
+      ? order.items?.find((item) => !item.commented && !isCommented(order.id, item.dishId))
+      : undefined
   const time = formatTime(order.createTime)
 
   const handleTap = () => {
@@ -65,21 +63,21 @@ export default function OrderCard({ order }: OrderCardProps) {
   }
 
   return (
-    <View className='order-card ck-pressable' onClick={handleTap}>
-      <View className='order-card__header'>
-        <View className='order-card__main'>
-          <Text className='order-card__title'>{itemSummary(order)}</Text>
-          <Text className='order-card__no'>单号 #{order.orderNo}</Text>
+    <View className="order-card ck-pressable" onClick={handleTap}>
+      <View className="order-card__header">
+        <View className="order-card__main">
+          <Text className="order-card__title">{itemSummary(order)}</Text>
+          <Text className="order-card__no">单号 #{order.orderNo}</Text>
         </View>
         <StatusBadge status={order.status} />
       </View>
 
-      {meal ? <Text className='order-card__meal'>{meal}</Text> : null}
-      {order.note ? <Text className='order-card__note'>备注 · {order.note}</Text> : null}
+      {meal ? <Text className="order-card__meal">{meal}</Text> : null}
+      {order.note ? <Text className="order-card__note">备注 · {order.note}</Text> : null}
 
       {active ? (
         <>
-          <View className='order-card__mini-flow'>
+          <View className="order-card__mini-flow">
             {[0, 1, 2, 3].map((i) => (
               <View
                 key={i}
@@ -89,12 +87,9 @@ export default function OrderCard({ order }: OrderCardProps) {
               />
             ))}
           </View>
-          <View className='order-card__mini-labels'>
+          <View className="order-card__mini-labels">
             {FLOW_LABELS.map((label, i) => (
-              <Text
-                key={label}
-                className={`order-card__mf-label ${i === step ? 'order-card__mf-label--cur' : ''}`}
-              >
+              <Text key={label} className={`order-card__mf-label ${i === step ? 'order-card__mf-label--cur' : ''}`}>
                 {label}
               </Text>
             ))}
@@ -102,11 +97,11 @@ export default function OrderCard({ order }: OrderCardProps) {
         </>
       ) : null}
 
-      <View className='order-card__foot'>
-        <Text className='order-card__time'>{time || '时间待定'}</Text>
+      <View className="order-card__foot">
+        <Text className="order-card__time">{time || '时间待定'}</Text>
         {order.status === 'COMPLETED' ? (
           <Text
-            className='order-card__action'
+            className="order-card__action"
             onClick={(e) => {
               e.stopPropagation?.()
               const first = reviewItem

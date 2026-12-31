@@ -1,180 +1,151 @@
-import {useCallback, useEffect, useMemo, useState} from 'react';
-import {Button, Form, Input, message, Popconfirm, Select, Space} from 'antd';
-import PageTable from '@/components/PageTable';
-import {EmptyState, FormItem, FormModal, PageHeader, PageToolbar, StatusBadge,} from '@/ui';
-import {type IamRole, iamRoleApi, type IamUser, iamUserApi,} from '@/modules/iam/api';
-import {useClientPager} from '@/hooks/useClientPager';
-import {useSubmitting} from '@/hooks/useSubmitting';
-import {USER_STATUS} from '@/constants/status';
-import {notifyError} from '@/api/errors';
-import {usePermissionStore} from '@/stores/permissionStore';
+import { useEffect, useMemo, useState } from 'react'
+import { useServerPage } from '@/hooks/useServerPage'
+import { Button, Form, Input, message, Popconfirm, Select, Space } from '@/ui/controls'
+import PageTable from '@/components/PageTable'
+import { EmptyState, FormItem, FormModal, MPage, MSearchForm, StatusBadge } from '@/ui'
+import { type IamRole, iamRoleApi, type IamUser, iamUserApi } from '@/modules/iam/api'
+import { useSubmitting } from '@/hooks/useSubmitting'
+import { USER_STATUS } from '@/constants/status'
+import { notifyError } from '@/api/errors'
+import { usePermissionStore } from '@/stores/permissionStore'
 
 /**
- * 系统用户：维护登录账号、角色与状态（客户端分页）。
+ * 系统用户：维护登录账号、角色与状态。
  */
 export default function IamUsersPage() {
-  const canUpdate = usePermissionStore((s) => s.hasPermission('iam:user:update'));
-  const canCreate = usePermissionStore((s) => s.hasPermission('iam:user:create'));
-  const canDelete = usePermissionStore((s) => s.hasPermission('iam:user:delete'));
-  const [loading, setLoading] = useState(false);
-  const [all, setAll] = useState<IamUser[]>([]);
-  const [roles, setRoles] = useState<IamRole[]>([]);
-  const [keyword, setKeyword] = useState('');
-  const [open, setOpen] = useState(false);
-  const [editing, setEditing] = useState<IamUser | null>(null);
-  const [form] = Form.useForm();
-  const { submitting, run } = useSubmitting();
+  const canUpdate = usePermissionStore((s) => s.hasPermission('iam:user:update'))
+  const canCreate = usePermissionStore((s) => s.hasPermission('iam:user:create'))
+  const canDelete = usePermissionStore((s) => s.hasPermission('iam:user:delete'))
+  const { data, loading, fetchData, search, pagination } = useServerPage(iamUserApi.page, '')
+  const [roles, setRoles] = useState<IamRole[]>([])
+  const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState<IamUser | null>(null)
+  const [form] = Form.useForm()
+  const { submitting, run } = useSubmitting()
 
-  const roleMap = useMemo(() => new Map(roles.map((r) => [r.id, r])), [roles]);
-
-  const filtered = useMemo(() => {
-    const q = keyword.trim().toLowerCase();
-    if (!q) return all;
-    return all.filter((u) => {
-      return (
-        u.username.toLowerCase().includes(q) ||
-        (u.nickname || '').toLowerCase().includes(q)
-      );
-    });
-  }, [all, keyword]);
-
-  const { data, pagination, setPage } = useClientPager(filtered);
-
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [userList, roleList] = await Promise.all([
-        iamUserApi.list(),
-        iamRoleApi.list(),
-      ]);
-      setAll(userList);
-      setRoles(roleList);
-    } catch (err) {
-      setAll([]);
-      setRoles([]);
-      notifyError(err, '加载用户列表失败');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const roleMap = useMemo(() => new Map(roles.map((r) => [r.id, r])), [roles])
 
   useEffect(() => {
-    void fetchData();
-  }, [fetchData]);
+    let active = true
+    iamRoleApi
+      .list()
+      .then((list) => {
+        if (active) setRoles(list)
+      })
+      .catch((err) => {
+        if (active) notifyError(err, '加载角色列表失败')
+      })
+    return () => {
+      active = false
+    }
+  }, [])
 
-
-  const roleOptions = useMemo(
-    () => roles.map((r) => ({ value: r.id, label: `${r.name} (${r.code})` })),
-    [roles],
-  );
+  const roleOptions = useMemo(() => roles.map((r) => ({ value: r.id, label: `${r.name} (${r.code})` })), [roles])
 
   const openCreate = () => {
-    setEditing(null);
-    form.resetFields();
-    form.setFieldsValue({ status: 'ENABLED', roleIds: [] });
-    setOpen(true);
-  };
+    setEditing(null)
+    form.resetFields()
+    form.setFieldsValue({ status: 'ENABLED', roleIds: [] })
+    setOpen(true)
+  }
 
   const openEdit = (row: IamUser) => {
-    setEditing(row);
+    setEditing(row)
     form.setFieldsValue({
       username: row.username,
       nickname: row.nickname,
       status: row.status,
       roleIds: row.roleIds ?? [],
-      password: undefined,
-    });
-    setOpen(true);
-  };
+      password: undefined
+    })
+    setOpen(true)
+  }
 
   const handleSubmit = () =>
     void run(async () => {
-      const values = await form.validateFields();
+      const values = await form.validateFields().catch(() => null)
+      if (!values) return
       const payload = {
         username: values.username as string,
         password: values.password as string | undefined,
         nickname: (values.nickname as string | undefined) || undefined,
         status: values.status as string,
-        roleIds: (values.roleIds as string[] | undefined) ?? [],
-      };
+        roleIds: (values.roleIds as string[] | undefined) ?? []
+      }
       try {
         if (editing) {
-          await iamUserApi.update(editing.id, payload);
-          message.success('用户已更新');
+          await iamUserApi.update(editing.id, payload)
+          message.success('用户已更新')
         } else {
           if (!payload.password) {
-            message.error('请设置登录密码');
-            return;
+            message.error('请设置登录密码')
+            return
           }
           await iamUserApi.create({
             ...payload,
-            password: payload.password,
-          });
-          message.success('用户已创建');
+            password: payload.password
+          })
+          message.success('用户已创建')
         }
-        setOpen(false);
-        void fetchData();
+        setOpen(false)
+        void fetchData()
       } catch (err) {
-        notifyError(err, '保存失败');
+        notifyError(err, '保存失败')
       }
-    });
+    })
 
   const handleDelete = (id: string) =>
     void run(async () => {
       try {
-        await iamUserApi.remove(id);
-        message.success('已删除');
-        void fetchData();
+        await iamUserApi.remove(id)
+        message.success('已删除')
+        void fetchData()
       } catch (err) {
-        notifyError(err, '删除失败');
+        notifyError(err, '删除失败')
       }
-    });
+    })
 
   const toggleStatus = (row: IamUser) =>
     void run(async () => {
-      if (!canUpdate) return;
-      const next = row.status === 'DISABLED' ? 'ENABLED' : 'DISABLED';
+      if (!canUpdate) return
+      const next = row.status === 'DISABLED' ? 'ENABLED' : 'DISABLED'
       try {
-        await iamUserApi.updateStatus(row.id, next);
-        message.success(next === 'DISABLED' ? '已禁用登录' : '已恢复登录');
-        void fetchData();
+        await iamUserApi.updateStatus(row.id, next)
+        message.success(next === 'DISABLED' ? '已禁用登录' : '已恢复登录')
+        void fetchData()
       } catch (err) {
-        notifyError(err, '更新状态失败');
+        notifyError(err, '更新状态失败')
       }
-    });
+    })
 
   return (
-    <div className="ck-page">
-      <PageHeader title="用户管理" description="维护系统登录账号、角色与状态" />
-      <PageToolbar
-        left={
-          <Input.Search
-            allowClear
-            placeholder="搜索用户名 / 昵称"
-            style={{ width: 260 }}
-            onSearch={(v) => {
-              setPage(1);
-              setKeyword(v);
-            }}
-            onChange={(e) => {
-              if (!e.target.value) {
-                setPage(1);
-                setKeyword('');
-              }
-            }}
-          />
-        }
-        right={
-          canCreate ? (
-            <Button type="primary" onClick={openCreate}>
-              新增用户
-            </Button>
-          ) : null
-        }
+    <MPage title="用户管理" description="维护系统登录账号、角色与状态">
+      <MSearchForm
+        loading={loading}
+        onSearch={(values) => search(String(values.keyword ?? ''))}
+        fields={[
+          {
+            name: 'keyword',
+            label: '关键词',
+            element: <Input allowClear placeholder="搜索用户名 / 昵称" />
+          }
+        ]}
       />
 
       <PageTable<IamUser>
         title="系统用户"
+        extra={
+          <Space>
+            {canCreate && (
+              <Button type="primary" onClick={openCreate}>
+                新增用户
+              </Button>
+            )}
+            <Button loading={loading} onClick={fetchData}>
+              刷新
+            </Button>
+          </Space>
+        }
         loading={loading}
         rowKey="id"
         columns={[
@@ -182,27 +153,27 @@ export default function IamUsersPage() {
           {
             title: '昵称',
             dataIndex: 'nickname',
-            render: (v?: string) => v || '—',
+            render: (v?: string) => v || '—'
           },
           {
             title: '角色',
             dataIndex: 'roleIds',
             render: (ids?: string[]) => {
-              if (!ids?.length) return '—';
-              return ids.map((id) => roleMap.get(id)?.name || id).join('、');
-            },
+              if (!ids?.length) return '—'
+              return ids.map((id) => roleMap.get(id)?.name || id).join('、')
+            }
           },
           {
             title: '状态',
             dataIndex: 'status',
             width: 90,
-            render: (v?: string) => <StatusBadge code={v || 'ENABLED'} map={USER_STATUS} />,
+            render: (v?: string) => <StatusBadge code={v || 'ENABLED'} map={USER_STATUS} />
           },
           {
             title: '操作',
             width: 240,
             render: (_, row) => {
-              const disabled = row.status === 'DISABLED';
+              const disabled = row.status === 'DISABLED'
               return (
                 <Space>
                   {canUpdate ? (
@@ -213,11 +184,7 @@ export default function IamUsersPage() {
                   {canUpdate ? (
                     <Popconfirm
                       title={disabled ? '确认恢复该账号登录？' : '确认禁用该账号登录？'}
-                      description={
-                        disabled
-                          ? '解禁后可再次登录管理端'
-                          : '禁用后无法登录，已发令牌立即失效'
-                      }
+                      description={disabled ? '解禁后可再次登录管理端' : '禁用后无法登录，已发令牌立即失效'}
                       onConfirm={() => toggleStatus(row)}
                     >
                       <Button type="link" size="small" danger={!disabled}>
@@ -233,9 +200,9 @@ export default function IamUsersPage() {
                     </Popconfirm>
                   ) : null}
                 </Space>
-              );
-            },
-          },
+              )
+            }
+          }
         ]}
         dataSource={data}
         pagination={pagination}
@@ -277,11 +244,11 @@ export default function IamUsersPage() {
           <Select
             options={[
               { value: 'ENABLED', label: '正常' },
-              { value: 'DISABLED', label: '停用' },
+              { value: 'DISABLED', label: '停用' }
             ]}
           />
         </FormItem>
       </FormModal>
-    </div>
-  );
+    </MPage>
+  )
 }

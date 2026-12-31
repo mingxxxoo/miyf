@@ -1,253 +1,229 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import {useCallback, useEffect, useMemo, useState} from 'react'
+import {Button, Col, Form, Input, message, Popconfirm, Row, Select, Space, Table, Tabs, Typography} from '@/ui/controls'
+import {notifyError} from '@/api/errors'
+import {ENABLED_STATUS, type StatusMeta} from '@/constants/status'
+import {useSubmitting} from '@/hooks/useSubmitting'
+import {type InboxItem, type NotifySendLog, type NotifyTemplate, sysNotificationApi} from '@/modules/system/api'
+import {useAuthStore} from '@/stores/authStore'
 import {
-  Button,
-  Col,
-  Form,
-  Input,
-  Popconfirm,
-  Row,
-  Select,
-  Space,
-  Table,
-  Tabs,
-  Typography,
-  message,
-} from 'antd';
-import { notifyError } from '@/api/errors';
-import { ENABLED_STATUS, type StatusMeta } from '@/constants/status';
-import { useSubmitting } from '@/hooks/useSubmitting';
-import {
-  sysNotificationApi,
-  type InboxItem,
-  type NotifySendLog,
-  type NotifyTemplate,
-} from '@/modules/system/api';
-import { useAuthStore } from '@/stores/authStore';
-import {
-  DetailDrawer,
-  EmptyState,
-  FormDrawer,
-  FormItem,
-  FormModal,
-  MetricCard,
-  PageHeader,
-  PageToolbar,
-  SettingSection,
-  StatusBadge,
-} from '@/ui';
+    DetailDrawer,
+    EmptyState,
+    FormDrawer,
+    FormItem,
+    FormModal,
+    MetricCard,
+    PageHeader,
+    PageToolbar,
+    SettingSection,
+    StatusBadge
+} from '@/ui'
 
 const READ_STATUS: Record<string, StatusMeta> = {
   READ: { color: 'default', text: '已读' },
-  UNREAD: { color: 'processing', text: '未读' },
-};
+    UNREAD: {color: 'processing', text: '未读'}
+}
 
 const SEND_STATUS: Record<string, StatusMeta> = {
   SUCCESS: { color: 'success', text: '成功' },
-  FAILED: { color: 'error', text: '失败' },
-};
+    FAILED: {color: 'error', text: '失败'}
+}
 
 const CHANNEL_OPTIONS = [
   { value: 'INBOX', label: '站内信' },
   { value: 'EMAIL', label: '邮件' },
-  { value: 'SMS', label: '短信' },
-];
+    {value: 'SMS', label: '短信'}
+]
 
 /**
  * 通知中心：发送 / 站内信 / 模板 / 发送历史。
  */
 export default function SystemNotifyPage() {
-  const authUsername = useAuthStore((s) => s.user?.username);
-  const [loading, setLoading] = useState(false);
-  const [items, setItems] = useState<InboxItem[]>([]);
-  const [templates, setTemplates] = useState<NotifyTemplate[]>([]);
-  const [logs, setLogs] = useState<NotifySendLog[]>([]);
-  const [userKey, setUserKey] = useState(authUsername || '');
-  const [sendOpen, setSendOpen] = useState(false);
-  const [templateOpen, setTemplateOpen] = useState(false);
-  const [editingTemplate, setEditingTemplate] = useState<NotifyTemplate | null>(null);
-  const [detail, setDetail] = useState<InboxItem | null>(null);
-  const [logDetail, setLogDetail] = useState<NotifySendLog | null>(null);
-  const [form] = Form.useForm();
-  const [templateForm] = Form.useForm();
-  const { submitting, run } = useSubmitting();
-  const sendMode = Form.useWatch('mode', form) as string | undefined;
-  const selectedTemplateCode = Form.useWatch('templateCode', form) as string | undefined;
+    const authUsername = useAuthStore((s) => s.user?.username)
+    const [loading, setLoading] = useState(false)
+    const [items, setItems] = useState<InboxItem[]>([])
+    const [templates, setTemplates] = useState<NotifyTemplate[]>([])
+    const [logs, setLogs] = useState<NotifySendLog[]>([])
+    const [userKey, setUserKey] = useState(authUsername || '')
+    const [sendOpen, setSendOpen] = useState(false)
+    const [templateOpen, setTemplateOpen] = useState(false)
+    const [editingTemplate, setEditingTemplate] = useState<NotifyTemplate | null>(null)
+    const [detail, setDetail] = useState<InboxItem | null>(null)
+    const [logDetail, setLogDetail] = useState<NotifySendLog | null>(null)
+    const [form] = Form.useForm()
+    const [templateForm] = Form.useForm()
+    const {submitting, run} = useSubmitting()
+    const sendMode = Form.useWatch('mode', form) as string | undefined
+    const selectedTemplateCode = Form.useWatch('templateCode', form) as string | undefined
 
   useEffect(() => {
     if (authUsername && !userKey) {
-      setUserKey(authUsername);
+        setUserKey(authUsername)
     }
-  }, [authUsername, userKey]);
+  }, [authUsername, userKey])
 
   const fetchInbox = useCallback(async () => {
     if (!userKey.trim()) {
-      message.warning('请输入 userKey');
-      return;
+        message.warning('请输入 userKey')
+        return
     }
-    setLoading(true);
+      setLoading(true)
     try {
-      setItems(await sysNotificationApi.listInbox(userKey.trim()));
+        setItems(await sysNotificationApi.listInbox(userKey.trim()))
     } catch (err) {
-      setItems([]);
-      notifyError(err, '加载失败');
+        setItems([])
+        notifyError(err, '加载失败')
     } finally {
-      setLoading(false);
+        setLoading(false)
     }
-  }, [userKey]);
+  }, [userKey])
 
   const fetchTemplates = useCallback(async () => {
     try {
-      setTemplates(await sysNotificationApi.listTemplates());
+        setTemplates(await sysNotificationApi.listTemplates())
     } catch (err) {
-      setTemplates([]);
-      notifyError(err, '模板加载失败');
+        setTemplates([])
+        notifyError(err, '模板加载失败')
     }
-  }, []);
+  }, [])
 
   const fetchLogs = useCallback(async () => {
     try {
-      setLogs(await sysNotificationApi.listSendLogs({ limit: 100 }));
+        setLogs(await sysNotificationApi.listSendLogs({limit: 100}))
     } catch (err) {
-      setLogs([]);
-      notifyError(err, '发送历史加载失败');
+        setLogs([])
+        notifyError(err, '发送历史加载失败')
     }
-  }, []);
+  }, [])
 
   useEffect(() => {
-    void fetchInbox();
-  }, [fetchInbox]);
+      void fetchInbox()
+  }, [fetchInbox])
 
   useEffect(() => {
-    void fetchTemplates();
-    void fetchLogs();
-  }, [fetchTemplates, fetchLogs]);
+      void fetchTemplates()
+      void fetchLogs()
+  }, [fetchTemplates, fetchLogs])
 
-  const total = items.length;
-  const unread = useMemo(() => items.filter((i) => !i.read).length, [items]);
-  const enabledTemplates = useMemo(
-    () => templates.filter((t) => t.status === 'ENABLED'),
-    [templates],
-  );
+    const total = items.length
+    const unread = useMemo(() => items.filter((i) => !i.read).length, [items])
+    const enabledTemplates = useMemo(() => templates.filter((t) => t.status === 'ENABLED'), [templates])
 
   const onSend = () =>
     run(async () => {
-      const values = await form.validateFields();
+        const values = await form.validateFields()
       try {
-        const mode = (values.mode as string) || 'direct';
+          const mode = (values.mode as string) || 'direct'
         if (mode === 'template') {
-          let vars: Record<string, string> | undefined;
-          const varsRaw = (values.varsJson as string | undefined)?.trim();
+            let vars: Record<string, string> | undefined
+            const varsRaw = (values.varsJson as string | undefined)?.trim()
           if (varsRaw) {
             try {
-              const parsed = JSON.parse(varsRaw) as unknown;
+                const parsed = JSON.parse(varsRaw) as unknown
               if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-                message.error('变量须为 JSON 对象，如 {"name":"张三"}');
-                return;
+                  message.error('变量须为 JSON 对象，如 {"name":"张三"}')
+                  return
               }
               vars = Object.fromEntries(
-                Object.entries(parsed as Record<string, unknown>).map(([k, v]) => [
-                  k,
-                  v == null ? '' : String(v),
-                ]),
-              );
+                  Object.entries(parsed as Record<string, unknown>).map(([k, v]) => [k, v == null ? '' : String(v)])
+              )
             } catch {
-              message.error('变量 JSON 格式无效');
-              return;
+                message.error('变量 JSON 格式无效')
+                return
             }
           }
           await sysNotificationApi.send({
             to: values.to as string,
             templateCode: values.templateCode as string,
-            vars,
-          });
+              vars
+          })
         } else {
           await sysNotificationApi.send({
             channel: values.channel as string,
             to: values.to as string,
             title: values.title as string,
-            content: values.content as string,
-          });
+              content: values.content as string
+          })
         }
-        message.success('已发送');
-        setSendOpen(false);
-        form.resetFields();
+          message.success('已发送')
+          setSendOpen(false)
+          form.resetFields()
         if (values.to) {
-          setUserKey(values.to as string);
+            setUserKey(values.to as string)
         }
-        await Promise.all([fetchInbox(), fetchLogs()]);
+          await Promise.all([fetchInbox(), fetchLogs()])
       } catch (err) {
-        notifyError(err, '发送失败');
-        void fetchLogs();
+          notifyError(err, '发送失败')
+          void fetchLogs()
       }
-    });
+    })
 
   const onMarkRead = (id: string) =>
     run(async () => {
       try {
-        await sysNotificationApi.markRead(id, userKey.trim());
-        message.success('已标记已读');
-        await fetchInbox();
+          await sysNotificationApi.markRead(id, userKey.trim())
+          message.success('已标记已读')
+          await fetchInbox()
       } catch (err) {
-        notifyError(err, '操作失败');
+          notifyError(err, '操作失败')
       }
-    });
+    })
 
   const openCreateTemplate = () => {
-    setEditingTemplate(null);
-    templateForm.resetFields();
-    templateForm.setFieldsValue({ channel: 'INBOX', status: 'ENABLED' });
-    setTemplateOpen(true);
-  };
+      setEditingTemplate(null)
+      templateForm.resetFields()
+      templateForm.setFieldsValue({channel: 'INBOX', status: 'ENABLED'})
+      setTemplateOpen(true)
+  }
 
   const openEditTemplate = (row: NotifyTemplate) => {
-    setEditingTemplate(row);
+      setEditingTemplate(row)
     templateForm.setFieldsValue({
       code: row.code,
       name: row.name,
       channel: row.channel,
       titleTemplate: row.titleTemplate,
       contentTemplate: row.contentTemplate,
-      status: row.status,
-    });
-    setTemplateOpen(true);
-  };
+        status: row.status
+    })
+      setTemplateOpen(true)
+  }
 
   const onSaveTemplate = () =>
     run(async () => {
-      const values = await templateForm.validateFields();
+        const values = await templateForm.validateFields()
       const payload = {
         code: values.code as string,
         name: values.name as string,
         channel: values.channel as string,
         titleTemplate: values.titleTemplate as string,
         contentTemplate: values.contentTemplate as string,
-        status: values.status as string,
-      };
+          status: values.status as string
+      }
       try {
         if (editingTemplate) {
-          await sysNotificationApi.updateTemplate(editingTemplate.id, payload);
-          message.success('模板已更新');
+            await sysNotificationApi.updateTemplate(editingTemplate.id, payload)
+            message.success('模板已更新')
         } else {
-          await sysNotificationApi.createTemplate(payload);
-          message.success('模板已创建');
+            await sysNotificationApi.createTemplate(payload)
+            message.success('模板已创建')
         }
-        setTemplateOpen(false);
-        await fetchTemplates();
+          setTemplateOpen(false)
+          await fetchTemplates()
       } catch (err) {
-        notifyError(err, '保存失败');
+          notifyError(err, '保存失败')
       }
-    });
+    })
 
   const onDeleteTemplate = (id: string) =>
     run(async () => {
       try {
-        await sysNotificationApi.removeTemplate(id);
-        message.success('已删除');
-        await fetchTemplates();
+          await sysNotificationApi.removeTemplate(id)
+          message.success('已删除')
+          await fetchTemplates()
       } catch (err) {
-        notifyError(err, '删除失败');
+          notifyError(err, '删除失败')
       }
-    });
+    })
 
   return (
     <div className="ck-page">
@@ -260,13 +236,13 @@ export default function SystemNotifyPage() {
             <Button
               type="primary"
               onClick={() => {
-                form.resetFields();
+                  form.resetFields()
                 form.setFieldsValue({
                   mode: 'direct',
                   channel: 'INBOX',
-                  to: userKey,
-                });
-                setSendOpen(true);
+                    to: userKey
+                })
+                  setSendOpen(true)
               }}
             >
               发送通知
@@ -325,9 +301,7 @@ export default function SystemNotifyPage() {
                       {
                         title: '状态',
                         width: 100,
-                        render: (_, row) => (
-                          <StatusBadge code={row.read ? 'READ' : 'UNREAD'} map={READ_STATUS} />
-                        ),
+                          render: (_, row) => <StatusBadge code={row.read ? 'READ' : 'UNREAD'} map={READ_STATUS}/>
                       },
                       { title: '时间', dataIndex: 'createTime', width: 180, render: (v?: string) => v || '—' },
                       {
@@ -340,13 +314,13 @@ export default function SystemNotifyPage() {
                               <Typography.Link onClick={() => void onMarkRead(row.id)}>已读</Typography.Link>
                             ) : null}
                           </Space>
-                        ),
-                      },
+                        )
+                      }
                     ]}
                   />
                 </SettingSection>
               </>
-            ),
+            )
           },
           {
             key: 'templates',
@@ -373,19 +347,18 @@ export default function SystemNotifyPage() {
                       title: '渠道',
                       dataIndex: 'channel',
                       width: 100,
-                      render: (v: string) =>
-                        CHANNEL_OPTIONS.find((c) => c.value === v)?.label ?? v,
+                        render: (v: string) => CHANNEL_OPTIONS.find((c) => c.value === v)?.label ?? v
                     },
                     {
                       title: '状态',
                       dataIndex: 'status',
                       width: 100,
-                      render: (v: string) => <StatusBadge code={v} map={ENABLED_STATUS} />,
+                        render: (v: string) => <StatusBadge code={v} map={ENABLED_STATUS}/>
                     },
                     {
                       title: '标题模板',
                       dataIndex: 'titleTemplate',
-                      ellipsis: true,
+                        ellipsis: true
                     },
                     {
                       title: '操作',
@@ -397,12 +370,12 @@ export default function SystemNotifyPage() {
                             <Typography.Link type="danger">删除</Typography.Link>
                           </Popconfirm>
                         </Space>
-                      ),
-                    },
+                      )
+                    }
                   ]}
                 />
               </SettingSection>
-            ),
+            )
           },
           {
             key: 'logs',
@@ -427,14 +400,13 @@ export default function SystemNotifyPage() {
                       title: '状态',
                       dataIndex: 'status',
                       width: 90,
-                      render: (v: string) => <StatusBadge code={v || 'FAILED'} map={SEND_STATUS} />,
+                        render: (v: string) => <StatusBadge code={v || 'FAILED'} map={SEND_STATUS}/>
                     },
                     {
                       title: '渠道',
                       dataIndex: 'channel',
                       width: 90,
-                      render: (v: string) =>
-                        CHANNEL_OPTIONS.find((c) => c.value === v)?.label ?? v,
+                        render: (v: string) => CHANNEL_OPTIONS.find((c) => c.value === v)?.label ?? v
                     },
                     { title: '接收人', dataIndex: 'toKey', width: 140, ellipsis: true },
                     { title: '标题', dataIndex: 'title', ellipsis: true },
@@ -442,15 +414,13 @@ export default function SystemNotifyPage() {
                     {
                       title: '操作',
                       width: 80,
-                      render: (_, row) => (
-                        <Typography.Link onClick={() => setLogDetail(row)}>详情</Typography.Link>
-                      ),
-                    },
+                        render: (_, row) => <Typography.Link onClick={() => setLogDetail(row)}>详情</Typography.Link>
+                    }
                   ]}
                 />
               </SettingSection>
-            ),
-          },
+            )
+          }
         ]}
       />
 
@@ -474,7 +444,7 @@ export default function SystemNotifyPage() {
           <Select
             options={[
               { value: 'direct', label: '直接填写' },
-              { value: 'template', label: '使用模板' },
+                {value: 'template', label: '使用模板'}
             ]}
           />
         </FormItem>
@@ -487,17 +457,12 @@ export default function SystemNotifyPage() {
               <Select
                 options={enabledTemplates.map((t) => ({
                   value: t.code,
-                  label: `${t.name} (${t.code}) · ${t.channel}`,
+                    label: `${t.name} (${t.code}) · ${t.channel}`
                 }))}
                 placeholder={enabledTemplates.length ? '选择模板' : '暂无启用模板'}
               />
             </FormItem>
-            <FormItem
-              name="varsJson"
-              label="变量"
-              full
-              extra='可选，JSON 对象，对应模板中的 ${key}'
-            >
+              <FormItem name="varsJson" label="变量" full extra="可选，JSON 对象，对应模板中的 ${key}">
               <Input.TextArea rows={3} placeholder='{"name":"张三"}' />
             </FormItem>
           </>
@@ -542,16 +507,11 @@ export default function SystemNotifyPage() {
           <Select
             options={[
               { value: 'ENABLED', label: '启用' },
-              { value: 'DISABLED', label: '停用' },
+                {value: 'DISABLED', label: '停用'}
             ]}
           />
         </FormItem>
-        <FormItem
-          name="titleTemplate"
-          label="标题模板"
-          rules={[{ required: true }]}
-          extra="支持 ${name} 占位"
-        >
+          <FormItem name="titleTemplate" label="标题模板" rules={[{required: true}]} extra="支持 ${name} 占位">
           <Input />
         </FormItem>
         <FormItem name="contentTemplate" label="正文模板" rules={[{ required: true }]} full>
@@ -564,9 +524,7 @@ export default function SystemNotifyPage() {
           <Space direction="vertical" size={12} style={{ width: '100%' }}>
             <StatusBadge code={detail.read ? 'READ' : 'UNREAD'} map={READ_STATUS} />
             <Typography.Text type="secondary">{detail.createTime || '—'}</Typography.Text>
-            <Typography.Paragraph style={{ whiteSpace: 'pre-wrap' }}>
-              {detail.content || '无内容'}
-            </Typography.Paragraph>
+              <Typography.Paragraph style={{whiteSpace: 'pre-wrap'}}>{detail.content || '无内容'}</Typography.Paragraph>
             {!detail.read ? (
               <Button type="primary" onClick={() => void onMarkRead(detail.id).then(() => setDetail(null))}>
                 标记已读
@@ -586,12 +544,10 @@ export default function SystemNotifyPage() {
             <Typography.Paragraph style={{ whiteSpace: 'pre-wrap' }}>
               {logDetail.content || '无内容'}
             </Typography.Paragraph>
-            {logDetail.error ? (
-              <Typography.Text type="danger">错误：{logDetail.error}</Typography.Text>
-            ) : null}
+              {logDetail.error ? <Typography.Text type="danger">错误：{logDetail.error}</Typography.Text> : null}
           </Space>
         ) : null}
       </DetailDrawer>
     </div>
-  );
+  )
 }

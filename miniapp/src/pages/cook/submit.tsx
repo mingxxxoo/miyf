@@ -1,12 +1,12 @@
-import {Image, Input, Picker, Text, Textarea, View} from '@tarojs/components'
-import Taro, {useRouter} from '@tarojs/taro'
-import {useEffect, useState} from 'react'
-import {createCookingTask, newSubmitToken} from '@/api/cookingTask'
-import {fetchDishTemplateDetail, fetchDishTemplates} from '@/api/dishTemplate'
+import { Image, Input, Picker, Text, Textarea, View } from '@tarojs/components'
+import Taro, { useRouter } from '@tarojs/taro'
+import { useEffect, useState } from 'react'
+import { createCookingTask, newSubmitToken } from '@/api/cookingTask'
+import { fetchDishTemplateDetail, fetchDishTemplates } from '@/api/dishTemplate'
 import EmptyState from '@/components/EmptyState'
 import MiniIcon from '@/components/MiniIcon'
-import type {DishTemplate} from '@/types'
-import {formatDuration} from '@/utils/format'
+import type { DishTemplate } from '@/types'
+import { formatDuration } from '@/utils/format'
 import './submit.scss'
 
 const PRIORITIES = [
@@ -108,50 +108,57 @@ export default function CookSubmitPage() {
 
   if (loading) {
     return (
-      <View className='cook-submit cook-submit--loading'>
-        <Text className='cook-submit__loading-text'>正在读取菜品…</Text>
+      <View className="cook-submit cook-submit--loading">
+        <Text className="cook-submit__loading-text">正在读取菜品…</Text>
       </View>
     )
   }
 
   if (failed) {
-    return <EmptyState title='读取菜品失败' actionText='重试' onAction={() => setRetry(n => n + 1)} />
+    return <EmptyState title="读取菜品失败" actionText="重试" onAction={() => setRetry((n) => n + 1)} />
   }
   if (!dish) {
-    const filtered = candidates.filter(item => item.name.includes(keyword.trim()))
+    const filtered = candidates.filter((item) => item.name.includes(keyword.trim()))
     return (
-      <View className='cook-submit'>
-        <View className='cook-submit__head'>
-          <Text className='cook-submit__title'>选择要做的菜</Text>
-          <Text className='cook-submit__sub'>从厨房菜品库中选一道，提交后进入任务池</Text>
+      <View className="cook-submit">
+        <View className="cook-submit__head">
+          <Text className="cook-submit__title">选择要做的菜</Text>
+          <Text className="cook-submit__sub">从厨房菜品库中选一道，提交后进入任务池</Text>
         </View>
         {candidates.length === 0 ? (
           <EmptyState
-            title='暂无可提交的菜品'
-            description='先到菜品库创建并发布菜品，再来提交做菜任务'
-            actionText='去菜品库'
+            title="暂无可提交的菜品"
+            description="先到菜品库创建并发布菜品，再来提交做菜任务"
+            actionText="去菜品库"
             onAction={() => Taro.redirectTo({ url: '/pages/dish/library' })}
           />
         ) : (
-          <View className='cook-submit__picks'>
-            <Input className='cook-submit__search' placeholder='筛选当前列表中的菜品' value={keyword} onInput={e => setKeyword(e.detail.value)} />
-            {!filtered.length && <EmptyState title='未找到匹配的菜品' actionText='清空筛选' onAction={() => setKeyword('')} />}
+          <View className="cook-submit__picks">
+            <Input
+              className="cook-submit__search"
+              placeholder="筛选当前列表中的菜品"
+              value={keyword}
+              onInput={(e) => setKeyword(e.detail.value)}
+            />
+            {!filtered.length && (
+              <EmptyState title="未找到匹配的菜品" actionText="清空筛选" onAction={() => setKeyword('')} />
+            )}
             {filtered.map((item) => (
-              <View key={item.id} className='cook-submit__pick' onClick={() => pickDish(item)}>
+              <View key={item.id} className="cook-submit__pick" onClick={() => pickDish(item)}>
                 {item.coverUrl ? (
-                  <Image className='cook-submit__pick-img' src={item.coverUrl} mode='aspectFill' />
+                  <Image className="cook-submit__pick-img" src={item.coverUrl} mode="aspectFill" />
                 ) : (
-                  <View className='cook-submit__pick-empty'>
-                    <MiniIcon name='dish' size='md' tone='muted' />
+                  <View className="cook-submit__pick-empty">
+                    <MiniIcon name="dish" size="md" tone="muted" />
                   </View>
                 )}
-                <View className='cook-submit__pick-copy'>
-                  <Text className='cook-submit__pick-name'>{item.name}</Text>
-                  <Text className='cook-submit__pick-meta'>
+                <View className="cook-submit__pick-copy">
+                  <Text className="cook-submit__pick-name">{item.name}</Text>
+                  <Text className="cook-submit__pick-meta">
                     {item.steps.length} 步 · {formatDuration(item.estimatedTotalSeconds)}
                   </Text>
                 </View>
-                <Text className='cook-submit__pick-go'>选它</Text>
+                <Text className="cook-submit__pick-go">选它</Text>
               </View>
             ))}
           </View>
@@ -161,34 +168,32 @@ export default function CookSubmitPage() {
   }
 
   return (
-    <View className='cook-submit'>
-      <View className='cook-submit__dish'>
+    <View className="cook-submit">
+      <View className="cook-submit__dish">
         {dish.coverUrl ? (
-          <Image className='cook-submit__dish-img' src={dish.coverUrl} mode='aspectFill' />
+          <Image className="cook-submit__dish-img" src={dish.coverUrl} mode="aspectFill" />
         ) : (
-          <View className='cook-submit__dish-empty'>
-            <MiniIcon name='dish' size='lg' tone='muted' />
+          <View className="cook-submit__dish-empty">
+            <MiniIcon name="dish" size="lg" tone="muted" />
           </View>
         )}
-        <View className='cook-submit__dish-copy'>
-          <Text className='cook-submit__dish-name'>{dish.name}</Text>
-          <Text className='cook-submit__dish-meta'>
+        <View className="cook-submit__dish-copy">
+          <Text className="cook-submit__dish-name">{dish.name}</Text>
+          <Text className="cook-submit__dish-meta">
             {dish.steps.length} 步 · {formatDuration(dish.estimatedTotalSeconds)}
           </Text>
-          {dish.description ? (
-            <Text className='cook-submit__dish-desc'>{dish.description}</Text>
-          ) : null}
+          {dish.description ? <Text className="cook-submit__dish-desc">{dish.description}</Text> : null}
         </View>
         {!initialDishId ? (
-          <Text className='cook-submit__dish-change' onClick={resetDish}>
+          <Text className="cook-submit__dish-change" onClick={resetDish}>
             换一道
           </Text>
         ) : null}
       </View>
 
-      <View className='cook-submit__card'>
-        <Text className='cook-submit__label'>优先级</Text>
-        <View className='cook-submit__chips'>
+      <View className="cook-submit__card">
+        <Text className="cook-submit__label">优先级</Text>
+        <View className="cook-submit__chips">
           {PRIORITIES.map((item) => (
             <Text
               key={item.value}
@@ -200,31 +205,23 @@ export default function CookSubmitPage() {
           ))}
         </View>
 
-        <Text className='cook-submit__label'>计划开始（选填）</Text>
-        <View className='cook-submit__plan'>
-          <Picker
-            mode='date'
-            value={planDate}
-            onChange={(e) => setPlanDate(String(e.detail.value))}
-          >
-            <View className='cook-submit__plan-item'>
-              <MiniIcon name='calendar' size='sm' tone='pine' />
+        <Text className="cook-submit__label">计划开始（选填）</Text>
+        <View className="cook-submit__plan">
+          <Picker mode="date" value={planDate} onChange={(e) => setPlanDate(String(e.detail.value))}>
+            <View className="cook-submit__plan-item">
+              <MiniIcon name="calendar" size="sm" tone="pine" />
               <Text>{planDate || '选择日期'}</Text>
             </View>
           </Picker>
-          <Picker
-            mode='time'
-            value={planTime}
-            onChange={(e) => setPlanTime(String(e.detail.value))}
-          >
-            <View className='cook-submit__plan-item'>
-              <MiniIcon name='watch' size='sm' tone='pine' />
+          <Picker mode="time" value={planTime} onChange={(e) => setPlanTime(String(e.detail.value))}>
+            <View className="cook-submit__plan-item">
+              <MiniIcon name="watch" size="sm" tone="pine" />
               <Text>{planTime || '选择时间'}</Text>
             </View>
           </Picker>
           {planDate || planTime ? (
             <Text
-              className='cook-submit__plan-clear'
+              className="cook-submit__plan-clear"
               onClick={() => {
                 setPlanDate('')
                 setPlanTime('')
@@ -235,22 +232,20 @@ export default function CookSubmitPage() {
           ) : null}
         </View>
 
-        <Text className='cook-submit__label'>备注</Text>
+        <Text className="cook-submit__label">备注</Text>
         <Textarea
-          className='cook-submit__textarea'
+          className="cook-submit__textarea"
           value={note}
           maxlength={500}
-          placeholder='口味偏好、忌口、什么时候要吃'
+          placeholder="口味偏好、忌口、什么时候要吃"
           onInput={(e) => setNote(e.detail.value)}
         />
 
-        <Text className='cook-submit__tip'>
-          提交后进入本厨房任务池，厨房成员可以领取并开始做菜
-        </Text>
+        <Text className="cook-submit__tip">提交后进入本厨房任务池，厨房成员可以领取并开始做菜</Text>
       </View>
 
-      <View className='cook-submit__actions'>
-        <Text className='cook-submit__btn' onClick={() => void submit()}>
+      <View className="cook-submit__actions">
+        <Text className="cook-submit__btn" onClick={() => void submit()}>
           {submitting ? '提交中…' : '提交做菜任务'}
         </Text>
       </View>

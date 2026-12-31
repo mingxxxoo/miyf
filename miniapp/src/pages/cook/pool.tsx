@@ -1,12 +1,12 @@
-import {Text, View} from '@tarojs/components'
-import Taro, {useDidShow, usePullDownRefresh, useReachBottom} from '@tarojs/taro'
-import {useRef, useState} from 'react'
-import {claimCookingTask, type CookingTaskScope, fetchCookingTasks} from '@/api/cookingTask'
+import { Text, View } from '@tarojs/components'
+import Taro, { useDidShow, usePullDownRefresh, useReachBottom } from '@tarojs/taro'
+import { useRef, useState } from 'react'
+import { claimCookingTask, type CookingTaskScope, fetchCookingTasks } from '@/api/cookingTask'
 import EmptyState from '@/components/EmptyState'
 import Loading from '@/components/Loading'
 import MiniIcon from '@/components/MiniIcon'
-import type {CookingTask} from '@/types'
-import {COOKING_STATUS_META, formatTaskTime} from '@/utils/cookingTask'
+import type { CookingTask } from '@/types'
+import { COOKING_STATUS_META, formatTaskTime } from '@/utils/cookingTask'
 import './pool.scss'
 
 const PAGE_SIZE = 20
@@ -111,19 +111,19 @@ export default function CookPoolPage() {
   }
 
   return (
-    <View className='cook-pool'>
-      <View className='cook-pool__hero'>
+    <View className="cook-pool">
+      <View className="cook-pool__hero">
         <View>
-          <Text className='cook-pool__hero-title'>做菜任务池</Text>
-          <Text className='cook-pool__hero-desc'>按顺序领取，做完一步再做下一步</Text>
+          <Text className="cook-pool__hero-title">做菜任务池</Text>
+          <Text className="cook-pool__hero-desc">按顺序领取，做完一步再做下一步</Text>
         </View>
-        <View className='cook-pool__hero-count'>
-          <Text className='cook-pool__hero-num'>{total}</Text>
-          <Text className='cook-pool__hero-unit'>单</Text>
+        <View className="cook-pool__hero-count">
+          <Text className="cook-pool__hero-num">{total}</Text>
+          <Text className="cook-pool__hero-unit">单</Text>
         </View>
       </View>
 
-      <View className='cook-pool__tabs'>
+      <View className="cook-pool__tabs">
         {TABS.map((item) => (
           <Text
             key={item.key}
@@ -136,62 +136,56 @@ export default function CookPoolPage() {
       </View>
 
       {failed ? (
-        <EmptyState title='任务加载失败' actionText='重新加载' onAction={() => void load(true)} />
+        <EmptyState title="任务加载失败" actionText="重新加载" onAction={() => void load(true)} />
       ) : loading && list.length === 0 ? (
-        <Loading text='正在读取任务…' />
+        <Loading text="正在读取任务…" />
       ) : list.length === 0 ? (
         <EmptyState
-          icon='recipe'
-          title='暂时没有任务'
-          description='去菜品库选一道菜，提交做菜任务'
-          actionText='去提交任务'
+          icon="recipe"
+          title="暂时没有任务"
+          description="去菜品库选一道菜，提交做菜任务"
+          actionText="去提交任务"
           onAction={() => Taro.navigateTo({ url: '/pages/cook/submit' })}
         />
       ) : (
-        <View className='cook-pool__list'>
+        <View className="cook-pool__list">
           {list.map((task) => {
             const meta = COOKING_STATUS_META[task.status] || COOKING_STATUS_META.PENDING
             const snapshot = task.dishSnapshot || {}
             const stepCount = task.steps?.length || snapshot.steps?.length || 0
             return (
-              <View key={task.id} className='cook-card' onClick={() => openDetail(task)}>
-                <View className='cook-card__head'>
-                  <View className='cook-card__title-wrap'>
-                    <Text className='cook-card__title'>{snapshot.name || '未命名菜品'}</Text>
-                    <Text className={`cook-card__status cook-card__status--${meta.tone}`}>
-                      {meta.label}
-                    </Text>
+              <View key={task.id} className="cook-card" onClick={() => openDetail(task)}>
+                <View className="cook-card__head">
+                  <View className="cook-card__title-wrap">
+                    <Text className="cook-card__title">{snapshot.name || '未命名菜品'}</Text>
+                    <Text className={`cook-card__status cook-card__status--${meta.tone}`}>{meta.label}</Text>
                     {task.priority && task.priority >= 5 ? (
-                      <Text className='cook-card__priority'>
-                        {task.priority >= 9 ? '最急' : '加急'}
-                      </Text>
+                      <Text className="cook-card__priority">{task.priority >= 9 ? '最急' : '加急'}</Text>
                     ) : null}
                   </View>
-                  <Text className='cook-card__time'>{formatTaskTime(task.createTime)}</Text>
+                  <Text className="cook-card__time">{formatTaskTime(task.createTime)}</Text>
                 </View>
 
-                <View className='cook-card__meta'>
-                  <Text className='cook-card__meta-item'>{stepCount} 步</Text>
+                <View className="cook-card__meta">
+                  <Text className="cook-card__meta-item">{stepCount} 步</Text>
                   {task.scheduledStartTime ? (
-                    <Text className='cook-card__meta-item'>
-                      计划 {formatTaskTime(task.scheduledStartTime)}
-                    </Text>
+                    <Text className="cook-card__meta-item">计划 {formatTaskTime(task.scheduledStartTime)}</Text>
                   ) : null}
                 </View>
 
-                {task.note ? <Text className='cook-card__note'>{task.note}</Text> : null}
+                {task.note ? <Text className="cook-card__note">{task.note}</Text> : null}
 
-                <View className='cook-card__foot'>
-                  <View className='cook-card__people'>
-                    <MiniIcon name='user' size='sm' tone='muted' />
-                    <Text className='cook-card__people-text'>
+                <View className="cook-card__foot">
+                  <View className="cook-card__people">
+                    <MiniIcon name="user" size="sm" tone="muted" />
+                    <Text className="cook-card__people-text">
                       {task.submitterName || '成员'} 提交
                       {task.chefName ? ` · ${task.chefName} 掌勺` : ''}
                     </Text>
                   </View>
                   {task.canClaim ? (
                     <Text
-                      className='cook-card__action'
+                      className="cook-card__action"
                       onClick={(e) => {
                         e.stopPropagation()
                         void claim(task)
@@ -201,7 +195,7 @@ export default function CookPoolPage() {
                     </Text>
                   ) : task.canOpenFlow && (task.status === 'COOKING' || task.status === 'PAUSED') ? (
                     <Text
-                      className='cook-card__action'
+                      className="cook-card__action"
                       onClick={(e) => {
                         e.stopPropagation()
                         openFlow(task)
@@ -210,23 +204,23 @@ export default function CookPoolPage() {
                       继续做菜
                     </Text>
                   ) : (
-                    <Text className='cook-card__action cook-card__action--ghost'>查看 ›</Text>
+                    <Text className="cook-card__action cook-card__action--ghost">查看 ›</Text>
                   )}
                 </View>
               </View>
             )
           })}
           {loadingMore ? (
-            <Text className='cook-pool__more'>加载中…</Text>
+            <Text className="cook-pool__more">加载中…</Text>
           ) : list.length >= total ? (
-            <Text className='cook-pool__more'>已经到底啦</Text>
+            <Text className="cook-pool__more">已经到底啦</Text>
           ) : null}
         </View>
       )}
 
-      <View className='cook-pool__fab' onClick={() => Taro.navigateTo({ url: '/pages/cook/submit' })}>
-        <Text className='cook-pool__fab-plus'>＋</Text>
-        <Text className='cook-pool__fab-text'>提任务</Text>
+      <View className="cook-pool__fab" onClick={() => Taro.navigateTo({ url: '/pages/cook/submit' })}>
+        <Text className="cook-pool__fab-plus">＋</Text>
+        <Text className="cook-pool__fab-text">提任务</Text>
       </View>
     </View>
   )

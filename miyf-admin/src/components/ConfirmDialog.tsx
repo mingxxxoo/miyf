@@ -1,14 +1,14 @@
-import { Modal } from 'antd';
-import { ExclamationCircleOutlined } from '@ant-design/icons';
+import { Modal } from '@/ui/controls'
+import { ExclamationCircleOutlined } from '@ant-design/icons'
 
 interface ConfirmDialogOptions {
-  title?: string;
-  content?: React.ReactNode;
-  okText?: string;
-  cancelText?: string;
-  onOk?: () => void | Promise<void>;
-  onCancel?: () => void;
-  danger?: boolean;
+  title?: string
+  content?: React.ReactNode
+  okText?: string
+  cancelText?: string
+  onOk?: () => void | Promise<void>
+  onCancel?: () => void
+  danger?: boolean
 }
 
 export function confirmDialog({
@@ -18,7 +18,7 @@ export function confirmDialog({
   cancelText = '取消',
   onOk,
   onCancel,
-  danger = false,
+  danger = false
 }: ConfirmDialogOptions) {
   Modal.confirm({
     title,
@@ -28,20 +28,20 @@ export function confirmDialog({
     cancelText,
     okButtonProps: danger ? { danger: true } : undefined,
     onOk,
-    onCancel,
-  });
+    onCancel
+  })
 }
 
 interface ConfirmDialogProps {
-  open: boolean;
-  title?: string;
-  content?: React.ReactNode;
-  okText?: string;
-  cancelText?: string;
-  loading?: boolean;
-  danger?: boolean;
-  onOk: () => void;
-  onCancel: () => void;
+  open: boolean
+  title?: string
+  content?: React.ReactNode
+  okText?: string
+  cancelText?: string
+  loading?: boolean
+  danger?: boolean
+  onOk: () => void
+  onCancel: () => void
 }
 
 export default function ConfirmDialog({
@@ -53,7 +53,7 @@ export default function ConfirmDialog({
   loading,
   danger,
   onOk,
-  onCancel,
+  onCancel
 }: ConfirmDialogProps) {
   return (
     <Modal
@@ -68,5 +68,5 @@ export default function ConfirmDialog({
     >
       {content}
     </Modal>
-  );
+  )
 }

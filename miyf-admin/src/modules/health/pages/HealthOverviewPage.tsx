@@ -1,65 +1,76 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Card, Col, Row, Table, Typography, message } from 'antd';
-import { healthApi, type HealthOverview } from '@/modules/health/api';
-import { PageHeader, StatusBadge } from '@/ui';
-import { ENABLED_STATUS } from '@/constants/status';
+import { useCallback, useEffect, useState } from 'react'
+import { Button, Card, message, Table } from '@/ui/controls'
+import { useAuthStore } from '@/stores/authStore'
+import { ApiOutlined, CalendarOutlined, DatabaseOutlined, HeartOutlined, ReloadOutlined } from '@ant-design/icons'
+import { dailySeries, OverviewMetrics, TrendPanel } from '@/ui/Overview'
+import { healthApi, type HealthOverview } from '@/modules/health/api'
+import { PageHeader, StatusBadge } from '@/ui'
+import { ENABLED_STATUS } from '@/constants/status'
 
 /**
  * 健康模块概览。
  */
 export default function HealthOverviewPage() {
-  const [loading, setLoading] = useState(false);
-  const [data, setData] = useState<HealthOverview | null>(null);
+  const permissions = useAuthStore((s) => s.permissions)
+  const link = (path: string, ...codes: string[]) =>
+    permissions.includes('*') || codes.some((code) => permissions.includes(code)) ? path : undefined
+  const [loading, setLoading] = useState(false)
+  const [data, setData] = useState<HealthOverview | null>(null)
 
   const fetchData = useCallback(async () => {
-    setLoading(true);
+    setLoading(true)
     try {
-      setData(await healthApi.overview());
+      setData(await healthApi.overview())
     } catch (err) {
-      setData(null);
-      message.error(err instanceof Error ? err.message : '加载失败');
+      setData(null)
+      message.error(err instanceof Error ? err.message : '加载失败')
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  }, []);
+  }, [])
 
   useEffect(() => {
-    void fetchData();
-  }, [fetchData]);
+    void fetchData()
+  }, [fetchData])
 
   return (
-    <div className="ck-page">
-      <PageHeader title="健康概览" />
-<Typography.Paragraph type="secondary">
-        通用健康数据管理：主体、采样与可插拔数据源（不绑定具体厂商）。
-      </Typography.Paragraph>
-      <Row gutter={[16, 16]}>
-        <Col xs={24} md={8}>
-          <Card loading={loading}>
-            <Typography.Text type="secondary">模块</Typography.Text>
-            <Typography.Title level={3} style={{ marginTop: 4 }}>
-              {data?.enabled ? '已启用' : '未启用'}
-            </Typography.Title>
-          </Card>
-        </Col>
-        <Col xs={24} md={8}>
-          <Card loading={loading}>
-            <Typography.Text type="secondary">主体数</Typography.Text>
-            <Typography.Title level={3} style={{ marginTop: 4 }}>
-              {data?.subjectCount ?? 0}
-            </Typography.Title>
-          </Card>
-        </Col>
-        <Col xs={24} md={8}>
-          <Card loading={loading}>
-            <Typography.Text type="secondary">采样数</Typography.Text>
-            <Typography.Title level={3} style={{ marginTop: 4 }}>
-              {data?.sampleCount ?? 0}
-            </Typography.Title>
-          </Card>
-        </Col>
-      </Row>
-      <Card title="已注册数据源" style={{ marginTop: 16 }} loading={loading}>
+    <div className="ck-page overview-stack">
+      <PageHeader
+        title="健康概览"
+        description={data && !data.enabled ? '健康模块未启用' : undefined}
+        extra={<Button title="刷新" icon={<ReloadOutlined />} loading={loading} onClick={fetchData} />}
+      />
+      <OverviewMetrics
+        items={[
+          {
+            label: '健康对象',
+            icon: <HeartOutlined />,
+            value: data?.subjectCount,
+            path: link('/health/subjects', 'health:subject:list')
+          },
+          {
+            label: '采样总数',
+            icon: <DatabaseOutlined />,
+            value: data?.sampleCount,
+            path: link('/health/samples', 'health:sample:list')
+          },
+          {
+            label: '今日采样',
+            icon: <CalendarOutlined />,
+            value: data ? dailySeries(data.dailySamples, 1)[0].count : undefined,
+            history: dailySeries(data?.dailySamples ?? [], 7).map((p) => p.count),
+            path: link('/health/trends', 'health:trend:view')
+          },
+          {
+            label: '数据来源',
+            icon: <ApiOutlined />,
+            value: data?.providers.length,
+            path: link('/health/providers', 'health:provider:list', 'health:sync:trigger')
+          }
+        ]}
+      />
+      {data && <TrendPanel title="采样趋势" data={data.dailySamples} />}
+      <Card title="数据来源" loading={loading}>
         <Table
           rowKey="code"
           pagination={false}
@@ -71,24 +82,22 @@ export default function HealthOverviewPage() {
               title: '状态',
               dataIndex: 'enabled',
               width: 100,
-              render: (v: boolean) => (
-                <StatusBadge code={v ? 'ENABLED' : 'DISABLED'} map={ENABLED_STATUS} />
-              ),
+              render: (v: boolean) => <StatusBadge code={v ? 'ENABLED' : 'DISABLED'} map={ENABLED_STATUS} />
             },
             {
               title: '远程拉取',
               dataIndex: 'supportsRemoteFetch',
               width: 100,
-              render: (v: boolean) => (v ? '是' : '否'),
+              render: (v: boolean) => (v ? '是' : '否')
             },
             {
               title: '指标',
               dataIndex: 'supportedMetrics',
-              render: (v?: string[]) => (v?.length ? v.join(', ') : '-'),
-            },
+              render: (v?: string[]) => (v?.length ? v.join(', ') : '-')
+            }
           ]}
         />
       </Card>
     </div>
-  );
+  )
 }

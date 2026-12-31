@@ -1,489 +1,407 @@
 /** Unified API envelope */
 
 export interface ApiResult<T = unknown> {
+  code: number
 
-  code: number;
+  message: string
 
-  message: string;
-
-  data: T;
-
+  data: T
 }
-
-
 
 /** Paginated list (records / total / page / pageSize) */
 
 export interface PageResult<T> {
+  records: T[]
 
-  records: T[];
+  total: number
 
-  total: number;
+  page: number
 
-  page: number;
-
-  pageSize: number;
-
+  pageSize: number
 }
 
-
-
 export interface PageQuery {
-
-  page?: number;
+  page?: number
 
   /** UI 用 pageSize；请求时映射为后端 rows */
 
-  pageSize?: number;
+  pageSize?: number
 
-  rows?: number;
+  rows?: number
 
-  keyword?: string;
-
+  keyword?: string
 }
 
-
-
 export interface Category {
+  kitchenId?: string
 
-  id: string;
+  id: string
 
-  name: string;
+  name: string
 
-  icon?: string;
+  icon?: string
 
-  sortOrder: number;
+  sortOrder: number
 
   /** ENABLED / DISABLED */
 
-  status: string;
+  status: string
 
   /** 兼容表单开关 */
 
-  enabled?: boolean;
+  enabled?: boolean
 
-  dishCount?: number;
+  dishCount?: number
 
-  createTime?: string;
+  createTime?: string
 
-  lastModifyTime?: string;
-
+  lastModifyTime?: string
 }
-
-
 
 /** 后端：DRAFT / ON_SALE / OFF_SALE */
 
-export type DishStatus = 'DRAFT' | 'ON_SALE' | 'OFF_SALE' | string;
+export type DishStatus = 'DRAFT' | 'ON_SALE' | 'OFF_SALE' | string
 
-export type StockType = 'LIMITED' | 'UNLIMITED';
-
-
+export type StockType = 'LIMITED' | 'UNLIMITED'
 
 export interface DishImage {
+  id?: string
 
-  id?: string;
+  url: string
 
-  url: string;
-
-  sortOrder?: number;
-
+  sortOrder?: number
 }
-
-
 
 export interface RecipeIngredient {
+  name: string
+  iconKey?: string
 
-  name: string;
-  iconKey?: string;
+  amount?: string
 
-  amount?: string;
-
-  unit?: string;
-  processing?: string;
-  required?: boolean;
-  substitute?: string;
-  note?: string;
-
+  unit?: string
+  processing?: string
+  required?: boolean
+  substitute?: string
+  note?: string
 }
-
-
 
 export interface RecipeStep {
+  step: number
 
-  step: number;
+  title?: string
 
-  title?: string;
+  content?: string
 
-  content?: string;
+  description?: string
 
-  description?: string;
+  imageUrl?: string
 
-  imageUrl?: string;
+  image?: string
 
-  image?: string;
-
-  video?: string;
-  durationSeconds?: number;
-  timerType?: string;
-  parallelGroup?: string;
-  completionHint?: string;
-  warning?: string;
-  required?: boolean;
-  canUndo?: boolean;
-
+  video?: string
+  durationSeconds?: number
+  timerType?: string
+  parallelGroup?: string
+  completionHint?: string
+  warning?: string
+  required?: boolean
+  canUndo?: boolean
 }
-
-
 
 export interface DishRecipe {
+  id?: string
 
-  id?: string;
+  dishId: string
 
-  dishId: string;
+  dishName?: string
 
-  dishName?: string;
+  description?: string
 
-  description?: string;
+  difficulty?: string
 
-  difficulty?: string;
+  prepareMinutes?: number
 
-  prepareMinutes?: number;
+  cookMinutes?: number
 
-  cookMinutes?: number;
+  servings?: number
 
-  servings?: number;
+  ingredients: RecipeIngredient[]
 
-  ingredients: RecipeIngredient[];
+  seasonings: RecipeIngredient[]
 
-  seasonings: RecipeIngredient[];
+  steps: RecipeStep[]
 
-  steps: RecipeStep[];
+  nutrition?: Record<string, unknown> | string
 
-  nutrition?: Record<string, unknown> | string;
+  tips?: string
 
-  tips?: string;
-
-  lastModifyTime?: string;
-
+  lastModifyTime?: string
 }
-
-
 
 export interface Dish {
+  id: string
 
-  id: string;
+  name: string
 
-  name: string;
+  subtitle?: string
 
-  subtitle?: string;
+  description?: string
 
-  description?: string;
+  coverImage?: string
 
-  coverImage?: string;
+  coverUrl?: string
 
-  coverUrl?: string;
+  categoryId: string
 
-  categoryId: string;
+  categoryName?: string
 
-  categoryName?: string;
+  status: DishStatus
 
-  status: DishStatus;
+  stockType: StockType
 
-  stockType: StockType;
+  stock?: number
 
-  stock?: number;
+  unit?: string
 
-  unit?: string;
+  sortOrder?: number
 
-  sortOrder?: number;
+  recommend?: boolean
 
-  recommend?: boolean;
+  recommended?: boolean
 
-  recommended?: boolean;
+  rating?: number
 
-  rating?: number;
+  ratingCount?: number
 
-  ratingCount?: number;
+  images?: string[] | DishImage[]
 
-  images?: string[] | DishImage[];
+  recipe?: DishRecipe
 
-  recipe?: DishRecipe;
+  createTime?: string
 
-  createTime?: string;
+  lastModifyTime?: string
 
-  lastModifyTime?: string;
+  kitchenId?: string
 
-  kitchenId?: string;
+  auditStatus?: string
 
-  auditStatus?: string;
-
-  rejectReason?: string;
-
+  rejectReason?: string
 }
 
-
-
-export type OrderStatus =
-
-  | 'PENDING'
-
-  | 'CONFIRMED'
-
-  | 'PREPARING'
-
-  | 'READY'
-
-  | 'COMPLETED'
-
-  | 'CANCELLED';
-
-
+export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'PREPARING' | 'READY' | 'COMPLETED' | 'CANCELLED'
 
 export interface OrderItem {
+  id?: string
 
-  id?: string;
+  dishId: string
 
-  dishId: string;
+  dishName: string
 
-  dishName: string;
+  coverUrl?: string
 
-  coverUrl?: string;
+  quantity: number
 
-  quantity: number;
+  unit?: string
 
-  unit?: string;
+  note?: string
 
-  note?: string;
-
-  remark?: string;
-
+  remark?: string
 }
-
-
 
 export interface Order {
+  kitchenName?: string
+  kitchenId?: string
 
-  id: string;
+  id: string
 
-  orderNo: string;
+  orderNo: string
 
-  userId: string;
+  userId: string
 
-  userNickname?: string;
+  userNickname?: string
 
-  userAvatar?: string;
+  userAvatar?: string
 
-  status: OrderStatus;
+  status: OrderStatus
 
-  items: OrderItem[];
+  items: OrderItem[]
 
-  scheduledTime?: string;
+  scheduledTime?: string
 
-  note?: string;
+  note?: string
 
-  remark?: string;
+  remark?: string
 
-  guestCount?: number;
+  guestCount?: number
 
-  createTime: string;
+  createTime: string
 
-  lastModifyTime?: string;
+  lastModifyTime?: string
 
-  displayTip?: string;
-
+  displayTip?: string
 }
-
-
 
 export interface Comment {
+  id: string
 
-  id: string;
+  orderId: string
 
-  orderId: string;
+  dishId: string
 
-  dishId: string;
+  dishName?: string
 
-  dishName?: string;
+  userId: string
 
-  userId: string;
+  userNickname?: string
 
-  userNickname?: string;
+  userAvatar?: string
 
-  userAvatar?: string;
+  rating: number
 
-  rating: number;
+  content?: string
 
-  content?: string;
+  images?: string[]
 
-  images?: string[];
+  /** PENDING / NORMAL / HIDDEN */
 
-  /** NORMAL / HIDDEN */
+  status?: string
 
-  status?: string;
+  hidden?: boolean
 
-  hidden?: boolean;
-
-  createTime: string;
-
+  createTime: string
 }
-
-
 
 export interface User {
+  id: string
 
-  id: string;
+  username?: string
 
-  username?: string;
+  nickname: string
 
-  nickname: string;
+  avatarUrl?: string
 
-  avatarUrl?: string;
+  phone?: string
 
-  phone?: string;
+  wechatId?: string
 
-  wechatId?: string;
+  openId?: string
 
-  openId?: string;
+  status?: 'ENABLED' | 'DISABLED' | 'ACTIVE' | string
 
-  status?: 'ENABLED' | 'DISABLED' | 'ACTIVE' | string;
+  createTime?: string
 
-  createTime?: string;
-
-  lastLoginTime?: string;
-
+  lastLoginTime?: string
 }
-
-
 
 export interface AdminUser {
+  id: string
 
-  id: string;
+  username: string
 
-  username: string;
+  nickname: string
 
-  nickname: string;
+  avatar?: string
 
-  avatar?: string;
+  roles: string[]
 
-  roles: string[];
+  roleIds?: string[]
 
-  roleIds?: string[];
+  enabled?: boolean
 
-  enabled?: boolean;
-
-  createTime?: string;
-
+  createTime?: string
 }
-
-
 
 export interface Role {
+  id: string
 
-  id: string;
+  code: string
 
-  code: string;
+  name: string
 
-  name: string;
+  description?: string
 
-  description?: string;
+  permissionIds?: string[]
 
-  permissionIds?: string[];
-
-  createTime?: string;
-
+  createTime?: string
 }
-
-
 
 export interface Permission {
+  id: string
 
-  id: string;
+  code: string
 
-  code: string;
+  name: string
 
-  name: string;
+  description?: string
 
-  description?: string;
-
-  module?: string;
-
+  module?: string
 }
-
-
 
 export interface OperationLog {
+  id: string
 
-  id: string;
+  operatorId?: string
 
-  operatorId?: string;
+  operatorName?: string
 
-  operatorName?: string;
+  action: string
 
-  action: string;
+  module?: string
 
-  module?: string;
+  detail?: string
 
-  detail?: string;
+  ip?: string
 
-  ip?: string;
-
-  createTime: string;
+  createTime: string
 
   /** 以下为可选映射字段（后端 VO 可能未返回） */
-  operationType?: string;
-  requestPath?: string;
-  requestUri?: string;
-  requestMethod?: string;
-  result?: string;
-  before?: string;
-  after?: string;
-
+  operationType?: string
+  requestPath?: string
+  requestUri?: string
+  requestMethod?: string
+  result?: string
+  before?: string
+  after?: string
 }
-
-
 
 export interface DashboardStats {
+  totalUsers: number
+  totalDishes: number
+  pendingReviews: number
+  previousTrend: { date: string; count: number }[]
 
-  userCount: number;
+  userCount: number
 
-  todayOrders: number;
+  todayOrders: number
 
-  dishCount: number;
+  dishCount: number
 
-  pendingComments: number;
+  pendingComments: number
 
-  reservationTrend: { date: string; count: number }[];
+  reservationTrend: { date: string; count: number }[]
 
-  hotDishes: { name: string; count: number }[];
+  hotDishes: { name: string; count: number; dishId: string; coverImage?: string; rating?: number }[]
 
-  ratingDistribution: { rating: number; count: number }[];
+  ratingDistribution: { rating: number; count: number }[]
 
-  userActivity: { date: string; activeUsers: number }[];
-
+  userActivity: { date: string; activeUsers: number }[]
 }
-
-
 
 export interface LoginVo {
+  token: string
 
-  token: string;
+  expireSeconds?: number
 
-  expireSeconds?: number;
+  userId: string
 
-  userId: string;
-
-  displayName: string;
+  displayName: string
 
   /** 登录名（通知 userKey 等稳定标识） */
-  username?: string;
+  username?: string
 
-  principalType?: string;
+  principalType?: string
 
-  permissions?: string[];
+  permissions?: string[]
 
-  roles?: string[];
-
+  roles?: string[]
 }
-
-

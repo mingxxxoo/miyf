@@ -1,60 +1,59 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Button, Input, Space, message } from 'antd';
-import PageTable from '@/components/PageTable';
-import { dishAuditApi, notifyError } from '@/api';
-import { EmptyState, PageHeader, StatusBadge } from '@/ui';
-import { confirmAction } from '@/ui';
-import { DISH_AUDIT_STATUS } from '@/constants/status';
+import {useCallback, useEffect, useState} from 'react'
+import {Button, Input, message, Space} from '@/ui/controls'
+import PageTable from '@/components/PageTable'
+import {dishAuditApi, notifyError} from '@/api'
+import {confirmAction, EmptyState, PageHeader, StatusBadge} from '@/ui'
+import {DISH_AUDIT_STATUS} from '@/constants/status'
 
 type AuditTask = {
-  taskId: string;
-  dishId: string;
-  kitchenName: string;
-  dishName: string;
-};
+  taskId: string
+  dishId: string
+  kitchenName: string
+  dishName: string
+}
 
 export default function DishAuditsPage() {
-  const [loading, setLoading] = useState(false);
-  const [data, setData] = useState<AuditTask[]>([]);
-  const [actingId, setActingId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false)
+  const [data, setData] = useState<AuditTask[]>([])
+  const [actingId, setActingId] = useState<string | null>(null)
 
   const fetchData = useCallback(async () => {
-    setLoading(true);
+    setLoading(true)
     try {
-      setData(await dishAuditApi.list());
+      setData(await dishAuditApi.list())
     } catch (err) {
-      setData([]);
-      notifyError(err, '加载审核待办失败');
+      setData([])
+      notifyError(err, '加载审核待办失败')
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  }, []);
+  }, [])
 
   useEffect(() => {
-    void fetchData();
-  }, [fetchData]);
+    void fetchData()
+  }, [fetchData])
 
   const approve = (row: AuditTask) => {
     confirmAction({
       title: '通过审核',
       content: `确定通过「${row.dishName}」吗？`,
       onOk: async () => {
-        setActingId(row.taskId);
+        setActingId(row.taskId)
         try {
-          await dishAuditApi.approve(row.taskId);
-          message.success('已通过');
-          void fetchData();
+          await dishAuditApi.approve(row.taskId)
+          message.success('已通过')
+          void fetchData()
         } catch (err) {
-          notifyError(err, '操作失败');
+          notifyError(err, '操作失败')
         } finally {
-          setActingId(null);
+          setActingId(null)
         }
-      },
-    });
-  };
+      }
+    })
+  }
 
   const reject = (row: AuditTask) => {
-    let reason = '';
+    let reason = ''
     confirmAction({
       title: '驳回菜品',
       content: (
@@ -62,28 +61,28 @@ export default function DishAuditsPage() {
           rows={3}
           placeholder="请填写驳回原因"
           onChange={(e) => {
-            reason = e.target.value;
+            reason = e.target.value
           }}
         />
       ),
       onOk: async () => {
         if (!reason.trim()) {
-          message.warning('驳回原因不能为空');
-          throw new Error('empty reason');
+          message.warning('驳回原因不能为空')
+          throw new Error('empty reason')
         }
-        setActingId(row.taskId);
+        setActingId(row.taskId)
         try {
-          await dishAuditApi.reject(row.taskId, reason.trim());
-          message.success('已驳回');
-          void fetchData();
+          await dishAuditApi.reject(row.taskId, reason.trim())
+          message.success('已驳回')
+          void fetchData()
         } catch (err) {
-          notifyError(err, '操作失败');
+          notifyError(err, '操作失败')
         } finally {
-          setActingId(null);
+          setActingId(null)
         }
-      },
-    });
-  };
+      }
+    })
+  }
 
   return (
     <div className="ck-page">
@@ -97,7 +96,7 @@ export default function DishAuditsPage() {
           { title: '厨房', dataIndex: 'kitchenName' },
           {
             title: '状态',
-            render: () => <StatusBadge code="PENDING_REVIEW" map={DISH_AUDIT_STATUS} />,
+            render: () => <StatusBadge code="PENDING_REVIEW" map={DISH_AUDIT_STATUS} />
           },
           {
             title: '操作',
@@ -110,12 +109,12 @@ export default function DishAuditsPage() {
                   驳回
                 </Button>
               </Space>
-            ),
-          },
+            )
+          }
         ]}
         dataSource={data}
         locale={{ emptyText: <EmptyState description="暂无待审核菜品" /> }}
       />
     </div>
-  );
+  )
 }

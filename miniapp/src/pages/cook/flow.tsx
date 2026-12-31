@@ -1,31 +1,31 @@
-import {Image, Text, View} from '@tarojs/components'
-import Taro, {useDidShow, useRouter} from '@tarojs/taro'
-import {useEffect, useRef, useState} from 'react'
+import { Image, Text, View } from '@tarojs/components'
+import Taro, { useDidShow, useRouter } from '@tarojs/taro'
+import { useEffect, useRef, useState } from 'react'
 import {
-    completeCookingTask,
-    type CookingStepAction,
-    fetchCookingTaskDetail,
-    operateCookingStep,
-    pauseCookingTask,
-    resumeCookingTask
+  completeCookingTask,
+  type CookingStepAction,
+  fetchCookingTaskDetail,
+  operateCookingStep,
+  pauseCookingTask,
+  resumeCookingTask
 } from '@/api/cookingTask'
 import EmptyState from '@/components/EmptyState'
 import Loading from '@/components/Loading'
 import MiniIcon from '@/components/MiniIcon'
-import type {CookingTask, CookingTaskStepState} from '@/types'
+import type { CookingTask, CookingTaskStepState } from '@/types'
 import {
-    addPendingAction,
-    cacheCookingTask,
-    type CookPendingAction,
-    type CookTaskAction,
-    hasNetwork,
-    loadCachedCookingTask,
-    loadPendingActions,
-    removePendingAction
+  addPendingAction,
+  cacheCookingTask,
+  type CookPendingAction,
+  type CookTaskAction,
+  hasNetwork,
+  loadCachedCookingTask,
+  loadPendingActions,
+  removePendingAction
 } from '@/utils/cookFlowOffline'
-import {COOKING_STATUS_META} from '@/utils/cookingTask'
-import {timerTypeLabel} from '@/utils/format'
-import {toAbsoluteResourceUrl} from '@/utils/resourceUrl'
+import { COOKING_STATUS_META } from '@/utils/cookingTask'
+import { timerTypeLabel } from '@/utils/format'
+import { toAbsoluteResourceUrl } from '@/utils/resourceUrl'
 import './flow.scss'
 
 const STEP_STATUS_LABEL: Record<string, string> = {
@@ -96,10 +96,7 @@ function pickActiveStep(steps: CookingTaskStepState[]): CookingTaskStepState | n
  * 在线时按钮标记以服务端为准；离线无法回源，按“前置必需步骤已完成”在本地推导，
  * 与后端顺序约束保持一致。并行分组在离线场景下按顺序处理。
  */
-function refreshLocalFlags(
-  steps: CookingTaskStepState[],
-  taskCooking: boolean
-): CookingTaskStepState[] {
+function refreshLocalFlags(steps: CookingTaskStepState[], taskCooking: boolean): CookingTaskStepState[] {
   let previousRequiredDone = true
   let lastDoneIndex = -1
   let lastActiveIndex = -1
@@ -110,8 +107,7 @@ function refreshLocalFlags(
   return steps.map((step, index) => {
     const prevDone = previousRequiredDone
     const canStart = taskCooking && step.status === 'PENDING' && prevDone
-    const canComplete =
-      taskCooking && step.status !== 'DONE' && (step.status !== 'PENDING' || prevDone)
+    const canComplete = taskCooking && step.status !== 'DONE' && (step.status !== 'PENDING' || prevDone)
     const canUndoNow =
       taskCooking &&
       step.status === 'DONE' &&
@@ -286,19 +282,19 @@ export default function CookFlowPage() {
 
   if (loading) {
     return (
-      <View className='cook-flow cook-flow--loading'>
-        <Loading text='正在进入做菜流程…' />
+      <View className="cook-flow cook-flow--loading">
+        <Loading text="正在进入做菜流程…" />
       </View>
     )
   }
 
   if (!task) {
     return (
-      <View className='cook-flow cook-flow--loading'>
+      <View className="cook-flow cook-flow--loading">
         {taskId ? (
-          <EmptyState title='任务加载失败' actionText='重新加载' onAction={() => void load()} />
+          <EmptyState title="任务加载失败" actionText="重新加载" onAction={() => void load()} />
         ) : (
-          <Text className='cook-flow__missing'>缺少任务编号，请从任务池重新进入</Text>
+          <Text className="cook-flow__missing">缺少任务编号，请从任务池重新进入</Text>
         )}
       </View>
     )
@@ -313,8 +309,7 @@ export default function CookFlowPage() {
   const taskCooking = task.status === 'COOKING'
   const taskPaused = task.status === 'PAUSED'
   const taskFinished = task.status === 'COMPLETED' || task.status === 'CANCELLED'
-  const activeRemaining =
-    activeStep == null ? null : stepRemaining(activeStep, serverNow)
+  const activeRemaining = activeStep == null ? null : stepRemaining(activeStep, serverNow)
   const activeElapsed = activeStep == null ? null : stepElapsed(activeStep, serverNow)
 
   const timerText = (() => {
@@ -486,12 +481,7 @@ export default function CookFlowPage() {
         nextSteps,
         action === 'resume' || (action !== 'complete' && action !== 'pause' && taskCooking)
       ),
-      status:
-        action === 'pause'
-          ? 'PAUSED'
-          : action === 'resume'
-            ? 'COOKING'
-            : 'COMPLETED',
+      status: action === 'pause' ? 'PAUSED' : action === 'resume' ? 'COOKING' : 'COMPLETED',
       currentStep: action === 'complete' ? 0 : task.currentStep,
       canPause: action === 'pause',
       canResume: action === 'resume',
@@ -587,40 +577,43 @@ export default function CookFlowPage() {
   const handleStepUndo = (step: CookingTaskStepState) => void runStepAction(step, 'undo')
 
   return (
-    <View className='cook-flow'>
+    <View className="cook-flow">
       {offline ? (
-        <View className='cook-flow__offline'>
-          <Text className='cook-flow__offline-text'>
+        <View className="cook-flow__offline">
+          <Text className="cook-flow__offline-text">
             网络不可用，正在使用本地数据
             {pendingCount > 0 ? ` · ${pendingCount} 个操作待同步` : ''}
           </Text>
         </View>
       ) : pendingCount > 0 ? (
-        <View className='cook-flow__offline cook-flow__offline--sync'>
-          <Text className='cook-flow__offline-text'>{pendingCount} 个操作待同步</Text>
+        <View className="cook-flow__offline cook-flow__offline--sync">
+          <Text className="cook-flow__offline-text">{pendingCount} 个操作待同步</Text>
         </View>
       ) : null}
 
-      <View className='cook-flow__top'>
-        <View className='cook-flow__title-row'>
-          <View className='cook-flow__title-copy'>
-            <Text className='cook-flow__dish'>{task.dishSnapshot?.name || '未命名菜品'}</Text>
-            <View className='cook-flow__badges'>
+      <View className="cook-flow__top">
+        <View className="cook-flow__title-row">
+          <View className="cook-flow__title-copy">
+            <Text className="cook-flow__dish">{task.dishSnapshot?.name || '未命名菜品'}</Text>
+            <View className="cook-flow__badges">
               <Text className={`cook-flow__badge cook-flow__badge--${meta.tone}`}>{meta.label}</Text>
             </View>
           </View>
-          <View className='cook-flow__progress' onClick={() => Taro.pageScrollTo({selector: '#all-steps', duration: 220})}>
-            <Text className='cook-flow__progress-num'>
+          <View
+            className="cook-flow__progress"
+            onClick={() => Taro.pageScrollTo({ selector: '#all-steps', duration: 220 })}
+          >
+            <Text className="cook-flow__progress-num">
               {doneCount}/{steps.length}
             </Text>
-            <Text className='cook-flow__progress-label'>已完成 · 查看 ↓</Text>
+            <Text className="cook-flow__progress-label">已完成 · 查看 ↓</Text>
           </View>
         </View>
-        <View className='cook-flow__progress-bar'>
-          <View className='cook-flow__progress-fill' style={{ width: `${progress}%` }} />
+        <View className="cook-flow__progress-bar">
+          <View className="cook-flow__progress-fill" style={{ width: `${progress}%` }} />
         </View>
         {!taskFinished ? (
-          <View className='cook-flow__top-actions'>
+          <View className="cook-flow__top-actions">
             {taskCooking ? (
               <Text
                 className={`cook-flow__mini-btn ${acting === 'task:pause' ? 'is-busy' : ''}`}
@@ -631,51 +624,45 @@ export default function CookFlowPage() {
             ) : null}
             {taskPaused ? (
               <Text
-                className={`cook-flow__mini-btn cook-flow__mini-btn--main ${
-                  acting === 'task:resume' ? 'is-busy' : ''
-                }`}
+                className={`cook-flow__mini-btn cook-flow__mini-btn--main ${acting === 'task:resume' ? 'is-busy' : ''}`}
                 onClick={() => void runTaskAction('resume')}
               >
                 继续整单
               </Text>
             ) : null}
             {taskCooking || taskPaused ? (
-              <Text className='cook-flow__mini-btn' onClick={() => void confirmFinish()}>
+              <Text className="cook-flow__mini-btn" onClick={() => void confirmFinish()}>
                 提前完成
               </Text>
             ) : null}
           </View>
         ) : task.status === 'COMPLETED' ? (
-          <View className='cook-flow__done-banner'>
-            <Text className='cook-flow__done-title'>这道菜已完成</Text>
-            <Text className='cook-flow__done-desc'>
+          <View className="cook-flow__done-banner">
+            <Text className="cook-flow__done-title">这道菜已完成</Text>
+            <Text className="cook-flow__done-desc">
               {task.actualDurationSeconds != null
                 ? `实际用时 ${formatClock(task.actualDurationSeconds)}`
                 : '辛苦了，开饭吧'}
             </Text>
           </View>
         ) : task.status === 'CANCELLED' ? (
-          <View className='cook-flow__done-banner cook-flow__done-banner--cancel'>
-            <Text className='cook-flow__done-title'>任务已取消</Text>
-            <Text className='cook-flow__done-desc'>这单任务不再需要制作</Text>
+          <View className="cook-flow__done-banner cook-flow__done-banner--cancel">
+            <Text className="cook-flow__done-title">任务已取消</Text>
+            <Text className="cook-flow__done-desc">这单任务不再需要制作</Text>
           </View>
         ) : null}
       </View>
 
       {activeStep ? (
-        <View className='cook-flow__timer-card'>
-          <View className='cook-flow__timer-head'>
-            <Text className='cook-flow__timer-step'>
+        <View className="cook-flow__timer-card">
+          <View className="cook-flow__timer-head">
+            <Text className="cook-flow__timer-step">
               第 {activeStep.stepOrder} 步 / 共 {steps.length} 步
             </Text>
-            <Text className='cook-flow__timer-status'>
-              {STEP_STATUS_LABEL[activeStep.status] || activeStep.status}
-            </Text>
+            <Text className="cook-flow__timer-status">{STEP_STATUS_LABEL[activeStep.status] || activeStep.status}</Text>
           </View>
-          <Text className='cook-flow__timer-title'>
-            {activeStep.title || `第 ${activeStep.stepOrder} 步`}
-          </Text>
-          <Text className='cook-flow__timer-label'>{timerLabel}</Text>
+          <Text className="cook-flow__timer-title">{activeStep.title || `第 ${activeStep.stepOrder} 步`}</Text>
+          <Text className="cook-flow__timer-label">{timerLabel}</Text>
           <Text
             className={`cook-flow__timer-value ${
               activeRemaining === 0 && activeStep.status !== 'DONE' ? 'cook-flow__timer-value--alert' : ''
@@ -684,43 +671,38 @@ export default function CookFlowPage() {
             {timerText}
           </Text>
           {activeStep.timerType !== 'none' && activeStep.durationSeconds ? (
-            <Text className='cook-flow__timer-sub'>
+            <Text className="cook-flow__timer-sub">
               预计 {formatClock(activeStep.durationSeconds)} · {timerTypeLabel(activeStep.timerType)}
             </Text>
           ) : null}
 
-          {activeStep.description ? (
-            <Text className='cook-flow__timer-desc'>{activeStep.description}</Text>
-          ) : null}
+          {activeStep.description ? <Text className="cook-flow__timer-desc">{activeStep.description}</Text> : null}
           {activeStep.image ? (
             <Image
-              className='cook-flow__timer-image'
+              className="cook-flow__timer-image"
               src={toAbsoluteResourceUrl(activeStep.image) || ''}
-              mode='widthFix'
+              mode="widthFix"
               lazyLoad
             />
           ) : null}
           {activeStep.warning ? (
-            <View className='cook-flow__warn'>
-              <Text className='cook-flow__warn-text'>注意：{activeStep.warning}</Text>
+            <View className="cook-flow__warn">
+              <Text className="cook-flow__warn-text">注意：{activeStep.warning}</Text>
             </View>
           ) : null}
           {activeStep.completionHint ? (
-            <Text className='cook-flow__hint'>完成标准：{activeStep.completionHint}</Text>
+            <Text className="cook-flow__hint">完成标准：{activeStep.completionHint}</Text>
           ) : null}
 
-          <View className='cook-flow__step-actions'>
+          <View className="cook-flow__step-actions">
             {activeStep.canStart ? (
-              <Text
-                className='cook-flow__big-btn cook-flow__big-btn--main'
-                onClick={() => handleStepStart(activeStep)}
-              >
+              <Text className="cook-flow__big-btn cook-flow__big-btn--main" onClick={() => handleStepStart(activeStep)}>
                 开始第 {activeStep.stepOrder} 步
               </Text>
             ) : null}
             {activeStep.canPause ? (
               <Text
-                className='cook-flow__big-btn cook-flow__big-btn--ghost'
+                className="cook-flow__big-btn cook-flow__big-btn--ghost"
                 onClick={() => handleStepPause(activeStep)}
               >
                 暂停本步
@@ -728,7 +710,7 @@ export default function CookFlowPage() {
             ) : null}
             {activeStep.canResume ? (
               <Text
-                className='cook-flow__big-btn cook-flow__big-btn--main'
+                className="cook-flow__big-btn cook-flow__big-btn--main"
                 onClick={() => handleStepResume(activeStep)}
               >
                 继续第 {activeStep.stepOrder} 步
@@ -747,27 +729,24 @@ export default function CookFlowPage() {
               </Text>
             ) : null}
             {lastDone && lastDone.canUndoNow ? (
-              <Text
-                className='cook-flow__big-btn cook-flow__big-btn--undo'
-                onClick={() => handleStepUndo(lastDone)}
-              >
+              <Text className="cook-flow__big-btn cook-flow__big-btn--undo" onClick={() => handleStepUndo(lastDone)}>
                 撤销第 {lastDone.stepOrder} 步
               </Text>
             ) : null}
           </View>
         </View>
       ) : (
-        <View className='cook-flow__timer-card cook-flow__timer-card--empty'>
-          <MiniIcon name='recipe' size='lg' tone='muted' />
-          <Text className='cook-flow__empty-title'>还没有步骤</Text>
-          <Text className='cook-flow__empty-desc'>返回任务详情补充菜品步骤后再开始</Text>
+        <View className="cook-flow__timer-card cook-flow__timer-card--empty">
+          <MiniIcon name="recipe" size="lg" tone="muted" />
+          <Text className="cook-flow__empty-title">还没有步骤</Text>
+          <Text className="cook-flow__empty-desc">返回任务详情补充菜品步骤后再开始</Text>
         </View>
       )}
 
-      <View id='all-steps' className='cook-flow__list'>
-        <View className='cook-flow__list-head'>
-          <Text className='cook-flow__list-title'>全部步骤</Text>
-          <Text onClick={() => Taro.pageScrollTo({scrollTop: 0, duration: 220})}>回到顶部 ↑</Text>
+      <View id="all-steps" className="cook-flow__list">
+        <View className="cook-flow__list-head">
+          <Text className="cook-flow__list-title">全部步骤</Text>
+          <Text onClick={() => Taro.pageScrollTo({ scrollTop: 0, duration: 220 })}>回到顶部 ↑</Text>
         </View>
         {steps.map((step) => {
           const remaining = stepRemaining(step, serverNow)
@@ -780,48 +759,48 @@ export default function CookFlowPage() {
                 step.status === 'DONE' ? 'cook-flow__row--done' : ''
               }`}
             >
-              <View className='cook-flow__row-num'>
+              <View className="cook-flow__row-num">
                 <Text>{step.status === 'DONE' ? '✓' : step.stepOrder}</Text>
               </View>
-              <View className='cook-flow__row-body'>
-                <View className='cook-flow__row-head'>
-                  <Text className='cook-flow__row-title'>
-                    {step.title || `第 ${step.stepOrder} 步`}
-                  </Text>
-                  <Text className='cook-flow__row-state'>{STEP_STATUS_LABEL[step.status] || ''}</Text>
+              <View className="cook-flow__row-body">
+                <View className="cook-flow__row-head">
+                  <Text className="cook-flow__row-title">{step.title || `第 ${step.stepOrder} 步`}</Text>
+                  <Text className="cook-flow__row-state">{STEP_STATUS_LABEL[step.status] || ''}</Text>
                 </View>
-                <View className='cook-flow__row-meta'>
+                <View className="cook-flow__row-meta">
                   {step.timerType === 'countdown' && remaining != null ? (
-                    <Text className='cook-flow__row-timer'>剩余 {formatClock(remaining)}</Text>
+                    <Text className="cook-flow__row-timer">剩余 {formatClock(remaining)}</Text>
                   ) : null}
                   {step.timerType === 'countup' && elapsed != null ? (
-                    <Text className='cook-flow__row-timer'>已用 {formatClock(elapsed)}</Text>
+                    <Text className="cook-flow__row-timer">已用 {formatClock(elapsed)}</Text>
                   ) : null}
-                  {step.timerType === 'none' ? (
-                    <Text className='cook-flow__row-timer'>不计时</Text>
-                  ) : null}
-                  {step.required === false ? (
-                    <Text className='cook-flow__row-optional'>可选</Text>
-                  ) : null}
+                  {step.timerType === 'none' ? <Text className="cook-flow__row-timer">不计时</Text> : null}
+                  {step.required === false ? <Text className="cook-flow__row-optional">可选</Text> : null}
                 </View>
-                <View className='cook-flow__row-actions'>
+                <View className="cook-flow__row-actions">
                   {step.canStart ? (
-                    <Text className='cook-flow__row-btn' onClick={() => handleStepStart(step)}>
+                    <Text className="cook-flow__row-btn" onClick={() => handleStepStart(step)}>
                       开始
                     </Text>
                   ) : null}
                   {step.canPause ? (
-                    <Text className='cook-flow__row-btn' onClick={() => handleStepPause(step)}>
+                    <Text className="cook-flow__row-btn" onClick={() => handleStepPause(step)}>
                       暂停
                     </Text>
                   ) : null}
                   {step.canResume ? (
-                    <Text className='cook-flow__row-btn cook-flow__row-btn--main' onClick={() => handleStepResume(step)}>
+                    <Text
+                      className="cook-flow__row-btn cook-flow__row-btn--main"
+                      onClick={() => handleStepResume(step)}
+                    >
                       继续
                     </Text>
                   ) : null}
                   {step.canComplete ? (
-                    <Text className='cook-flow__row-btn cook-flow__row-btn--main' onClick={() => handleStepComplete(step)}>
+                    <Text
+                      className="cook-flow__row-btn cook-flow__row-btn--main"
+                      onClick={() => handleStepComplete(step)}
+                    >
                       完成
                     </Text>
                   ) : null}
@@ -832,10 +811,8 @@ export default function CookFlowPage() {
         })}
       </View>
 
-      <View className='cook-flow__foot'>
-        <Text className='cook-flow__foot-text'>
-          计时保存在服务端，退出小程序后重新进入会接着算
-        </Text>
+      <View className="cook-flow__foot">
+        <Text className="cook-flow__foot-text">计时保存在服务端，退出小程序后重新进入会接着算</Text>
       </View>
     </View>
   )

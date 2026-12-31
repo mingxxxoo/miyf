@@ -1,6 +1,6 @@
-import {get} from '@/api/request'
-import type {Category} from '@/types'
-import {asId} from '@/utils/id'
+import { get } from '@/api/request'
+import type { Category } from '@/types'
+import { asId } from '@/utils/id'
 
 export const CATEGORY_KEY = 'miyf_kitchen_category_id'
 

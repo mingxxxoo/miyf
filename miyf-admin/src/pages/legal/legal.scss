@@ -1,10 +1,7 @@
 .legal-page {
   min-height: 100vh;
-  background:
-    radial-gradient(1200px 500px at 10% -10%, #e7f2ec 0%, transparent 55%),
-    radial-gradient(900px 400px at 100% 0%, #f3e7d8 0%, transparent 50%),
-    #f6f3ee;
-  color: #1f1a14;
+  background: var(--ck-bg);
+  color: var(--ck-text);
   line-height: 1.7;
 }
 
@@ -15,7 +12,7 @@
 }
 
 .legal-page__brand {
-  color: #2f6f5e;
+  color: var(--ck-primary);
   font-weight: 700;
   letter-spacing: 0.04em;
 }
@@ -27,16 +24,16 @@
 }
 
 .legal-page__meta {
-  color: #6b6258;
+  color: var(--ck-muted);
   margin-top: 8px;
   font-size: 0.95rem;
 }
 
 .legal-page__article {
   margin-top: 28px;
-  background: #fffcf8;
-  border: 1px solid #e7e0d6;
-  border-radius: 16px;
+  background: var(--ck-surface);
+  border: 1px solid var(--ck-border);
+  border-radius: var(--ck-card-radius);
   padding: 28px 28px 12px;
 }
 
@@ -47,11 +44,11 @@
 
 .legal-page__article p,
 .legal-page__article li {
-  color: #3a342c;
+  color: var(--ck-text);
 }
 
 .legal-page__article a {
-  color: #2f6f5e;
+  color: var(--ck-primary);
 }
 
 .legal-page__footer {
@@ -63,5 +60,5 @@
 }
 
 .legal-page__footer a {
-  color: #2f6f5e;
+  color: var(--ck-primary);
 }

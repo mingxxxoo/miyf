@@ -1,6 +1,6 @@
-import {Text, View} from '@tarojs/components'
-import MiniIcon, {type MiniIconName} from '@/components/MiniIcon'
-import {useProductStore} from '@/stores/productStore'
+import { Text, View } from '@tarojs/components'
+import MiniIcon, { type MiniIconName } from '@/components/MiniIcon'
+import { useProductStore } from '@/stores/productStore'
 import './EmptyState.scss'
 
 interface EmptyStateProps {
@@ -13,27 +13,19 @@ interface EmptyStateProps {
   onAction?: () => void
 }
 
-export default function EmptyState({
-  emoji,
-  icon,
-  title,
-  description,
-  actionText,
-  onAction
-}: EmptyStateProps) {
+export default function EmptyState({ emoji, icon, title, description, actionText, onAction }: EmptyStateProps) {
   const product = useProductStore((s) => s.product)
-  const resolvedIcon: MiniIconName =
-    icon || (product === 'health' ? 'heart' : emoji ? 'empty' : 'dish')
+  const resolvedIcon: MiniIconName = icon || (product === 'health' ? 'heart' : emoji ? 'empty' : 'dish')
 
   return (
-    <View className='empty-state'>
-      <View className='empty-state__ico'>
-        <MiniIcon name={resolvedIcon} size='lg' tone='bare' />
+    <View className="empty-state">
+      <View className="empty-state__ico">
+        <MiniIcon name={resolvedIcon} size="lg" tone="bare" />
       </View>
-      <Text className='empty-state__title'>{title}</Text>
-      {description && <Text className='empty-state__desc'>{description}</Text>}
+      <Text className="empty-state__title">{title}</Text>
+      {description && <Text className="empty-state__desc">{description}</Text>}
       {actionText && onAction && (
-        <View className='empty-state__action' onClick={onAction}>
+        <View className="empty-state__action" onClick={onAction}>
           <Text>{actionText}</Text>
         </View>
       )}

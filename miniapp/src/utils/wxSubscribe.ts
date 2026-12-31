@@ -1,5 +1,5 @@
 import Taro from '@tarojs/taro'
-import {get} from '@/api/request'
+import { get } from '@/api/request'
 
 export interface WxSubscribeConfig {
   enabled: boolean
@@ -54,11 +54,7 @@ export async function prefetchChefWxSubscribeConfig(): Promise<WxSubscribeConfig
  */
 export async function requestChefOrderSubscribe(templateIds?: string[]): Promise<boolean> {
   const ids =
-    templateIds && templateIds.length
-      ? templateIds
-      : chefEnabled && chefTemplateIds.length
-        ? chefTemplateIds
-        : []
+    templateIds && templateIds.length ? templateIds : chefEnabled && chefTemplateIds.length ? chefTemplateIds : []
   return requestSubscribe(ids)
 }
 
@@ -83,11 +79,7 @@ export async function prefetchDinerWxSubscribeConfig(): Promise<WxSubscribeConfi
  */
 export async function requestDinerOrderStatusSubscribe(templateIds?: string[]): Promise<boolean> {
   const ids =
-    templateIds && templateIds.length
-      ? templateIds
-      : dinerEnabled && dinerTemplateIds.length
-        ? dinerTemplateIds
-        : []
+    templateIds && templateIds.length ? templateIds : dinerEnabled && dinerTemplateIds.length ? dinerTemplateIds : []
   return requestSubscribe(ids)
 }
 

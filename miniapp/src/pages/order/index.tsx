@@ -1,9 +1,9 @@
-import {Button, Input, Picker, ScrollView, Text, View} from '@tarojs/components'
-import Taro, {useDidShow, usePullDownRefresh} from '@tarojs/taro'
-import {useMemo, useRef, useState} from 'react'
-import {draftOrderFromText} from '@/api/ai'
-import {openHomeMenu} from '@/utils/homeMenu'
-import {fetchMyBinding} from '@/api/kitchen'
+import { Button, Input, Picker, ScrollView, Text, View } from '@tarojs/components'
+import Taro, { useDidShow, usePullDownRefresh } from '@tarojs/taro'
+import { useMemo, useRef, useState } from 'react'
+import { draftOrderFromText } from '@/api/ai'
+import { openHomeMenu } from '@/utils/homeMenu'
+import { fetchMyBinding } from '@/api/kitchen'
 import ChefOrders from '@/pages/chef/ChefOrders'
 import AiPromptSheet from '@/components/AiPromptSheet'
 import DraftOrderLine from '@/components/DraftOrderLine'
@@ -12,14 +12,14 @@ import EmptyState from '@/components/EmptyState'
 import Loading from '@/components/Loading'
 import MiniIcon from '@/components/MiniIcon'
 import ServiceSwitcher from '@/components/ServiceSwitcher'
-import {useOrderStore} from '@/stores/orderStore'
-import {PRODUCT_META, useProductStore} from '@/stores/productStore'
-import {useUserStore} from '@/stores/userStore'
-import type {OrderStatus} from '@/types'
+import { useOrderStore } from '@/stores/orderStore'
+import { PRODUCT_META, useProductStore } from '@/stores/productStore'
+import { useUserStore } from '@/stores/userStore'
+import type { OrderStatus } from '@/types'
 import {
-    isDinerSubscribeReady,
-    prefetchDinerWxSubscribeConfig,
-    requestDinerOrderStatusSubscribe
+  isDinerSubscribeReady,
+  prefetchDinerWxSubscribeConfig,
+  requestDinerOrderStatusSubscribe
 } from '@/utils/wxSubscribe'
 import './index.scss'
 
@@ -27,7 +27,7 @@ type TabKey = 'ACTIVE' | 'COMPLETED' | 'CANCELLED' | 'ALL'
 
 const ACTIVE_STATUSES: OrderStatus[] = ['PENDING', 'CONFIRMED', 'PREPARING', 'READY']
 const GUEST_COUNTS = Array.from({ length: 50 }, (_, index) => index + 1)
-const GUEST_LABELS = GUEST_COUNTS.map(count => `${count} 位`)
+const GUEST_LABELS = GUEST_COUNTS.map((count) => `${count} 位`)
 
 const TABS: { key: TabKey; label: string }[] = [
   { key: 'ACTIVE', label: '进行中' },
@@ -103,7 +103,7 @@ export default function OrderIndexPage() {
   const now = new Date()
   const minDate = localDate(now)
   const meals = upcomingMeals(now)
-  const selectedMeal = meals.find(meal => meal.date === draft.scheduledTime && meal.time === draft.scheduledTimeOfDay)
+  const selectedMeal = meals.find((meal) => meal.date === draft.scheduledTime && meal.time === draft.scheduledTimeOfDay)
 
   const reload = () => fetchOrders()
 
@@ -199,7 +199,11 @@ export default function OrderIndexPage() {
       Taro.showToast({ title: '期望日期不能早于今天', icon: 'none' })
       return
     }
-    if (draft.scheduledTime === today && draft.scheduledTimeOfDay && draft.scheduledTimeOfDay <= current.toTimeString().slice(0, 5)) {
+    if (
+      draft.scheduledTime === today &&
+      draft.scheduledTimeOfDay &&
+      draft.scheduledTimeOfDay <= current.toTimeString().slice(0, 5)
+    ) {
       Taro.showToast({ title: '用餐时间已过，请重新选择', icon: 'none' })
       return
     }
@@ -296,27 +300,27 @@ export default function OrderIndexPage() {
   }
 
   if (!isLoggedIn) {
-    return <Loading fullscreen text='正在前往登录…' />
+    return <Loading fullscreen text="正在前往登录…" />
   }
 
   if (showChef) return <ChefOrders />
 
   if (gateLoading || (loading && !orders.length && !draft.items.length && !loadError && !needJoin)) {
-    return <Loading fullscreen text='整理预约单…' />
+    return <Loading fullscreen text="整理预约单…" />
   }
 
   if (gateError) {
-    return <EmptyState title='暂时无法读取厨房信息' actionText='重试' onAction={() => void bootstrapGate()} />
+    return <EmptyState title="暂时无法读取厨房信息" actionText="重试" onAction={() => void bootstrapGate()} />
   }
 
   if (needJoin) {
     return (
-      <View className='order-page'>
+      <View className="order-page">
         <EmptyState
-          icon='ticket'
+          icon="ticket"
           title={pending ? '等待厨师确认' : '先加入厨房'}
-          description='没有公开菜单。绑定一位厨师后才能预约。'
-          actionText='去加入厨房'
+          description="没有公开菜单。绑定一位厨师后才能预约。"
+          actionText="去加入厨房"
           onAction={() => Taro.navigateTo({ url: '/pages/join/index' })}
         />
       </View>
@@ -324,20 +328,23 @@ export default function OrderIndexPage() {
   }
 
   return (
-    <View className='order-page'>
-      <View className='order-page__top'>
+    <View className="order-page">
+      <View className="order-page__top">
         <ServiceSwitcher compact />
-        <Text className='order-page__jump' onClick={() => Taro.pageScrollTo({ selector: '#reservations', duration: 240 })}>
+        <Text
+          className="order-page__jump"
+          onClick={() => Taro.pageScrollTo({ selector: '#reservations', duration: 240 })}
+        >
           预约记录 ↓
         </Text>
       </View>
 
       {draft.items.length === 0 && (
-        <View className='order-page__hero'>
-          <Text className='order-page__hero-kicker'>{kitchenName || '我的厨房'}</Text>
-          <Text className='order-page__hero-title'>安排下一餐</Text>
-          <Text className='order-page__hero-sub'>选几道喜欢的菜，再告诉厨师什么时候开饭。</Text>
-          <Button className='order-page__cta-btn' onClick={openHomeMenu}>
+        <View className="order-page__hero">
+          <Text className="order-page__hero-kicker">{kitchenName || '我的厨房'}</Text>
+          <Text className="order-page__hero-title">安排下一餐</Text>
+          <Text className="order-page__hero-sub">选几道喜欢的菜，再告诉厨师什么时候开饭。</Text>
+          <Button className="order-page__cta-btn" onClick={openHomeMenu}>
             去选菜
           </Button>
         </View>
@@ -345,73 +352,77 @@ export default function OrderIndexPage() {
 
       {draft.items.length > 0 && (
         <View className={submitting ? 'order-page__busy' : ''}>
-          <View className='order-page__hero'>
-            <Text className='order-page__hero-kicker'>{kitchenName || '我的厨房'}</Text>
-            <Text className='order-page__hero-title'>什么时候开饭？</Text>
-            <View className='order-page__meal-pick'>
-              {meals.map(p => (
+          <View className="order-page__hero">
+            <Text className="order-page__hero-kicker">{kitchenName || '我的厨房'}</Text>
+            <Text className="order-page__hero-title">什么时候开饭？</Text>
+            <View className="order-page__meal-pick">
+              {meals.map((p) => (
                 <View
                   key={p.label}
                   className={`order-page__meal-chip ck-pressable ${selectedMeal === p ? 'order-page__meal-chip--on' : ''}`}
-                  onClick={() => updateDraft(selectedMeal === p
-                    ? { scheduledTime: '', scheduledTimeOfDay: '' }
-                    : { scheduledTime: p.date, scheduledTimeOfDay: p.time })}
+                  onClick={() =>
+                    updateDraft(
+                      selectedMeal === p
+                        ? { scheduledTime: '', scheduledTimeOfDay: '' }
+                        : { scheduledTime: p.date, scheduledTimeOfDay: p.time }
+                    )
+                  }
                 >
                   <Text>{p.label}</Text>
                 </View>
               ))}
             </View>
-            <View className='order-page__custom-row'>
-              <Picker mode='date' start={minDate} value={draft.scheduledTime || minDate} onChange={handlePickDate}>
-                <View className='order-page__picker'>
-                  <MiniIcon name='calendar' size='sm' tone='pine' />
+            <View className="order-page__custom-row">
+              <Picker mode="date" start={minDate} value={draft.scheduledTime || minDate} onChange={handlePickDate}>
+                <View className="order-page__picker">
+                  <MiniIcon name="calendar" size="sm" tone="pine" />
                   {draft.scheduledTime ? formatShortDate(draft.scheduledTime) : '选日期'}
                 </View>
               </Picker>
-              <Picker mode='time' value={draft.scheduledTimeOfDay || '12:00'} onChange={handlePickTimeOfDay}>
-                <View className='order-page__picker'>
-                  <MiniIcon name='watch' size='sm' tone='pine' />
+              <Picker mode="time" value={draft.scheduledTimeOfDay || '12:00'} onChange={handlePickTimeOfDay}>
+                <View className="order-page__picker">
+                  <MiniIcon name="watch" size="sm" tone="pine" />
                   {draft.scheduledTimeOfDay || '选时间'}
                 </View>
               </Picker>
               <Picker
-                mode='selector'
+                mode="selector"
                 range={GUEST_LABELS}
                 value={Math.max(0, GUEST_COUNTS.indexOf(draft.guestCount))}
                 onChange={handlePickGuest}
               >
-                <View className='order-page__picker'>
-                  <MiniIcon name='people' size='sm' tone='pine' />
+                <View className="order-page__picker">
+                  <MiniIcon name="people" size="sm" tone="pine" />
                   {draft.guestCount} 位
                 </View>
               </Picker>
             </View>
           </View>
 
-          <View className='order-page__draft'>
-            <View className='order-page__draft-head'>
-              <Text className='order-page__draft-title'>已选 {draft.items.length} 道菜</Text>
-              <View className='order-page__more ck-pressable' onClick={openHomeMenu}>
-                <MiniIcon name='plus' tone='pine' size='sm' />
+          <View className="order-page__draft">
+            <View className="order-page__draft-head">
+              <Text className="order-page__draft-title">已选 {draft.items.length} 道菜</Text>
+              <View className="order-page__more ck-pressable" onClick={openHomeMenu}>
+                <MiniIcon name="plus" tone="pine" size="sm" />
                 <Text>继续选菜</Text>
               </View>
-              <Text className='order-page__draft-clear' onClick={confirmClear}>清空</Text>
+              <Text className="order-page__draft-clear" onClick={confirmClear}>
+                清空
+              </Text>
             </View>
 
-            {aiMeta?.ambiguityNote ? (
-              <Text className='order-page__ai-note'>{aiMeta.ambiguityNote}</Text>
-            ) : null}
+            {aiMeta?.ambiguityNote ? <Text className="order-page__ai-note">{aiMeta.ambiguityNote}</Text> : null}
             {aiMeta?.unmatched?.length ? (
-              <View className='order-page__unmatched'>
+              <View className="order-page__unmatched">
                 {aiMeta.unmatched.map((u, i) => (
-                  <Text key={`${u.rawText}-${i}`} className='order-page__unmatched-item'>
+                  <Text key={`${u.rawText}-${i}`} className="order-page__unmatched-item">
                     未匹配「{u.rawText}」：{u.reason}
                   </Text>
                 ))}
               </View>
             ) : null}
 
-            <View className='order-page__draft-lines'>
+            <View className="order-page__draft-lines">
               {draft.items.map((item) => (
                 <DraftOrderLine
                   key={item.dishId}
@@ -423,64 +434,59 @@ export default function OrderIndexPage() {
               ))}
             </View>
 
-            <View className='order-page__submit-row'>
+            <View className="order-page__submit-row">
               <Input
-                className='order-page__note-input'
-                placeholder='备注：口味偏好、忌口等'
+                className="order-page__note-input"
+                placeholder="备注：口味偏好、忌口等"
                 value={draft.note}
                 onInput={(e) => updateDraft({ note: e.detail.value })}
               />
-              <Button className='order-page__submit-btn' loading={submitting} disabled={submitting} onClick={handleSubmit}>
+              <Button
+                className="order-page__submit-btn"
+                loading={submitting}
+                disabled={submitting}
+                onClick={handleSubmit}
+              >
                 {submitting ? '提交中' : '提交预约'}
               </Button>
             </View>
             {subscribeReady ? (
-              <Text className='order-page__subscribe-hint'>
-                提交时将请求订阅：预约有新动态时通知我（可跳过）
-              </Text>
+              <Text className="order-page__subscribe-hint">提交时将请求订阅：预约有新动态时通知我（可跳过）</Text>
             ) : null}
           </View>
         </View>
       )}
 
-      <View className='order-page__ai-entry ck-pressable' onClick={() => setAiOpen(true)}>
-        <MiniIcon name='spark' size='sm' tone='pine' />
-        <Text className='order-page__ai-entry-txt'>说句话点菜</Text>
-        <Text className='order-page__ai-entry-go'>试一试 ›</Text>
+      <View className="order-page__ai-entry ck-pressable" onClick={() => setAiOpen(true)}>
+        <MiniIcon name="spark" size="sm" tone="pine" />
+        <Text className="order-page__ai-entry-txt">说句话点菜</Text>
+        <Text className="order-page__ai-entry-go">试一试 ›</Text>
       </View>
 
       {aiInsight && !aiInsight.degraded ? (
         <View className={`order-page__insight order-page__insight--${verdictClass(aiInsight.overallVerdict)}`}>
-          <View className='order-page__insight-head'>
-            <Text className='order-page__insight-badge'>
-              {verdictLabel(aiInsight.overallVerdict)}
-            </Text>
-            <Text className='order-page__insight-title'>饮食参考</Text>
+          <View className="order-page__insight-head">
+            <Text className="order-page__insight-badge">{verdictLabel(aiInsight.overallVerdict)}</Text>
+            <Text className="order-page__insight-title">饮食参考</Text>
           </View>
-          {aiInsight.summary ? (
-            <Text className='order-page__insight-summary'>{aiInsight.summary}</Text>
-          ) : null}
+          {aiInsight.summary ? <Text className="order-page__insight-summary">{aiInsight.summary}</Text> : null}
           {(aiInsight.dishInsights || []).map((d) => (
-            <View key={d.dishId} className='order-page__insight-dish'>
-              <Text
-                className={`order-page__insight-v order-page__insight-v--${verdictClass(d.verdict)}`}
-              >
+            <View key={d.dishId} className="order-page__insight-dish">
+              <Text className={`order-page__insight-v order-page__insight-v--${verdictClass(d.verdict)}`}>
                 {verdictLabel(d.verdict)}
               </Text>
-              <View className='order-page__insight-dish-body'>
-                <Text className='order-page__insight-dish-name'>{d.dishName}</Text>
-                {d.reason ? (
-                  <Text className='order-page__insight-dish-reason'>{d.reason}</Text>
-                ) : null}
+              <View className="order-page__insight-dish-body">
+                <Text className="order-page__insight-dish-name">{d.dishName}</Text>
+                {d.reason ? <Text className="order-page__insight-dish-reason">{d.reason}</Text> : null}
               </View>
             </View>
           ))}
           {(aiInsight.suggestions || []).map((s, i) => (
-            <View key={`${s.type}-${i}`} className='order-page__insight-sug'>
-              <Text className='order-page__insight-sug-txt'>{s.text}</Text>
+            <View key={`${s.type}-${i}`} className="order-page__insight-sug">
+              <Text className="order-page__insight-sug-txt">{s.text}</Text>
               {s.type === 'REPLACE' && s.replaceDishId ? (
                 <Text
-                  className='order-page__insight-sug-act'
+                  className="order-page__insight-sug-act"
                   onClick={() => applyReplaceSuggestion(s.replaceDishId, s.replaceDishName)}
                 >
                   换成它
@@ -488,17 +494,15 @@ export default function OrderIndexPage() {
               ) : null}
             </View>
           ))}
-          {aiInsight.disclaimer ? (
-            <Text className='order-page__insight-disc'>{aiInsight.disclaimer}</Text>
-          ) : null}
+          {aiInsight.disclaimer ? <Text className="order-page__insight-disc">{aiInsight.disclaimer}</Text> : null}
         </View>
       ) : null}
 
-      <View id='reservations' className='order-page__sec-row'>
-        <Text className='order-page__section-title'>我的预约</Text>
+      <View id="reservations" className="order-page__sec-row">
+        <Text className="order-page__section-title">我的预约</Text>
       </View>
 
-      <ScrollView scrollX className='order-page__tabs' enhanced showScrollbar={false}>
+      <ScrollView scrollX className="order-page__tabs" enhanced showScrollbar={false}>
         {TABS.map((t) => (
           <View
             key={t.key}
@@ -510,19 +514,19 @@ export default function OrderIndexPage() {
         ))}
       </ScrollView>
 
-      <View className='order-page__history'>
+      <View className="order-page__history">
         {loadError ? (
           <EmptyState
-            icon='order'
-            title='加载失败'
-            description='预约记录暂时拉不下来，请重试'
-            actionText='重试'
+            icon="order"
+            title="加载失败"
+            description="预约记录暂时拉不下来，请重试"
+            actionText="重试"
             onAction={() => void reload()}
           />
         ) : filteredOrders.length === 0 ? (
           <EmptyState
-            icon='order'
-            title={tab === 'ALL' ? '还没有预约记录' : `暂无${TABS.find(t => t.key === tab)?.label}的预约`}
+            icon="order"
+            title={tab === 'ALL' ? '还没有预约记录' : `暂无${TABS.find((t) => t.key === tab)?.label}的预约`}
             description={tab === 'ACTIVE' ? '提交后可在这里查看备餐进度' : undefined}
           />
         ) : (
@@ -532,9 +536,9 @@ export default function OrderIndexPage() {
 
       <AiPromptSheet
         visible={aiOpen}
-        title='说句话点菜'
-        hint='只匹配当前厨房在售菜品，生成预约草稿，不会自动提交。'
-        placeholder='例如：明天中午两个人，想吃清淡点，来个鱼和素菜，少辣'
+        title="说句话点菜"
+        hint="只匹配当前厨房在售菜品，生成预约草稿，不会自动提交。"
+        placeholder="例如：明天中午两个人，想吃清淡点，来个鱼和素菜，少辣"
         submitting={aiSubmitting}
         text={aiText}
         onTextChange={setAiText}

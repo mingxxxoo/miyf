@@ -1,15 +1,15 @@
-import type { ReactNode } from 'react';
-import { Card } from 'antd';
+import type { ReactNode } from 'react'
+import { Card } from 'antd'
 
 export type SplitWorkspaceProps = {
-  left: ReactNode;
-  right: ReactNode;
-  leftWidth?: number | string;
-  leftTitle?: ReactNode;
-  rightTitle?: ReactNode;
-  leftExtra?: ReactNode;
-  rightExtra?: ReactNode;
-};
+  left: ReactNode
+  right: ReactNode
+  leftWidth?: number | string
+  leftTitle?: ReactNode
+  rightTitle?: ReactNode
+  leftExtra?: ReactNode
+  rightExtra?: ReactNode
+}
 
 /**
  * 左右分栏工作区（用户授权 / 菜单 / 字典等）。
@@ -21,7 +21,7 @@ export default function SplitWorkspace({
   leftTitle,
   rightTitle,
   leftExtra,
-  rightExtra,
+  rightExtra
 }: SplitWorkspaceProps) {
   return (
     <div className="split-workspace">
@@ -43,5 +43,5 @@ export default function SplitWorkspace({
         {right}
       </Card>
     </div>
-  );
+  )
 }

@@ -1,9 +1,8 @@
-import {del, get, post, put, uploadImageUrl} from '@/api/request'
-import type {DishTemplate, DishTemplateIngredient, DishTemplateStatus, DishTemplateStep, PageResult} from '@/types'
-import {pageRecords} from '@/types'
-import {asId, asOptionalId} from '@/utils/id'
-import {toResourceUrl} from '@/utils/resourceUrl'
-
+import { del, get, post, put, uploadImageUrl } from '@/api/request'
+import type { DishTemplate, DishTemplateIngredient, DishTemplateStatus, DishTemplateStep, PageResult } from '@/types'
+import { pageRecords } from '@/types'
+import { asId, asOptionalId } from '@/utils/id'
+import { toResourceUrl } from '@/utils/resourceUrl'
 
 const TEMPLATE_URL = '/api/dishes/templates'
 
@@ -112,9 +111,7 @@ function mapTemplate(raw: DishTemplateRaw): DishTemplate {
   }
 }
 
-export async function fetchDishTemplates(
-  params?: DishTemplatePageParams
-): Promise<PageResult<DishTemplate>> {
+export async function fetchDishTemplates(params?: DishTemplatePageParams): Promise<PageResult<DishTemplate>> {
   const page = await get<PageResult<DishTemplateRaw>>(TEMPLATE_URL, {
     page: params?.page ?? 1,
     rows: params?.rows ?? 20,

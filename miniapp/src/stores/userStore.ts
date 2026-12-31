@@ -1,9 +1,9 @@
 import Taro from '@tarojs/taro'
-import {create} from 'zustand'
-import {fetchMyProfile, updateMyProfile, uploadMyAvatar, wxLogin, type WxLoginProfile} from '@/api/auth'
-import {clearToken, getToken, setToken} from '@/api/request'
-import {PRODUCT_META, useProductStore} from '@/stores/productStore'
-import type {User} from '@/types'
+import { create } from 'zustand'
+import { fetchMyProfile, updateMyProfile, uploadMyAvatar, wxLogin, type WxLoginProfile } from '@/api/auth'
+import { clearToken, getToken, setToken } from '@/api/request'
+import { PRODUCT_META, useProductStore } from '@/stores/productStore'
+import type { User } from '@/types'
 
 const USER_KEY = 'miyf_user'
 const LEGACY_USER_KEY = 'ck_user'
@@ -65,7 +65,9 @@ function currentRoute(): string {
   return cur?.route || ''
 }
 
-async function exchangeWxCode(profile?: WxLoginProfile): Promise<{ user: User; token: string; expireSeconds?: number }> {
+async function exchangeWxCode(
+  profile?: WxLoginProfile
+): Promise<{ user: User; token: string; expireSeconds?: number }> {
   const { code } = await Taro.login()
   if (!code) {
     throw new Error('empty wx login code')
@@ -239,7 +241,9 @@ export const useUserStore = create<UserState>((set, get) => ({
   requireLogin: async () => {
     if (get().isLoggedIn && getToken()) return true
     Taro.showToast({ title: '请先登录', icon: 'none' })
-    setTimeout(() => { if (!get().isLoggedIn) get().goLogin() }, 300)
+    setTimeout(() => {
+      if (!get().isLoggedIn) get().goLogin()
+    }, 300)
     return false
   }
 }))

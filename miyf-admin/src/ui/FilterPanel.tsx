@@ -1,10 +1,10 @@
-import { Card } from 'antd';
-import type { ReactNode } from 'react';
+import { Card } from 'antd'
+import type { ReactNode } from 'react'
 
 type FilterPanelProps = {
-  children: ReactNode;
-  extra?: ReactNode;
-};
+  children: ReactNode
+  extra?: ReactNode
+}
 
 /** 列表筛选区统一容器。 */
 export default function FilterPanel({ children, extra }: FilterPanelProps) {
@@ -20,5 +20,5 @@ export default function FilterPanel({ children, extra }: FilterPanelProps) {
         {extra ? <div className="filter-panel-extra">{extra}</div> : null}
       </div>
     </Card>
-  );
+  )
 }

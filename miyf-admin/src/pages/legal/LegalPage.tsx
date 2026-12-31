@@ -1,12 +1,10 @@
-import type { ReactNode } from 'react';
-import './legal.scss';
+import type { ReactNode } from 'react'
+import './legal.scss'
+import { AppearanceTools } from '@/ui/Appearance'
 
-type LegalKind = 'privacy' | 'terms';
+type LegalKind = 'privacy' | 'terms'
 
-const COPY: Record<
-  LegalKind,
-  { title: string; updated: string; body: ReactNode }
-> = {
+const COPY: Record<LegalKind, { title: string; updated: string; body: ReactNode }> = {
   privacy: {
     title: '隐私政策',
     updated: '2026-09-12',
@@ -19,9 +17,7 @@ const COPY: Record<
         <h2>1. 我们收集的信息</h2>
         <ul>
           <li>账号信息：如登录账号、昵称、联系方式（若您主动提供）。</li>
-          <li>
-            健康相关数据：在您明确授权后，可能包括体重、身高、体脂率、心率、步数、血压、血糖等指标及测量时间。
-          </li>
+          <li>健康相关数据：在您明确授权后，可能包括体重、身高、体脂率、心率、步数、血压、血糖等指标及测量时间。</li>
           <li>服务日志：为保障安全与排查故障，可能记录必要的操作与接口调用日志。</li>
         </ul>
         <h2>2. 收集与使用目的</h2>
@@ -37,8 +33,8 @@ const COPY: Record<
         </p>
         <h2>4. 存储与安全</h2>
         <p>
-          我们采取合理的技术与管理措施保护数据，包括访问控制、传输加密与最小权限原则。
-          OAuth 访问令牌等敏感凭据按系统设计安全存储，并限制访问范围。
+          我们采取合理的技术与管理措施保护数据，包括访问控制、传输加密与最小权限原则。 OAuth
+          访问令牌等敏感凭据按系统设计安全存储，并限制访问范围。
         </p>
         <h2>5. 您的权利</h2>
         <ul>
@@ -56,7 +52,7 @@ const COPY: Record<
           <a href="https://www.miyf.cn">https://www.miyf.cn</a>
         </p>
       </>
-    ),
+    )
   },
   terms: {
     title: '用户协议',
@@ -91,9 +87,7 @@ const COPY: Record<
           <li>不得上传虚假、侵权或含有恶意代码的内容。</li>
         </ul>
         <h2>5. 知识产权</h2>
-        <p>
-          本服务中的软件、界面、文案与商标等权益归我们或相关权利人所有。未经许可，不得复制、传播或用于商业目的。
-        </p>
+        <p>本服务中的软件、界面、文案与商标等权益归我们或相关权利人所有。未经许可，不得复制、传播或用于商业目的。</p>
         <h2>6. 免责与责任限制</h2>
         <p>
           在法律允许的范围内，因不可抗力、网络故障、第三方服务（含华为平台）中断或您自身原因导致的服务异常，
@@ -111,20 +105,21 @@ const COPY: Record<
           站点：<a href="https://www.miyf.cn">https://www.miyf.cn</a>
         </p>
       </>
-    ),
-  },
-};
+    )
+  }
+}
 
 /** 公开法律页：无需登录。 */
 export default function LegalPage({ kind }: { kind: LegalKind }) {
-  const doc = COPY[kind];
-  const other = kind === 'privacy' ? { href: '/terms', label: '用户协议' } : { href: '/privacy', label: '隐私政策' };
+  const doc = COPY[kind]
+  const other = kind === 'privacy' ? { href: '/terms', label: '用户协议' } : { href: '/privacy', label: '隐私政策' }
 
   return (
     <div className="legal-page">
       <div className="legal-page__wrap">
         <header className="legal-page__header">
           <div className="legal-page__brand">糊涂健康 / miyf</div>
+          <AppearanceTools />
           <h1>{doc.title}</h1>
           <div className="legal-page__meta">生效日期：{doc.updated} · 本页无需登录即可访问</div>
         </header>
@@ -135,5 +130,5 @@ export default function LegalPage({ kind }: { kind: LegalKind }) {
         </footer>
       </div>
     </div>
-  );
+  )
 }

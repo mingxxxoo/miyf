@@ -1,5 +1,5 @@
 import Taro from '@tarojs/taro'
-import type {ApiResult} from '@/types'
+import type { ApiResult } from '@/types'
 
 const BASE_URL = process.env.TARO_APP_API_BASE || 'https://www.miyf.cn'
 
@@ -258,7 +258,7 @@ export async function uploadImage<T>(path: string, filePath: string, fallback = 
 }
 
 export async function uploadImageUrl(path: string, filePath: string): Promise<string> {
-  const {url} = await uploadImage<{url?: string}>(path, filePath)
+  const { url } = await uploadImage<{ url?: string }>(path, filePath)
   if (typeof url !== 'string' || !url.trim()) throw new Error('图片上传失败')
   return url
 }

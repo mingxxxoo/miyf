@@ -1,20 +1,20 @@
-import { Modal, Typography } from 'antd';
+import { Modal, Typography } from 'antd'
 
 export type ChangeItem = {
-  label: string;
-  from?: string;
-  to?: string;
-};
+  label: string
+  from?: string
+  to?: string
+}
 
 type ChangeSummaryModalProps = {
-  open: boolean;
-  title?: string;
-  items: ChangeItem[];
-  confirmLoading?: boolean;
-  danger?: boolean;
-  onOk: () => void;
-  onCancel: () => void;
-};
+  open: boolean
+  title?: string
+  items: ChangeItem[]
+  confirmLoading?: boolean
+  danger?: boolean
+  onOk: () => void
+  onCancel: () => void
+}
 
 /** 保存前变更摘要确认。 */
 export default function ChangeSummaryModal({
@@ -24,7 +24,7 @@ export default function ChangeSummaryModal({
   confirmLoading,
   danger,
   onOk,
-  onCancel,
+  onCancel
 }: ChangeSummaryModalProps) {
   return (
     <Modal
@@ -36,9 +36,7 @@ export default function ChangeSummaryModal({
       okButtonProps={danger ? { danger: true } : undefined}
       destroyOnClose
     >
-      <Typography.Paragraph type="secondary">
-        请确认以下变更后再提交：
-      </Typography.Paragraph>
+      <Typography.Paragraph type="secondary">请确认以下变更后再提交：</Typography.Paragraph>
       <ul className="change-summary-list">
         {items.map((item) => (
           <li key={item.label}>
@@ -53,5 +51,5 @@ export default function ChangeSummaryModal({
       </ul>
       {!items.length ? <Typography.Text type="secondary">无变更</Typography.Text> : null}
     </Modal>
-  );
+  )
 }

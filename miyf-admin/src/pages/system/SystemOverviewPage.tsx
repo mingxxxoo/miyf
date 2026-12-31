@@ -1,67 +1,57 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button, Col, List, Row, Space, Typography, message } from 'antd';
-import { useNavigate } from 'react-router-dom';
-import {
-  EmptyState,
-  LoadingState,
-  MetricCard,
-  PageHeader,
-  SettingSection,
-  StatusBadge,
-} from '@/ui';
-import { notifyError } from '@/api/errors';
-import { operationLogApi } from '@/modules/system/operationLog';
-import type { OperationLog } from '@/types';
-import { iamRoleApi } from '@/modules/iam/api';
-import {
-  sysJobApi,
-  sysMonitorApi,
-  sysNotificationApi,
-  type MonitorOverview,
-  type SysJob,
-} from '@/modules/system/api';
-import { healthApi } from '@/modules/health/api';
-import { useAuthStore } from '@/stores/authStore';
-import { usePermissionStore } from '@/stores/permissionStore';
-import { ENABLED_STATUS } from '@/constants/status';
+import {useCallback, useEffect, useMemo, useState} from 'react'
+import {Button, Col, List, message, Row, Space, Typography} from '@/ui/controls'
+import {useNavigate} from 'react-router-dom'
+import {type Daily, dailySeries, OverviewMetrics, TrendPanel} from '@/ui/Overview'
+import {CloudServerOutlined, HistoryOutlined, ScheduleOutlined, TeamOutlined} from '@ant-design/icons'
+import {EmptyState, LoadingState, MetricCard, PageHeader, SettingSection, StatusBadge} from '@/ui'
+import {notifyError} from '@/api/errors'
+import {operationLogApi} from '@/modules/system/operationLog'
+import type {OperationLog} from '@/types'
+import {iamRoleApi} from '@/modules/iam/api'
+import {type MonitorOverview, type SysJob, sysJobApi, sysMonitorApi, sysNotificationApi} from '@/modules/system/api'
+import {healthApi} from '@/modules/health/api'
+import {useAuthStore} from '@/stores/authStore'
+import {usePermissionStore} from '@/stores/permissionStore'
+import {ENABLED_STATUS} from '@/constants/status'
 
 function serviceHealth(overview: MonitorOverview | null): 'ENABLED' | 'DISABLED' | undefined {
-  const comps = overview?.components ?? [];
-  if (!comps.length) return undefined;
+  const comps = overview?.components ?? []
+  if (!comps.length) return undefined
   const relevant = comps.filter((c) => {
-    const n = c.name.toLowerCase();
-    return n.includes('db') || n.includes('redis') || n.includes('database');
-  });
-  const target = relevant.length ? relevant : comps;
-  return target.every((c) => String(c.status).toUpperCase() === 'UP') ? 'ENABLED' : 'DISABLED';
+    const n = c.name.toLowerCase()
+    return n.includes('db') || n.includes('redis') || n.includes('database')
+  })
+  const target = relevant.length ? relevant : comps
+  return target.every((c) => String(c.status).toUpperCase() === 'UP') ? 'ENABLED' : 'DISABLED'
 }
 
 function componentStatus(overview: MonitorOverview | null, name: string) {
-  const hit = overview?.components?.find((c) => c.name.toLowerCase().includes(name.toLowerCase()));
-  return hit?.status || '—';
+  const hit = overview?.components?.find((c) => c.name.toLowerCase().includes(name.toLowerCase()))
+  return hit?.status || '—'
 }
 
 /**
  * 系统管理中心首页：服务状态、待办、快捷入口、最近操作。
  */
 export default function SystemOverviewPage() {
-  const navigate = useNavigate();
-  const user = useAuthStore((s) => s.user);
-  const hasPermission = usePermissionStore((s) => s.hasPermission);
-  const hasAnyPermission = usePermissionStore((s) => s.hasAnyPermission);
-  const [loading, setLoading] = useState(true);
-  const [monitor, setMonitor] = useState<MonitorOverview | null>(null);
-  const [jobs, setJobs] = useState<SysJob[]>([]);
-  const [unread, setUnread] = useState(0);
-  const [authSummary, setAuthSummary] = useState({ roleCount: 0, userCount: 0 });
-  const [syncFail, setSyncFail] = useState(0);
-  const [recentLogs, setRecentLogs] = useState<OperationLog[]>([]);
+  const [daily, setDaily] = useState<Daily[]>([])
+  const navigate = useNavigate()
+  const user = useAuthStore((s) => s.user)
+  const hasPermission = usePermissionStore((s) => s.hasPermission)
+  const hasAnyPermission = usePermissionStore((s) => s.hasAnyPermission)
+  const [loading, setLoading] = useState(true)
+  const [monitor, setMonitor] = useState<MonitorOverview | null>(null)
+  const [jobs, setJobs] = useState<SysJob[]>([])
+  const [unread, setUnread] = useState(0)
+  const [authSummary, setAuthSummary] = useState({ roleCount: 0, userCount: 0 })
+  const [syncFail, setSyncFail] = useState(0)
+  const [recentLogs, setRecentLogs] = useState<OperationLog[]>([])
 
   const fetchAll = useCallback(async () => {
-    setLoading(true);
-    const userKey = user?.username || user?.id || '';
+    setLoading(true)
+    const userKey = user?.username || user?.id || ''
     try {
-      const tasks: Promise<void>[] = [];
+      const tasks: Promise<void>[] = []
 
       if (hasPermission('sys:monitor:view')) {
         tasks.push(
@@ -69,10 +59,10 @@ export default function SystemOverviewPage() {
             .overview()
             .then(setMonitor)
             .catch(() => {
-              setMonitor(null);
-              message.warning('监控概览加载失败');
-            }),
-        );
+              setMonitor(null)
+              message.warning('监控概览加载失败')
+            })
+        )
       }
       if (hasPermission('sys:job:list')) {
         tasks.push(
@@ -80,10 +70,10 @@ export default function SystemOverviewPage() {
             .list()
             .then(setJobs)
             .catch(() => {
-              setJobs([]);
-              message.warning('定时任务加载失败');
-            }),
-        );
+              setJobs([])
+              message.warning('定时任务加载失败')
+            })
+        )
       }
       if (hasPermission('iam:role:list')) {
         tasks.push(
@@ -91,10 +81,10 @@ export default function SystemOverviewPage() {
             .authSummary()
             .then(setAuthSummary)
             .catch(() => {
-              setAuthSummary({ roleCount: 0, userCount: 0 });
-              message.warning('授权汇总加载失败');
-            }),
-        );
+              setAuthSummary({ roleCount: 0, userCount: 0 })
+              message.warning('授权汇总加载失败')
+            })
+        )
       }
       if (userKey && hasAnyPermission(['sys:notify:list', 'sys:notify:send'])) {
         tasks.push(
@@ -102,55 +92,66 @@ export default function SystemOverviewPage() {
             .listInbox(userKey, 50)
             .then((list) => setUnread(list.filter((i) => !i.read).length))
             .catch(() => {
-              setUnread(0);
-              message.warning('站内信加载失败');
-            }),
-        );
+              setUnread(0)
+              message.warning('站内信加载失败')
+            })
+        )
       }
       if (hasAnyPermission(['health:provider:list', 'health:sync:trigger', 'health:overview:view'])) {
         tasks.push(
           healthApi
             .listSyncRuns({ limit: 50 })
             .then((runs) => {
-              setSyncFail(
-                (runs ?? []).filter((r) => String(r.status || '').toUpperCase() === 'FAILED')
-                  .length,
-              );
+              setSyncFail((runs ?? []).filter((r) => String(r.status || '').toUpperCase() === 'FAILED').length)
             })
             .catch(() => {
-              setSyncFail(0);
-              message.warning('健康同步记录加载失败');
-            }),
-        );
+              setSyncFail(0)
+              message.warning('健康同步记录加载失败')
+            })
+        )
       }
       if (hasPermission('operation-log:list')) {
+        tasks.push(
+          operationLogApi
+            .daily()
+            .then(setDaily)
+            .catch(() => {
+              setDaily([])
+              message.warning('操作趋势加载失败')
+            })
+        )
         tasks.push(
           operationLogApi
             .page({ page: 1, pageSize: 8 })
             .then((page) => setRecentLogs(page.records ?? []))
             .catch(() => {
-              setRecentLogs([]);
-              message.warning('操作日志加载失败');
-            }),
-        );
+              setRecentLogs([])
+              message.warning('操作日志加载失败')
+            })
+        )
       }
 
-      await Promise.all(tasks);
+      await Promise.all(tasks)
     } catch (err) {
-      notifyError(err, '加载系统概览失败');
+      notifyError(err, '加载系统概览失败')
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  }, [hasAnyPermission, hasPermission, user?.id, user?.username]);
+  }, [hasAnyPermission, hasPermission, user?.id, user?.username])
 
   useEffect(() => {
-    void fetchAll();
-  }, [fetchAll]);
+    void fetchAll()
+  }, [fetchAll])
 
   const failedJobs = useMemo(
-    () => jobs.filter((j) => String(j.lastStatus || '').toUpperCase().includes('FAIL')),
-    [jobs],
-  );
+    () =>
+      jobs.filter((j) =>
+        String(j.lastStatus || '')
+          .toUpperCase()
+          .includes('FAIL')
+      ),
+    [jobs]
+  )
 
   const shortcuts = useMemo(() => {
     const all = [
@@ -162,16 +163,16 @@ export default function SystemOverviewPage() {
       {
         path: '/system/notifications',
         label: '通知中心',
-        show: hasAnyPermission(['sys:notify:list', 'sys:notify:send']),
+        show: hasAnyPermission(['sys:notify:list', 'sys:notify:send'])
       },
       {
         path: '/system/health-sync',
         label: '健康同步',
-        show: hasAnyPermission(['health:provider:list', 'health:sync:trigger']),
-      },
-    ];
-    return all.filter((i) => i.show);
-  }, [hasAnyPermission, hasPermission]);
+        show: hasAnyPermission(['health:provider:list', 'health:sync:trigger'])
+      }
+    ]
+    return all.filter((i) => i.show)
+  }, [hasAnyPermission, hasPermission])
 
   if (loading && !monitor && !jobs.length) {
     return (
@@ -179,7 +180,7 @@ export default function SystemOverviewPage() {
         <PageHeader title="系统概览" description="系统管理中心" />
         <LoadingState tip="正在汇总系统状态…" />
       </div>
-    );
+    )
   }
 
   return (
@@ -194,26 +195,51 @@ export default function SystemOverviewPage() {
         }
       />
 
+      <OverviewMetrics
+        items={[
+          {
+            label: '后台用户',
+            value: hasPermission('iam:role:list') ? authSummary.userCount : undefined,
+            icon: <TeamOutlined />,
+            path: hasPermission('iam:user:list') ? '/system/users' : undefined
+          },
+          {
+            label: '今日操作',
+            value: hasPermission('operation-log:list') ? dailySeries(daily, 1)[0].count : undefined,
+            history: dailySeries(daily, 7).map((d) => d.count),
+            icon: <HistoryOutlined />,
+            path: hasPermission('operation-log:list') ? '/system/operation-logs' : undefined
+          },
+          {
+            label: '运行服务',
+            value: monitor?.components?.filter((c) => c.status === 'UP').length,
+            icon: <CloudServerOutlined />,
+            path: hasPermission('sys:monitor:view') ? '/system/monitor' : undefined
+          },
+          {
+            label: '定时任务',
+            value: hasPermission('sys:job:list') ? jobs.length : undefined,
+            icon: <ScheduleOutlined />,
+            path: hasPermission('sys:job:list') ? '/system/jobs' : undefined
+          }
+        ]}
+      />
+      {hasPermission('operation-log:list') && (
+        <div style={{ marginBlock: 20 }}>
+          <TrendPanel title="操作趋势" data={daily} />
+        </div>
+      )}
       <SettingSection title="服务状态" description="API / 数据库 / Redis / 文件存储与运行指标">
         <Row gutter={[16, 16]}>
           <Col xs={12} md={6}>
             <MetricCard
               label="服务"
-              value={
-                serviceHealth(monitor) ? (
-                  <StatusBadge code={serviceHealth(monitor)} map={ENABLED_STATUS} />
-                ) : (
-                  '—'
-                )
-              }
+              value={serviceHealth(monitor) ? <StatusBadge code={serviceHealth(monitor)} map={ENABLED_STATUS} /> : '—'}
               hint={monitor?.jvm?.javaVersion || '依赖组件汇总'}
             />
           </Col>
           <Col xs={12} md={6}>
-            <MetricCard
-              label="数据库"
-              value={componentStatus(monitor, 'db')}
-            />
+            <MetricCard label="数据库" value={componentStatus(monitor, 'db')} />
           </Col>
           <Col xs={12} md={6}>
             <MetricCard label="Redis" value={componentStatus(monitor, 'redis') || '—'} />
@@ -234,25 +260,13 @@ export default function SystemOverviewPage() {
       <SettingSection title="待处理事项">
         <Row gutter={[16, 16]}>
           <Col xs={12} md={6}>
-            <MetricCard
-              label="未读通知"
-              value={unread}
-              onClick={() => navigate('/system/notifications')}
-            />
+            <MetricCard label="未读通知" value={unread} onClick={() => navigate('/system/notifications')} />
           </Col>
           <Col xs={12} md={6}>
-            <MetricCard
-              label="失败任务"
-              value={failedJobs.length}
-              onClick={() => navigate('/system/jobs')}
-            />
+            <MetricCard label="失败任务" value={failedJobs.length} onClick={() => navigate('/system/jobs')} />
           </Col>
           <Col xs={12} md={6}>
-            <MetricCard
-              label="健康同步异常"
-              value={syncFail}
-              onClick={() => navigate('/system/health-sync')}
-            />
+            <MetricCard label="健康同步异常" value={syncFail} onClick={() => navigate('/system/health-sync')} />
           </Col>
           <Col xs={12} md={6}>
             <MetricCard
@@ -286,9 +300,7 @@ export default function SystemOverviewPage() {
             title="最近操作"
             extra={
               hasPermission('operation-log:list') ? (
-                <Typography.Link onClick={() => navigate('/system/operation-logs')}>
-                  查看全部
-                </Typography.Link>
+                <Typography.Link onClick={() => navigate('/system/operation-logs')}>查看全部</Typography.Link>
               ) : null
             }
           >
@@ -324,12 +336,12 @@ export default function SystemOverviewPage() {
                     key="go"
                     type="link"
                     onClick={() => {
-                      message.info(`请在定时任务页处理：${j.code}`);
-                      navigate('/system/jobs');
+                      message.info(`请在定时任务页处理：${j.code}`)
+                      navigate('/system/jobs')
                     }}
                   >
                     处理
-                  </Button>,
+                  </Button>
                 ]}
               >
                 <List.Item.Meta
@@ -342,5 +354,5 @@ export default function SystemOverviewPage() {
         </SettingSection>
       ) : null}
     </div>
-  );
+  )
 }

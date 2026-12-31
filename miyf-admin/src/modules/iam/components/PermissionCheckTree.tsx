@@ -1,25 +1,25 @@
-import { useEffect, useMemo, useState, type Key, type ReactNode } from 'react';
-import { Button, Input, Space, Tree, Typography } from 'antd';
-import type { DataNode } from 'antd/es/tree';
-import type { IamPermission } from '@/modules/iam/api';
+import { type Key, type ReactNode, useEffect, useMemo, useState } from 'react'
+import { Button, Checkbox, Input, Space, Typography } from '@/ui/controls'
+import type { DataNode } from 'antd/es/tree'
+import type { IamPermission } from '@/modules/iam/api'
 
 const PRODUCT_LABEL: Record<string, string> = {
   kitchen: '厨房业务',
   health: '健康管理',
-  basic: '基础',
-  system: '基础',
-  iam: '基础',
-  platform: '平台',
-};
+  basic: '基础框架',
+  system: '基础框架',
+  iam: '基础框架',
+  platform: '平台'
+}
 
 export type PermissionCheckTreeProps = {
-  value?: string[];
-  onChange?: (ids: string[]) => void;
-  permissions: IamPermission[];
+  value?: string[]
+  onChange?: (ids: string[]) => void
+  permissions: IamPermission[]
   /** 仅展示该产品域；不传则展示全部 */
-  productFilter?: string;
-  height?: number;
-};
+  productFilter?: string
+  height?: number
+}
 
 /**
  * 权限勾选树：产品 → 业务 → 接口，仅叶子（API）写入表单值。
@@ -29,88 +29,125 @@ export default function PermissionCheckTree({
   onChange,
   permissions,
   productFilter,
-  height = 360,
+  height = 360
 }: PermissionCheckTreeProps) {
-  const [keyword, setKeyword] = useState('');
-  const [expandedKeys, setExpandedKeys] = useState<Key[]>([]);
+  const [keyword, setKeyword] = useState('')
+  const [expandedKeys, setExpandedKeys] = useState<Key[]>([])
 
   const apiIdSet = useMemo(() => {
-    const set = new Set<string>();
+    const set = new Set<string>()
     for (const p of permissions) {
-      if (isApiNode(p)) set.add(p.id);
+      if (isApiNode(p)) set.add(p.id)
     }
-    return set;
-  }, [permissions]);
+    return set
+  }, [permissions])
 
   const scoped = useMemo(() => {
-    if (!productFilter) return permissions;
-    const byId = new Map(permissions.map((p) => [p.id, p]));
-    const keep = new Set<string>();
+    if (!productFilter) return permissions
+    const byId = new Map(permissions.map((p) => [p.id, p]))
+    const keep = new Set<string>()
     for (const p of permissions) {
-      const prod = resolveProduct(p, byId);
-      if (!sameProductDomain(prod, productFilter)) continue;
-      keep.add(p.id);
-      let pid = p.parentId;
+      const prod = resolveProduct(p, byId)
+      if (!sameProductDomain(prod, productFilter)) continue
+      keep.add(p.id)
+      let pid = p.parentId
       while (pid && byId.has(pid)) {
-        keep.add(pid);
-        pid = byId.get(pid)?.parentId;
+        keep.add(pid)
+        pid = byId.get(pid)?.parentId
       }
     }
-    return permissions.filter((p) => keep.has(p.id));
-  }, [permissions, productFilter]);
+    return permissions.filter((p) => keep.has(p.id))
+  }, [permissions, productFilter])
 
   const visible = useMemo(() => {
-    const q = keyword.trim().toLowerCase();
-    if (!q) return scoped;
-    const byId = new Map(scoped.map((p) => [p.id, p]));
-    const keep = new Set<string>();
+    const q = keyword.trim().toLowerCase()
+    if (!q) return scoped
+    const byId = new Map(scoped.map((p) => [p.id, p]))
+    const keep = new Set<string>()
     for (const p of scoped) {
-      if (!matches(p, q)) continue;
-      keep.add(p.id);
-      let pid = p.parentId;
+      if (
+        !isApiNode(p) ||
+        (!matches(p, q) &&
+          !byId
+            .get(p.parentId || '')
+            ?.name.toLowerCase()
+            .includes(q))
+      )
+        continue
+      keep.add(p.id)
+      let pid = p.parentId
       while (pid && byId.has(pid)) {
-        keep.add(pid);
-        pid = byId.get(pid)?.parentId;
+        keep.add(pid)
+        pid = byId.get(pid)?.parentId
       }
     }
-    return scoped.filter((p) => keep.has(p.id));
-  }, [scoped, keyword]);
+    return scoped.filter((p) => keep.has(p.id))
+  }, [scoped, keyword])
 
-  const treeData = useMemo(() => buildTree(visible), [visible]);
-  const allKeys = useMemo(() => collectKeys(treeData), [treeData]);
+  const treeData = useMemo(() => buildTree(visible), [visible])
+  const allKeys = useMemo(() => collectKeys(treeData), [treeData])
 
   useEffect(() => {
-    if (keyword.trim()) {
-      setExpandedKeys(allKeys);
-    } else {
-      // 默认展开到业务模块层
-      const keys: Key[] = [];
-      for (const p of visible) {
-        if (p.nodeType === 'ROOT' || p.nodeType === 'PRODUCT' || p.nodeType === 'BIZ') {
-          keys.push(p.id);
-        }
-      }
-      setExpandedKeys(keys.length ? keys : allKeys.slice(0, Math.min(allKeys.length, 24)));
-    }
-  }, [keyword, visible, allKeys]);
+    setExpandedKeys(allKeys)
+  }, [allKeys])
 
-  const checkedKeys = useMemo(
-    () => (value ?? []).filter((id) => apiIdSet.has(id)),
-    [value, apiIdSet],
-  );
+  const checkedKeys = useMemo(() => (value ?? []).filter((id) => apiIdSet.has(id)), [value, apiIdSet])
 
-  const handleCheck = (
-    checked:
-      | Key[]
-      | {
-          checked: Key[];
-          halfChecked: Key[];
-        },
-  ) => {
-    const raw = Array.isArray(checked) ? checked : checked.checked;
-    const next = raw.map(String).filter((id) => apiIdSet.has(id));
-    onChange?.(next);
-  };
+  const checked = new Set(checkedKeys)
+  const toggle = (ids: string[], selected: boolean) => {
+    // 只改变当前可见分支，搜索外的授权仍在草稿中。
+    const next = new Set(checked)
+    ids.forEach((id) => (selected ? next.add(id) : next.delete(id)))
+    onChange?.([...next])
+  }
+  const leaves = (node: DataNode): string[] => node.children?.flatMap(leaves) ?? [String(node.key)]
+  const branch = (node: DataNode, product = false): ReactNode => {
+    const ids = leaves(node)
+    const count = ids.filter((id) => checked.has(id)).length
+    const expanded = expandedKeys.includes(node.key)
+    return (
+      <div key={node.key} className={product ? 'grant-product' : 'grant-branch'}>
+        <div className="grant-summary">
+          <Checkbox
+            disabled={!onChange}
+            checked={count === ids.length}
+            indeterminate={count > 0 && count < ids.length}
+            aria-label={'选择 ' + String(node.key)}
+            onChange={(e) => toggle(ids, e.target.checked)}
+          />
+          <button
+            type="button"
+            aria-expanded={expanded}
+            onClick={() =>
+              setExpandedKeys(expanded ? expandedKeys.filter((k) => k !== node.key) : [...expandedKeys, node.key])
+            }
+          >
+            {expanded ? '⌄' : '›'} {node.title as ReactNode}
+          </button>
+          <small>
+            {count} / {ids.length}
+          </small>
+        </div>
+        {expanded &&
+          (product ? (
+            node.children?.map((child) => branch(child))
+          ) : (
+            <div className="grant-options">
+              {node.children?.map((leaf) => (
+                <Checkbox
+                  key={leaf.key}
+                  disabled={!onChange}
+                  checked={checked.has(String(leaf.key))}
+                  onChange={(e) => toggle([String(leaf.key)], e.target.checked)}
+                >
+                  {leaf.title as ReactNode}
+                </Checkbox>
+              ))}
+            </div>
+          ))}
+      </div>
+    )
+  }
 
   return (
     <div className="perm-check-tree">
@@ -135,8 +172,9 @@ export default function PermissionCheckTree({
       <div className="perm-check-tree__meta">
         <Typography.Text type="secondary">
           已选 {checkedKeys.length} 项接口权限
+          {keyword.trim() && ' · 勾选父节点仅影响搜索结果'}
         </Typography.Text>
-        {checkedKeys.length > 0 ? (
+        {onChange && checkedKeys.length > 0 ? (
           <Button type="link" size="small" onClick={() => onChange?.([])}>
             清空
           </Button>
@@ -146,51 +184,41 @@ export default function PermissionCheckTree({
         {treeData.length === 0 ? (
           <Typography.Text type="secondary">暂无可选权限</Typography.Text>
         ) : (
-          <Tree
-            checkable
-            showLine={{ showLeafIcon: false }}
-            treeData={treeData}
-            checkedKeys={checkedKeys}
-            expandedKeys={expandedKeys}
-            onExpand={(keys) => setExpandedKeys(keys)}
-            onCheck={handleCheck}
-            selectable={false}
-            height={height - 8}
-          />
+          treeData.map((node) => branch(node, true))
         )}
       </div>
     </div>
-  );
+  )
 }
 
 function isApiNode(p: IamPermission): boolean {
-  return !p.nodeType || p.nodeType === 'API';
+  return !p.nodeType || p.nodeType === 'API'
 }
 
 function normalizeProduct(product?: string) {
-  if (!product) return 'system';
-  const p = product.toLowerCase();
-  if (p === 'iam') return 'basic';
-  return p;
+  if (!product) return 'system'
+  const p = product.toLowerCase()
+  if (p === 'iam') return 'basic'
+  return p
 }
 
 /** basic / system / iam 同属基础框架域 */
 function sameProductDomain(a?: string, b?: string) {
-  const left = normalizeProduct(a);
-  const right = normalizeProduct(b);
-  if (left === right) return true;
-  const basicish = new Set(['basic', 'system']);
-  return basicish.has(left) && basicish.has(right);
+  const left = normalizeProduct(a)
+  const right = normalizeProduct(b)
+  if (left === right) return true
+  const basicish = new Set(['basic', 'system'])
+  return basicish.has(left) && basicish.has(right)
 }
 
 function resolveProduct(p: IamPermission, byId: Map<string, IamPermission>): string {
-  if (p.product) return p.product;
-  let cur: IamPermission | undefined = p;
+  if (p.product) return p.product
+  let cur: IamPermission | undefined = p
   while (cur) {
-    if (cur.product) return cur.product;
-    cur = cur.parentId ? byId.get(cur.parentId) : undefined;
+    if (cur.product) return cur.product
+    cur = cur.parentId ? byId.get(cur.parentId) : undefined
   }
-  return 'system';
+  return 'system'
 }
 
 function matches(p: IamPermission, q: string): boolean {
@@ -199,95 +227,51 @@ function matches(p: IamPermission, q: string): boolean {
     (p.name || '').toLowerCase().includes(q) ||
     (p.treeName || '').toLowerCase().includes(q) ||
     (p.groupCode || '').toLowerCase().includes(q)
-  );
+  )
 }
 
 function nodeTitle(p: IamPermission): ReactNode {
-  const name = (p.treeName || p.name || p.code).trim();
-  if (p.nodeType === 'PRODUCT') {
-    const label = PRODUCT_LABEL[normalizeProduct(p.product)] || name;
-    return <span className="perm-check-tree__product">{label}</span>;
-  }
-  if (p.nodeType === 'BIZ') {
-    return <span className="perm-check-tree__biz">{name}</span>;
-  }
-  if (p.nodeType === 'ROOT') {
-    return <span className="perm-check-tree__root">{name}</span>;
-  }
   return (
-    <span className="perm-check-tree__api">
+    <span className="perm-check-tree__api" title={p.code}>
       <span className="perm-check-tree__api-name">{p.name || p.code}</span>
-      <Typography.Text type="secondary" className="perm-check-tree__api-code">
-        {p.code}
-      </Typography.Text>
     </span>
-  );
+  )
 }
 
 function buildTree(list: IamPermission[]): DataNode[] {
-  if (!list.length) return [];
-  const hasParent = list.some((p) => p.parentId || p.nodeType === 'ROOT');
-  if (!hasParent) {
-    const byProduct = new Map<string, IamPermission[]>();
-    for (const p of list) {
-      if (!isApiNode(p)) continue;
-      const prod = normalizeProduct(p.product || p.groupCode || 'system');
-      if (!byProduct.has(prod)) byProduct.set(prod, []);
-      byProduct.get(prod)!.push(p);
-    }
-    return [...byProduct.entries()]
-      .sort((a, b) => a[0].localeCompare(b[0]))
-      .map(([prod, apis]) => ({
-        key: `product:${prod}`,
-        title: <span className="perm-check-tree__product">{PRODUCT_LABEL[prod] || prod}</span>,
-        children: apis
-          .slice()
-          .sort((a, b) => (a.name || a.code).localeCompare(b.name || b.code, 'zh'))
-          .map((p) => ({
-            key: p.id,
-            title: nodeTitle(p),
-            isLeaf: true,
-          })),
-      }));
-  }
-
-  const byId = new Map(list.map((p) => [p.id, p]));
-  const childrenMap = new Map<string, IamPermission[]>();
+  const byId = new Map(list.map((p) => [p.id, p]))
+  const products = new Map<string, Map<string, IamPermission[]>>()
   for (const p of list) {
-    const pid = p.parentId && byId.has(p.parentId) ? p.parentId : '';
-    if (!childrenMap.has(pid)) childrenMap.set(pid, []);
-    childrenMap.get(pid)!.push(p);
+    if (!isApiNode(p)) continue
+    const product = normalizeProduct(resolveProduct(p, byId))
+    const key = product === 'system' ? 'basic' : product
+    const module = byId.get(p.parentId || '')?.name || p.code.split(':')[1] || '其他'
+    if (!products.has(key)) products.set(key, new Map())
+    const modules = products.get(key)!
+    if (!modules.has(module)) modules.set(module, [])
+    modules.get(module)!.push(p)
   }
-  for (const arr of childrenMap.values()) {
-    arr.sort(
-      (a, b) =>
-        (a.sortOrder ?? 0) - (b.sortOrder ?? 0) ||
-        (a.name || a.code).localeCompare(b.name || b.code, 'zh'),
-    );
-  }
-  const walk = (parentKey: string): DataNode[] =>
-    (childrenMap.get(parentKey) || []).map((p) => {
-      const kids = walk(p.id);
-      const isLeaf = isApiNode(p) && kids.length === 0;
-      return {
-        key: p.id,
-        title: nodeTitle(p),
-        checkable: isApiNode(p) || kids.length > 0,
-        children: kids.length ? kids : undefined,
-        isLeaf,
-      };
-    });
-  return walk('');
+  return [...products].map(([product, modules]) => ({
+    key: 'product:' + product,
+    title: <span className="perm-check-tree__product">{PRODUCT_LABEL[product] || product}</span>,
+    children: [...modules].map(([name, apis]) => ({
+      key: `module:${product}:${name}`,
+      title: <span className="perm-check-tree__biz">{name}</span>,
+      children: apis
+        .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.name.localeCompare(b.name, 'zh'))
+        .map((p) => ({ key: p.id, title: nodeTitle(p), isLeaf: true }))
+    }))
+  }))
 }
 
 function collectKeys(nodes: DataNode[]): Key[] {
-  const keys: Key[] = [];
+  const keys: Key[] = []
   const walk = (arr: DataNode[]) => {
     for (const n of arr) {
-      keys.push(n.key);
-      if (n.children?.length) walk(n.children as DataNode[]);
+      if (n.children?.length) keys.push(n.key)
+      if (n.children?.length) walk(n.children as DataNode[])
     }
-  };
-  walk(nodes);
-  return keys;
+  }
+  walk(nodes)
+  return keys
 }

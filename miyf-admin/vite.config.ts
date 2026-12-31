@@ -1,9 +1,21 @@
-import { defineConfig } from 'vite';
+import {defineConfig} from 'vite';
 import react from '@vitejs/plugin-react';
-import { fileURLToPath, URL } from 'node:url';
+import {fileURLToPath, URL} from 'node:url';
 
 export default defineConfig({
-  plugins: [react()],
+    plugins: [react(), {
+        name: 'admin-ui-boundary',
+        enforce: 'pre',
+        resolveId(source, importer) {
+            // 类型导入会在解析前擦除；运行时控件统一由 UI 层提供。
+            const path = importer?.replaceAll('\\', '/');
+            if (path?.startsWith(fileURLToPath(new URL('./src/', import.meta.url)).replaceAll('\\', '/'))
+                && !path.includes('/src/ui/') && /^antd(?:\/|$)/.test(source)) {
+                this.error('请从 @/ui 引入后台控件：' + path);
+            }
+            return null;
+        },
+    }],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

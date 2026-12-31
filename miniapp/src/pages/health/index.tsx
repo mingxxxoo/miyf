@@ -1,33 +1,33 @@
-import {Button, Text, View} from '@tarojs/components'
-import Taro, {useDidShow, usePullDownRefresh} from '@tarojs/taro'
-import {useEffect, useMemo, useRef, useState} from 'react'
+import { Button, Text, View } from '@tarojs/components'
+import Taro, { useDidShow, usePullDownRefresh } from '@tarojs/taro'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import EmptyState from '@/components/EmptyState'
 import Loading from '@/components/Loading'
-import MiniIcon, {type MiniIconName} from '@/components/MiniIcon'
+import MiniIcon, { type MiniIconName } from '@/components/MiniIcon'
 import ServiceSwitcher from '@/components/ServiceSwitcher'
 import {
-    assessMetricValue,
-    fetchHuaweiAuthorizeUrl,
-    fetchHuaweiOAuthStatus,
-    fetchMyBindings,
-    fetchMyHealth,
-    fetchMyHealthScore,
-    fetchMyTrend,
-    fetchProviders,
-    formatMeasuredTime,
-    formatStatValue,
-    type HealthProvider,
-    type HealthProviderBinding,
-    type HealthScore,
-    type HealthSubject,
-    type HealthTrend,
-    METRIC_OPTIONS,
-    providerLabel,
-    revokeHuaweiOAuth,
-    syncMyProvider
+  assessMetricValue,
+  fetchHuaweiAuthorizeUrl,
+  fetchHuaweiOAuthStatus,
+  fetchMyBindings,
+  fetchMyHealth,
+  fetchMyHealthScore,
+  fetchMyTrend,
+  fetchProviders,
+  formatMeasuredTime,
+  formatStatValue,
+  type HealthProvider,
+  type HealthProviderBinding,
+  type HealthScore,
+  type HealthSubject,
+  type HealthTrend,
+  METRIC_OPTIONS,
+  providerLabel,
+  revokeHuaweiOAuth,
+  syncMyProvider
 } from '@/api/health'
-import {useAuthGuard} from '@/hooks/useAuthGuard'
-import {PRODUCT_META, useProductStore} from '@/stores/productStore'
+import { useAuthGuard } from '@/hooks/useAuthGuard'
+import { PRODUCT_META, useProductStore } from '@/stores/productStore'
 import './index.scss'
 
 const HUAWEI_POLL_MS = 3000
@@ -49,19 +49,13 @@ const METRIC_ICONS: Record<string, { icon: MiniIconName; bg: string }> = {
   CALORIES: { icon: 'flame', bg: '#FFF1E2' }
 }
 
-function MiniSpark({
-  points,
-  warn
-}: {
-  points?: { value?: number }[]
-  warn?: boolean
-}) {
+function MiniSpark({ points, warn }: { points?: { value?: number }[]; warn?: boolean }) {
   const bars = (points || [])
     .map((p) => (typeof p.value === 'number' ? p.value : null))
     .filter((v): v is number => v != null)
     .slice(-8)
   if (bars.length < 2) {
-    return <View className='health-page__spark health-page__spark--empty' />
+    return <View className="health-page__spark health-page__spark--empty" />
   }
   const min = Math.min(...bars)
   const max = Math.max(...bars)
@@ -70,7 +64,7 @@ function MiniSpark({
     <View className={`health-page__spark ${warn ? 'health-page__spark--warn' : ''}`}>
       {bars.map((v, i) => {
         const h = Math.round(8 + ((v - min) / span) * 24)
-        return <View key={i} className='health-page__spark-bar' style={{ height: `${h}px` }} />
+        return <View key={i} className="health-page__spark-bar" style={{ height: `${h}px` }} />
       })}
     </View>
   )
@@ -110,8 +104,7 @@ export default function HealthPage() {
   const cards = useMemo(() => {
     return METRIC_OPTIONS.map((m) => {
       const trend = trends[m.code]
-      const latestAlert =
-        trend?.latest != null ? assessMetricValue(m.code, trend.latest) : null
+      const latestAlert = trend?.latest != null ? assessMetricValue(m.code, trend.latest) : null
       return { metric: m, trend: trend || null, latestAlert }
     })
   }, [trends])
@@ -133,9 +126,7 @@ export default function HealthPage() {
 
   const scoreTitle = useMemo(() => {
     if (scoreApi?.title) {
-      return scoreApi.alerts === 0 && scoreApi.withData > 0
-        ? `${scoreApi.title} 🌿`
-        : scoreApi.title
+      return scoreApi.alerts === 0 && scoreApi.withData > 0 ? `${scoreApi.title} 🌿` : scoreApi.title
     }
     if (!summary.withData) return '暂无数据'
     if (summary.alerts === 0) return '状态不错，继续保持 🌿'
@@ -252,7 +243,9 @@ export default function HealthPage() {
       setSubject(me)
       await Promise.all([
         loadTrends(),
-        fetchMyHealthScore().then(setScoreApi).catch(() => setScoreApi(null)),
+        fetchMyHealthScore()
+          .then(setScoreApi)
+          .catch(() => setScoreApi(null)),
         refreshHuaweiStatus({ quiet: true }),
         fetchProviders()
           .then((list) => setProviders(list.filter((p) => p.code)))
@@ -373,20 +366,20 @@ export default function HealthPage() {
   }
 
   if (bootstrapping || !isLoggedIn) {
-    return <Loading fullscreen text='正在登录…' />
+    return <Loading fullscreen text="正在登录…" />
   }
 
   if (loading && !subject) {
-    return <Loading fullscreen text='加载健康统计…' />
+    return <Loading fullscreen text="加载健康统计…" />
   }
 
   if (loadError && !subject) {
     return (
-      <View className='health-page'>
+      <View className="health-page">
         <EmptyState
-          title='加载失败'
-          description='无法获取健康统计，请检查网络后重试'
-          actionText='重试'
+          title="加载失败"
+          description="无法获取健康统计，请检查网络后重试"
+          actionText="重试"
           onAction={() => void load()}
         />
       </View>
@@ -394,82 +387,65 @@ export default function HealthPage() {
   }
 
   return (
-    <View className='health-page'>
-      <View className='health-page__head'>
-        <ServiceSwitcher compact className='health-page__switch' />
-        {latestSyncHint ? (
-          <Text className='health-page__sync-hint'>{latestSyncHint}</Text>
-        ) : null}
+    <View className="health-page">
+      <View className="health-page__head">
+        <ServiceSwitcher compact className="health-page__switch" />
+        {latestSyncHint ? <Text className="health-page__sync-hint">{latestSyncHint}</Text> : null}
       </View>
 
-      <View className='health-page__score'>
-        <View className='health-page__ring'>
-          <Text className='health-page__ring-val'>{healthScore || '—'}</Text>
-          <Text className='health-page__ring-label'>健康评分</Text>
+      <View className="health-page__score">
+        <View className="health-page__ring">
+          <Text className="health-page__ring-val">{healthScore || '—'}</Text>
+          <Text className="health-page__ring-label">健康评分</Text>
         </View>
-        <View className='health-page__score-info'>
-          <Text className='health-page__score-title'>{scoreTitle}</Text>
-          <Text className='health-page__score-desc'>
+        <View className="health-page__score-info">
+          <Text className="health-page__score-title">{scoreTitle}</Text>
+          <Text className="health-page__score-desc">
             {(scoreApi?.withData ?? summary.withData)
               ? `${scoreApi?.withData ?? summary.withData} 项指标中 ${Math.max(
                   0,
-                  (scoreApi?.withData ?? summary.withData) -
-                    (scoreApi?.alerts ?? summary.alerts)
+                  (scoreApi?.withData ?? summary.withData) - (scoreApi?.alerts ?? summary.alerts)
                 )} 项正常${
-                  (scoreApi?.alerts ?? summary.alerts) > 0
-                    ? `，${scoreApi?.alerts ?? summary.alerts} 项需关注`
-                    : ''
+                  (scoreApi?.alerts ?? summary.alerts) > 0 ? `，${scoreApi?.alerts ?? summary.alerts} 项需关注` : ''
                 }`
               : '连接数据源后，这里会汇总你的健康状态'}
           </Text>
-          {scoreApi?.disclaimer ? (
-            <Text className='health-page__score-disclaimer'>{scoreApi.disclaimer}</Text>
-          ) : null}
-          <View className='health-page__score-tags'>
+          {scoreApi?.disclaimer ? <Text className="health-page__score-disclaimer">{scoreApi.disclaimer}</Text> : null}
+          <View className="health-page__score-tags">
             {(scoreApi?.withData ?? summary.withData) > 0 ? (
-              <Text className='health-page__score-tag'>
-                {Math.max(
-                  0,
-                  (scoreApi?.withData ?? summary.withData) -
-                    (scoreApi?.alerts ?? summary.alerts)
-                )}{' '}
-                正常
+              <Text className="health-page__score-tag">
+                {Math.max(0, (scoreApi?.withData ?? summary.withData) - (scoreApi?.alerts ?? summary.alerts))} 正常
               </Text>
             ) : null}
             {(scoreApi?.alerts ?? summary.alerts) > 0 ? (
-              <Text className='health-page__score-tag'>
-                {scoreApi?.alerts ?? summary.alerts} 需关注
-              </Text>
+              <Text className="health-page__score-tag">{scoreApi?.alerts ?? summary.alerts} 需关注</Text>
             ) : null}
           </View>
         </View>
       </View>
 
       {firstAlert ? (
-        <View
-          className='health-page__notice ck-pressable'
-          onClick={() => openDetail(firstAlert.metric.code)}
-        >
-          <View className='health-page__notice-ico'>
+        <View className="health-page__notice ck-pressable" onClick={() => openDetail(firstAlert.metric.code)}>
+          <View className="health-page__notice-ico">
             <Text>⚠️</Text>
           </View>
-          <View className='health-page__notice-body'>
-            <Text className='health-page__notice-title'>
+          <View className="health-page__notice-body">
+            <Text className="health-page__notice-title">
               {firstAlert.metric.label}
               {firstAlert.latestAlert?.level === 'high' ? '偏高' : '偏低'}
             </Text>
-            <Text className='health-page__notice-text'>
+            <Text className="health-page__notice-text">
               {firstAlert.latestAlert?.message || '最新值超出参考范围，注意放松与复查'}
             </Text>
           </View>
-          <Text className='health-page__notice-go'>查看 ›</Text>
+          <Text className="health-page__notice-go">查看 ›</Text>
         </View>
       ) : null}
 
-      <View className='health-page__sec-row'>
-        <Text className='health-page__group-title'>我的指标</Text>
+      <View className="health-page__sec-row">
+        <Text className="health-page__group-title">我的指标</Text>
       </View>
-      <View className='health-page__metric-grid'>
+      <View className="health-page__metric-grid">
         {cards.map(({ metric, trend, latestAlert }) => {
           const meta = METRIC_ICONS[metric.code] || {
             icon: 'empty' as MiniIconName,
@@ -479,35 +455,31 @@ export default function HealthPage() {
           return (
             <View
               key={metric.code}
-              className={`health-page__m-card ck-pressable ${
-                warn ? 'health-page__m-card--warn' : ''
-              }`}
+              className={`health-page__m-card ck-pressable ${warn ? 'health-page__m-card--warn' : ''}`}
               onClick={() => openDetail(metric.code)}
             >
-              <View className='health-page__m-top'>
-                <View className='health-page__m-ico' style={{ background: meta.bg }}>
-                  <MiniIcon name={meta.icon} size='md' tone='bare' />
+              <View className="health-page__m-top">
+                <View className="health-page__m-ico" style={{ background: meta.bg }}>
+                  <MiniIcon name={meta.icon} size="md" tone="bare" />
                 </View>
-                <Text className='health-page__m-name'>{metric.label}</Text>
+                <Text className="health-page__m-name">{metric.label}</Text>
                 {latestAlert ? (
-                  <Text className='ck-chip ck-chip--warn'>需关注</Text>
+                  <Text className="ck-chip ck-chip--warn">需关注</Text>
                 ) : trend?.pointCount ? (
-                  <Text className='ck-chip ck-chip--ok'>正常</Text>
+                  <Text className="ck-chip ck-chip--ok">正常</Text>
                 ) : (
-                  <Text className='ck-chip ck-chip--none'>暂无</Text>
+                  <Text className="ck-chip ck-chip--none">暂无</Text>
                 )}
               </View>
-              <View className='health-page__m-val'>
-                <Text
-                  className={`health-page__m-num ${warn ? 'health-page__m-num--warn' : ''}`}
-                >
+              <View className="health-page__m-val">
+                <Text className={`health-page__m-num ${warn ? 'health-page__m-num--warn' : ''}`}>
                   {trend?.latest != null ? formatStatValue(metric.code, trend.latest) : '—'}
                 </Text>
-                {metric.unit ? <Text className='health-page__m-unit'>{metric.unit}</Text> : null}
+                {metric.unit ? <Text className="health-page__m-unit">{metric.unit}</Text> : null}
               </View>
-              <View className='health-page__m-foot'>
+              <View className="health-page__m-foot">
                 <MiniSpark points={trend?.points} warn={warn} />
-                <Text className='health-page__m-time'>
+                <Text className="health-page__m-time">
                   {trend?.latestTime ? formatMeasuredTime(trend.latestTime) : '暂无数据'}
                 </Text>
               </View>
@@ -516,17 +488,15 @@ export default function HealthPage() {
         })}
       </View>
 
-      <Text className='health-page__group-title'>数据源</Text>
-      <View className='health-page__group'>
+      <Text className="health-page__group-title">数据源</Text>
+      <View className="health-page__group">
         {sourceList.map((p, i) => {
           const bind = bindings.find((b) => b.providerCode === p.code)
           const connected =
             p.code === 'huawei'
               ? huaweiAuthorized
               : Boolean(bind?.hasCredential || (bind?.status || '').toUpperCase() === 'ACTIVE')
-          const syncHint = bind?.lastSyncTime
-            ? `上次同步 ${formatMeasuredTime(bind.lastSyncTime)}`
-            : ''
+          const syncHint = bind?.lastSyncTime ? `上次同步 ${formatMeasuredTime(bind.lastSyncTime)}` : ''
           const huaweiDesc = huaweiAuthorized
             ? '已连接，可同步步数、心率、睡眠、压力等'
             : huaweiPolling
@@ -537,12 +507,7 @@ export default function HealthPage() {
             : p.code === 'huawei'
               ? [huaweiDesc, connected ? syncHint : ''].filter(Boolean).join(' · ')
               : connected
-                ? [
-                    bind?.externalAccountMasked
-                      ? `已连接 · ${bind.externalAccountMasked}`
-                      : '已连接',
-                    syncHint
-                  ]
+                ? [bind?.externalAccountMasked ? `已连接 · ${bind.externalAccountMasked}` : '已连接', syncHint]
                     .filter(Boolean)
                     .join(' · ')
                 : '未连接'
@@ -553,34 +518,30 @@ export default function HealthPage() {
                 i === sourceList.length - 1 && !huaweiPolling ? 'is-last' : ''
               } ${!connected ? 'off' : ''}`}
             >
-              <View className='health-page__cell-main'>
-                <View className='health-page__cell-copy'>
-                  <Text className='health-page__cell-title'>
-                    {p.displayName || providerLabel(p.code)}
-                  </Text>
-                  <Text className='health-page__cell-desc'>{statusText}</Text>
+              <View className="health-page__cell-main">
+                <View className="health-page__cell-copy">
+                  <Text className="health-page__cell-title">{p.displayName || providerLabel(p.code)}</Text>
+                  <Text className="health-page__cell-desc">{statusText}</Text>
                 </View>
                 {p.code === 'huawei' && (
                   <>
                     {!huaweiAuthorized ? (
                       <Button
-                        className='health-page__mini-btn health-page__mini-btn--primary'
-                        size='mini'
-                        hoverClass='health-btn-hover'
+                        className="health-page__mini-btn health-page__mini-btn--primary"
+                        size="mini"
+                        hoverClass="health-btn-hover"
                         loading={huaweiBusy && !huaweiPolling}
                         disabled={huaweiBusy && !huaweiPolling}
-                        onClick={() =>
-                          void (huaweiPolling ? handleHuaweiRecopy() : handleHuaweiConnect())
-                        }
+                        onClick={() => void (huaweiPolling ? handleHuaweiRecopy() : handleHuaweiConnect())}
                       >
                         {huaweiPolling ? '重新复制' : '去授权'}
                       </Button>
                     ) : (
-                      <View className='health-page__ops'>
+                      <View className="health-page__ops">
                         <Button
-                          className='health-page__mini-btn health-page__mini-btn--primary'
-                          size='mini'
-                          hoverClass='health-btn-hover'
+                          className="health-page__mini-btn health-page__mini-btn--primary"
+                          size="mini"
+                          hoverClass="health-btn-hover"
                           loading={huaweiBusy}
                           disabled={huaweiBusy}
                           onClick={() => void handleHuaweiSync()}
@@ -605,14 +566,14 @@ export default function HealthPage() {
         })}
 
         {huaweiPolling && !huaweiAuthorized && (
-          <View className='health-page__oauth'>
-            <Text className='health-page__oauth-step'>1. 已复制授权链接</Text>
-            <Text className='health-page__oauth-step'>2. 在系统浏览器完成授权</Text>
-            <Text className='health-page__oauth-step'>3. 返回本页，点「我已授权」</Text>
-            <View className='health-page__oauth-actions'>
+          <View className="health-page__oauth">
+            <Text className="health-page__oauth-step">1. 已复制授权链接</Text>
+            <Text className="health-page__oauth-step">2. 在系统浏览器完成授权</Text>
+            <Text className="health-page__oauth-step">3. 返回本页，点「我已授权」</Text>
+            <View className="health-page__oauth-actions">
               <Button
-                className='health-page__mini-btn'
-                hoverClass='health-btn-hover'
+                className="health-page__mini-btn"
+                hoverClass="health-btn-hover"
                 loading={huaweiBusy}
                 disabled={huaweiBusy}
                 onClick={() => void handleHuaweiRecopy()}
@@ -620,8 +581,8 @@ export default function HealthPage() {
                 重新复制
               </Button>
               <Button
-                className='health-page__mini-btn health-page__mini-btn--primary'
-                hoverClass='health-btn-hover'
+                className="health-page__mini-btn health-page__mini-btn--primary"
+                hoverClass="health-btn-hover"
                 loading={huaweiBusy}
                 disabled={huaweiBusy}
                 onClick={() => void handleHuaweiRefresh()}

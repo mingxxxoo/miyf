@@ -1,6 +1,6 @@
-import {type Key, useCallback, useEffect, useMemo, useState} from 'react';
-import {Button, Input, List, message, Select, Space, Spin, Tree, Typography,} from 'antd';
-import type {DataNode} from 'antd/es/tree';
+import {type Key, useCallback, useEffect, useMemo, useState} from 'react'
+import {Button, Input, List, message, Select, Space, Spin, Tree, Typography} from '@/ui/controls'
+import type {DataNode} from 'antd/es/tree'
 import {
     flattenTree,
     type IamPermGroup,
@@ -10,11 +10,11 @@ import {
     type IamRole,
     iamRoleApi,
     type IamUser,
-    iamUserApi,
-} from '@/modules/iam/api';
-import {notifyError} from '@/api/errors';
-import {useSubmitting} from '@/hooks/useSubmitting';
-import {USER_STATUS} from '@/constants/status';
+    iamUserApi
+} from '@/modules/iam/api'
+import {notifyError} from '@/api/errors'
+import {useSubmitting} from '@/hooks/useSubmitting'
+import {USER_STATUS} from '@/constants/status'
 import {
     type ChangeItem,
     ChangeSummaryModal,
@@ -23,202 +23,190 @@ import {
     PageToolbar,
     SettingSection,
     SplitWorkspace,
-    StatusBadge,
-} from '@/ui';
+    StatusBadge
+} from '@/ui'
 
 /**
  * 用户授权：左侧选人，右侧分配角色并预览继承权限。
  */
 export default function RoleAuthPage() {
-  const [loading, setLoading] = useState(false);
-  const [users, setUsers] = useState<IamUser[]>([]);
-  const [roles, setRoles] = useState<IamRole[]>([]);
-  const [groups, setGroups] = useState<IamPermGroup[]>([]);
-  const [permissions, setPermissions] = useState<IamPermission[]>([]);
+    const [loading, setLoading] = useState(false)
+    const [users, setUsers] = useState<IamUser[]>([])
+    const [roles, setRoles] = useState<IamRole[]>([])
+    const [groups, setGroups] = useState<IamPermGroup[]>([])
+    const [permissions, setPermissions] = useState<IamPermission[]>([])
   /** userId → roleIds（优先用户 VO；无则空） */
-  const [userRoleMap, setUserRoleMap] = useState<Record<string, string[]>>({});
-  const [keyword, setKeyword] = useState('');
-  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
-  const [draftRoleIds, setDraftRoleIds] = useState<string[]>([]);
-  const [permKeyword, setPermKeyword] = useState('');
-  const [expandedKeys, setExpandedKeys] = useState<Key[]>([]);
-  const [summaryOpen, setSummaryOpen] = useState(false);
-  const [summaryItems, setSummaryItems] = useState<ChangeItem[]>([]);
-  const { submitting, run } = useSubmitting();
+  const [userRoleMap, setUserRoleMap] = useState<Record<string, string[]>>({})
+    const [keyword, setKeyword] = useState('')
+    const [selectedUserId, setSelectedUserId] = useState<string | null>(null)
+    const [draftRoleIds, setDraftRoleIds] = useState<string[]>([])
+    const [permKeyword, setPermKeyword] = useState('')
+    const [expandedKeys, setExpandedKeys] = useState<Key[]>([])
+    const [summaryOpen, setSummaryOpen] = useState(false)
+    const [summaryItems, setSummaryItems] = useState<ChangeItem[]>([])
+    const {submitting, run} = useSubmitting()
 
   const fetchData = useCallback(async () => {
-    setLoading(true);
+      setLoading(true)
     try {
       const [userList, roleList, groupList, permTree] = await Promise.all([
         iamUserApi.list(),
         iamRoleApi.list(),
         iamPermGroupApi.list(),
-        iamPermissionApi.listTree(),
-      ]);
-      setUsers(userList);
-      setRoles(roleList);
-      setGroups(groupList);
-      setPermissions(flattenTree(permTree));
-      const map: Record<string, string[]> = {};
+          iamPermissionApi.listTree()
+      ])
+        setUsers(userList)
+        setRoles(roleList)
+        setGroups(groupList)
+        setPermissions(flattenTree(permTree))
+        const map: Record<string, string[]> = {}
       for (const u of userList) {
-        map[u.id] = [...(u.roleIds ?? [])];
+          map[u.id] = [...(u.roleIds ?? [])]
       }
-      setUserRoleMap(map);
+        setUserRoleMap(map)
       setSelectedUserId((prev) => {
-        if (prev && userList.some((u) => u.id === prev)) return prev;
-        return userList[0]?.id ?? null;
-      });
+          if (prev && userList.some((u) => u.id === prev)) return prev
+          return userList[0]?.id ?? null
+      })
     } catch (err) {
-      setUsers([]);
-      setRoles([]);
-      setGroups([]);
-      setPermissions([]);
-      setUserRoleMap({});
-      notifyError(err, '加载授权数据失败');
+        setUsers([])
+        setRoles([])
+        setGroups([])
+        setPermissions([])
+        setUserRoleMap({})
+        notifyError(err, '加载授权数据失败')
     } finally {
-      setLoading(false);
+        setLoading(false)
     }
-  }, []);
+  }, [])
 
   useEffect(() => {
-    void fetchData();
-  }, [fetchData]);
+      void fetchData()
+  }, [fetchData])
 
   const filteredUsers = useMemo(() => {
-    const q = keyword.trim().toLowerCase();
-    if (!q) return users;
-    return users.filter(
-      (u) =>
-        u.username.toLowerCase().includes(q) ||
-        (u.nickname || '').toLowerCase().includes(q),
-    );
-  }, [users, keyword]);
+      const q = keyword.trim().toLowerCase()
+      if (!q) return users
+      return users.filter((u) => u.username.toLowerCase().includes(q) || (u.nickname || '').toLowerCase().includes(q))
+  }, [users, keyword])
 
-  const selectedUser = useMemo(
-    () => users.find((u) => u.id === selectedUserId) ?? null,
-    [users, selectedUserId],
-  );
+    const selectedUser = useMemo(() => users.find((u) => u.id === selectedUserId) ?? null, [users, selectedUserId])
 
   const savedRoleIds = useMemo(
-    () => (selectedUserId ? userRoleMap[selectedUserId] ?? [] : []),
-    [selectedUserId, userRoleMap],
-  );
+      () => (selectedUserId ? (userRoleMap[selectedUserId] ?? []) : []),
+      [selectedUserId, userRoleMap]
+  )
 
   useEffect(() => {
-    setDraftRoleIds(savedRoleIds);
-    setPermKeyword('');
-  }, [selectedUserId, savedRoleIds]);
+      setDraftRoleIds(savedRoleIds)
+      setPermKeyword('')
+  }, [selectedUserId, savedRoleIds])
 
   const dirty = useMemo(() => {
-    const a = [...draftRoleIds].sort().join(',');
-    const b = [...savedRoleIds].sort().join(',');
-    return a !== b;
-  }, [draftRoleIds, savedRoleIds]);
+      const a = [...draftRoleIds].sort().join(',')
+      const b = [...savedRoleIds].sort().join(',')
+      return a !== b
+  }, [draftRoleIds, savedRoleIds])
 
   const roleOptions = useMemo(
     () =>
       roles.map((r) => ({
         value: r.id,
-        label: `${r.name} (${r.code})${r.product ? ` · ${r.product}` : ''}`,
+          label: `${r.name} (${r.code})${r.product ? ` · ${r.product}` : ''}`
       })),
-    [roles],
-  );
+      [roles]
+  )
 
   const inheritedPerms = useMemo(() => {
-    const assigned = roles.filter((r) => draftRoleIds.includes(r.id));
-    const groupIdSet = new Set(assigned.flatMap((r) => r.groupIds ?? []));
-    const permIdSet = new Set(
-      groups.filter((g) => groupIdSet.has(g.id)).flatMap((g) => g.permissionIds ?? []),
-    );
-    if (!permIdSet.size) return [] as IamPermission[];
-    return permissions.filter((p) => permIdSet.has(p.id));
-  }, [draftRoleIds, roles, groups, permissions]);
+      const assigned = roles.filter((r) => draftRoleIds.includes(r.id))
+      const groupIdSet = new Set(assigned.flatMap((r) => r.groupIds ?? []))
+      const permIdSet = new Set(groups.filter((g) => groupIdSet.has(g.id)).flatMap((g) => g.permissionIds ?? []))
+      if (!permIdSet.size) return [] as IamPermission[]
+      return permissions.filter((p) => permIdSet.has(p.id))
+  }, [draftRoleIds, roles, groups, permissions])
 
   const visiblePerms = useMemo(() => {
-    const q = permKeyword.trim().toLowerCase();
-    if (!q) return inheritedPerms;
-    const byId = new Map(permissions.map((p) => [p.id, p]));
-    const keep = new Set<string>();
+      const q = permKeyword.trim().toLowerCase()
+      if (!q) return inheritedPerms
+      const byId = new Map(permissions.map((p) => [p.id, p]))
+      const keep = new Set<string>()
     for (const p of inheritedPerms) {
-      if (!permMatches(p, q)) continue;
-      keep.add(p.id);
-      let pid = p.parentId;
+        if (!permMatches(p, q)) continue
+        keep.add(p.id)
+        let pid = p.parentId
       while (pid && byId.has(pid)) {
-        keep.add(pid);
-        pid = byId.get(pid)?.parentId;
+          keep.add(pid)
+          pid = byId.get(pid)?.parentId
       }
     }
-    return permissions.filter((p) => keep.has(p.id));
-  }, [inheritedPerms, permKeyword, permissions]);
+      return permissions.filter((p) => keep.has(p.id))
+  }, [inheritedPerms, permKeyword, permissions])
 
-  const treeData = useMemo(() => buildPermTree(visiblePerms), [visiblePerms]);
+    const treeData = useMemo(() => buildPermTree(visiblePerms), [visiblePerms])
 
-  const allTreeKeys = useMemo(() => collectKeys(treeData), [treeData]);
+    const allTreeKeys = useMemo(() => collectKeys(treeData), [treeData])
 
   useEffect(() => {
     if (permKeyword.trim()) {
-      setExpandedKeys(allTreeKeys);
+        setExpandedKeys(allTreeKeys)
     } else {
-      setExpandedKeys(allTreeKeys.slice(0, Math.min(allTreeKeys.length, 40)));
+        setExpandedKeys(allTreeKeys.slice(0, Math.min(allTreeKeys.length, 40)))
     }
-  }, [permKeyword, allTreeKeys]);
+  }, [permKeyword, allTreeKeys])
 
   const selectUser = (id: string) => {
-    if (id === selectedUserId) return;
+      if (id === selectedUserId) return
     if (dirty) {
-      message.warning('请先保存或取消当前用户的角色变更');
-      return;
+        message.warning('请先保存或取消当前用户的角色变更')
+        return
     }
-    setSelectedUserId(id);
-  };
+      setSelectedUserId(id)
+  }
 
   const openSaveSummary = () => {
-    if (!selectedUser) return;
+      if (!selectedUser) return
     if (!dirty) {
-      message.info('角色未变更');
-      return;
+        message.info('角色未变更')
+        return
     }
-    const saved = new Set(savedRoleIds);
-    const draft = new Set(draftRoleIds);
-    const added = draftRoleIds.filter((id) => !saved.has(id));
-    const removed = savedRoleIds.filter((id) => !draft.has(id));
-    const nameOf = (id: string) => roles.find((r) => r.id === id)?.name ?? id;
-    const items: ChangeItem[] = [];
+      const saved = new Set(savedRoleIds)
+      const draft = new Set(draftRoleIds)
+      const added = draftRoleIds.filter((id) => !saved.has(id))
+      const removed = savedRoleIds.filter((id) => !draft.has(id))
+      const nameOf = (id: string) => roles.find((r) => r.id === id)?.name ?? id
+      const items: ChangeItem[] = []
     for (const id of added) {
-      items.push({ label: `新增角色「${nameOf(id)}」`, from: '未授权', to: '已授权' });
+        items.push({label: `新增角色「${nameOf(id)}」`, from: '未授权', to: '已授权'})
     }
     for (const id of removed) {
-      items.push({ label: `移除角色「${nameOf(id)}」`, from: '已授权', to: '未授权' });
+        items.push({label: `移除角色「${nameOf(id)}」`, from: '已授权', to: '未授权'})
     }
-    setSummaryItems(items);
-    setSummaryOpen(true);
-  };
+      setSummaryItems(items)
+      setSummaryOpen(true)
+  }
 
   const confirmSave = () =>
     void run(async () => {
-      if (!selectedUser) return;
+        if (!selectedUser) return
       try {
         await iamUserApi.update(selectedUser.id, {
           username: selectedUser.username,
           nickname: selectedUser.nickname,
           status: selectedUser.status,
-          roleIds: draftRoleIds,
-        });
-        message.success('用户角色已更新');
-        setSummaryOpen(false);
-        setUserRoleMap((prev) => ({ ...prev, [selectedUser.id]: [...draftRoleIds] }));
-        void fetchData();
+            roleIds: draftRoleIds
+        })
+          message.success('用户角色已更新')
+          setSummaryOpen(false)
+          setUserRoleMap((prev) => ({...prev, [selectedUser.id]: [...draftRoleIds]}))
+          void fetchData()
       } catch (err) {
-        notifyError(err, '保存失败');
+          notifyError(err, '保存失败')
       }
-    });
+    })
 
   return (
     <div className="ck-page">
-      <PageHeader
-        title="用户授权"
-        description="为系统用户分配角色；权限通过角色权限组继承，不支持直接赋权"
-      />
+        <PageHeader title="用户授权" description="为系统用户分配角色；权限通过角色权限组继承，不支持直接赋权"/>
       <PageToolbar
         left={
           <Typography.Text type="secondary">
@@ -243,7 +231,7 @@ export default function RoleAuthPage() {
               style={{ width: 160 }}
               onSearch={setKeyword}
               onChange={(e) => {
-                if (!e.target.value) setKeyword('');
+                  if (!e.target.value) setKeyword('')
               }}
             />
           }
@@ -259,7 +247,7 @@ export default function RoleAuthPage() {
                     style={{
                       cursor: 'pointer',
                       padding: '10px 16px',
-                      background: u.id === selectedUserId ? 'rgba(255, 179, 107, 0.12)' : undefined,
+                        background: u.id === selectedUserId ? 'rgba(255, 179, 107, 0.12)' : undefined
                     }}
                   >
                     <List.Item.Meta
@@ -272,9 +260,7 @@ export default function RoleAuthPage() {
                       description={
                         <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                           {u.username}
-                          {(userRoleMap[u.id]?.length ?? 0) > 0
-                            ? ` · ${userRoleMap[u.id]!.length} 角色`
-                            : ' · 未授权'}
+                            {(userRoleMap[u.id]?.length ?? 0) > 0 ? ` · ${userRoleMap[u.id]!.length} 角色` : ' · 未授权'}
                         </Typography.Text>
                       }
                     />
@@ -285,18 +271,11 @@ export default function RoleAuthPage() {
               <EmptyState description={keyword ? '无匹配用户' : '暂无用户'} />
             )
           }
-          rightTitle={
-            selectedUser
-              ? `${selectedUser.nickname || selectedUser.username} · 授权`
-              : '用户详情'
-          }
+          rightTitle={selectedUser ? `${selectedUser.nickname || selectedUser.username} · 授权` : '用户详情'}
           rightExtra={
             selectedUser ? (
               <Space>
-                <Button
-                  disabled={!dirty || submitting}
-                  onClick={() => setDraftRoleIds(savedRoleIds)}
-                >
+                  <Button disabled={!dirty || submitting} onClick={() => setDraftRoleIds(savedRoleIds)}>
                   取消
                 </Button>
                 <Button type="primary" disabled={!dirty} loading={submitting} onClick={openSaveSummary}>
@@ -315,17 +294,12 @@ export default function RoleAuthPage() {
                     <Typography.Text>
                       登录名：<strong>{selectedUser.username}</strong>
                     </Typography.Text>
-                    <Typography.Text>
-                      昵称：{selectedUser.nickname || '—'}
-                    </Typography.Text>
+                      <Typography.Text>昵称：{selectedUser.nickname || '—'}</Typography.Text>
                     <StatusBadge code={selectedUser.status} map={USER_STATUS} />
                   </Space>
                 </SettingSection>
 
-                <SettingSection
-                  title="角色权限"
-                  description="通过角色获得权限组；保存前可预览继承权限"
-                >
+                  <SettingSection title="角色权限" description="通过角色获得权限组；保存前可预览继承权限">
                   <Select
                     mode="multiple"
                     allowClear
@@ -347,7 +321,7 @@ export default function RoleAuthPage() {
                       style={{ width: 220 }}
                       onSearch={setPermKeyword}
                       onChange={(e) => {
-                        if (!e.target.value) setPermKeyword('');
+                          if (!e.target.value) setPermKeyword('')
                       }}
                     />
                     <Button size="small" onClick={() => setExpandedKeys(allTreeKeys)}>
@@ -389,7 +363,7 @@ export default function RoleAuthPage() {
         onCancel={() => setSummaryOpen(false)}
       />
     </div>
-  );
+  )
 }
 
 function permMatches(p: IamPermission, q: string): boolean {
@@ -398,18 +372,18 @@ function permMatches(p: IamPermission, q: string): boolean {
     (p.name || '').toLowerCase().includes(q) ||
     (p.groupCode || '').toLowerCase().includes(q) ||
     (p.treeName || '').toLowerCase().includes(q)
-  );
+  )
 }
 
 function buildPermTree(list: IamPermission[]): DataNode[] {
-  if (!list.length) return [];
-  const hasParentLink = list.some((p) => p.parentId);
+    if (!list.length) return []
+    const hasParentLink = list.some((p) => p.parentId)
   if (!hasParentLink) {
-    const groupMap = new Map<string, IamPermission[]>();
+      const groupMap = new Map<string, IamPermission[]>()
     for (const p of list) {
-      const g = p.groupCode || 'default';
-      if (!groupMap.has(g)) groupMap.set(g, []);
-      groupMap.get(g)!.push(p);
+        const g = p.groupCode || 'default'
+        if (!groupMap.has(g)) groupMap.set(g, [])
+        groupMap.get(g)!.push(p)
     }
     return [...groupMap.entries()].map(([code, perms]) => ({
       key: `group:${code}`,
@@ -424,29 +398,27 @@ function buildPermTree(list: IamPermission[]): DataNode[] {
             </Typography.Text>
           </span>
         ),
-        isLeaf: true,
-      })),
-    }));
+          isLeaf: true
+      }))
+    }))
   }
 
-  const byId = new Map(list.map((p) => [p.id, p]));
-  const childrenMap = new Map<string, IamPermission[]>();
+    const byId = new Map(list.map((p) => [p.id, p]))
+    const childrenMap = new Map<string, IamPermission[]>()
   for (const p of list) {
-    const pid = p.parentId && byId.has(p.parentId) ? p.parentId : '';
-    if (!childrenMap.has(pid)) childrenMap.set(pid, []);
-    childrenMap.get(pid)!.push(p);
+      const pid = p.parentId && byId.has(p.parentId) ? p.parentId : ''
+      if (!childrenMap.has(pid)) childrenMap.set(pid, [])
+      childrenMap.get(pid)!.push(p)
   }
   for (const arr of childrenMap.values()) {
     arr.sort(
-      (a, b) =>
-        (a.sortOrder ?? 0) - (b.sortOrder ?? 0) ||
-        (a.name || a.code).localeCompare(b.name || b.code, 'zh'),
-    );
+        (a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || (a.name || a.code).localeCompare(b.name || b.code, 'zh')
+    )
   }
   const walk = (parentKey: string): DataNode[] =>
     (childrenMap.get(parentKey) || []).map((p) => {
-      const kids = walk(p.id);
-      const isApi = !p.nodeType || p.nodeType === 'API';
+        const kids = walk(p.id)
+        const isApi = !p.nodeType || p.nodeType === 'API'
       const title = isApi ? (
         <span style={{ display: 'inline-flex', flexDirection: 'column', lineHeight: 1.35 }}>
           <span>{p.name || p.code}</span>
@@ -458,32 +430,32 @@ function buildPermTree(list: IamPermission[]): DataNode[] {
         <span style={{ fontWeight: p.nodeType === 'PRODUCT' || p.nodeType === 'BIZ' ? 600 : 500 }}>
           {p.treeName || p.name || p.code}
         </span>
-      );
+      )
       return {
         key: p.id,
         title,
-        children: kids.length ? kids : undefined,
-      };
-    });
-  return walk('');
+          children: kids.length ? kids : undefined
+      }
+    })
+    return walk('')
 }
 
 function disableTreeChecks(nodes: DataNode[]): DataNode[] {
   return nodes.map((n) => ({
     ...n,
     disableCheckbox: true,
-    children: n.children ? disableTreeChecks(n.children as DataNode[]) : undefined,
-  }));
+      children: n.children ? disableTreeChecks(n.children as DataNode[]) : undefined
+  }))
 }
 
 function collectKeys(nodes: DataNode[]): Key[] {
-  const keys: Key[] = [];
+    const keys: Key[] = []
   const walk = (arr: DataNode[]) => {
     for (const n of arr) {
-      keys.push(n.key);
-      if (n.children?.length) walk(n.children as DataNode[]);
+        keys.push(n.key)
+        if (n.children?.length) walk(n.children as DataNode[])
     }
-  };
-  walk(nodes);
-  return keys;
+  }
+    walk(nodes)
+    return keys
 }

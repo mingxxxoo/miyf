@@ -1,10 +1,10 @@
-import { Space } from 'antd';
-import type { ReactNode } from 'react';
+import { Space } from 'antd'
+import type { ReactNode } from 'react'
 
 type PageToolbarProps = {
-  left?: ReactNode;
-  right?: ReactNode;
-};
+  left?: ReactNode
+  right?: ReactNode
+}
 
 /** 表格上方操作条：左侧筛选摘要/Tab，右侧主操作。 */
 export default function PageToolbar({ left, right }: PageToolbarProps) {
@@ -15,5 +15,5 @@ export default function PageToolbar({ left, right }: PageToolbarProps) {
         <Space wrap>{right}</Space>
       </div>
     </div>
-  );
+  )
 }

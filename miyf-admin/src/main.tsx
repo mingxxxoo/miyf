@@ -1,15 +1,14 @@
-import React from 'react';
-import ReactDOM from 'react-dom/client';
-import { ConfigProvider } from 'antd';
-import zhCN from 'antd/locale/zh_CN';
-import App from './App';
-import { appTheme } from './styles/appTheme';
-import './styles/global.css';
+import React from 'react'
+import ReactDOM from 'react-dom/client'
+import Appearance from './ui/Appearance'
+import App from './App'
+import './styles/global.css'
+import './styles/admin.css'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <ConfigProvider locale={zhCN} theme={appTheme}>
+    <Appearance>
       <App />
-    </ConfigProvider>
-  </React.StrictMode>,
-);
+    </Appearance>
+  </React.StrictMode>
+)

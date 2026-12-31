@@ -1,0 +1,1336 @@
+:root {
+    --ck-content-max: 1660px;
+    --ck-control-radius: 8px;
+    --ck-card-radius: 15px;
+    --ck-gutter: 20px;
+    --edge: 30px;
+    --wash: color-mix(in srgb, var(--ck-primary) 9%, var(--ck-surface));
+    --light-shadow: 0 2px 5px #122c2a04, 0 5px 18px #122c2a02;
+}
+
+body {
+    font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+    background: var(--ck-bg)
+}
+
+button:focus-visible, a:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--ck-primary) 32%, transparent);
+    outline-offset: 2px
+}
+
+.admin-workspace {
+    --workspace-tint: #74aa98;
+    --workspace-bg: color-mix(in srgb, var(--workspace-tint) 4%, var(--ck-bg));
+    --workspace-top: color-mix(in srgb, var(--ck-surface) 60%, var(--workspace-bg));
+    --light-shadow: 0 1px 3px #172e3205, 0 6px 18px -10px #172e3214;
+    background: linear-gradient(var(--workspace-top) 100px, var(--workspace-bg) 340px);
+}
+
+.workspace-system {
+    --workspace-tint: #8299b6
+}
+
+:root[data-mode=dark] .admin-workspace {
+    --workspace-bg: var(--ck-bg);
+    --light-shadow: 0 4px 14px -8px #0005;
+}
+
+:root[data-mode=dark] .app-shell :is(.app-sidebar .ant-menu-item-selected,
+  .app-sidebar .ant-menu-submenu-selected>.ant-menu-submenu-title,
+  .workspace-tabs .ant-tabs-tab-active .ant-tabs-tab-btn,.ant-table-pagination .ant-pagination-item-active a) {
+    color: color-mix(in srgb, var(--ck-primary) 52%, white);
+}
+
+.app-shell .admin-sider {
+    height: 100dvh;
+    overflow: hidden;
+    z-index: 6
+}
+
+.app-sidebar .ant-layout-sider-children {
+    display: flex;
+    flex-direction: column;
+    padding-inline: 14px
+}
+
+.app-sidebar .admin-logo {
+    height: 76px;
+    flex: none;
+    padding: 0 0 0 12px;
+    cursor: pointer;
+    background: none;
+    border: none;
+    font: 700 29px Arial;
+    letter-spacing: -1.4px
+}
+
+.admin-logo .admin-logo-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--ck-primary), color-mix(in srgb, var(--ck-primary) 86%, black));
+    color: white;
+    box-shadow: 0 3px 7px #0078581c
+}
+
+.app-sidebar .ant-menu-root {
+    overflow: auto;
+    flex: 1;
+    padding-bottom: 20px;
+    --scroll-thumb: transparent
+}
+
+.app-sidebar .ant-menu-root.is-scrolling {
+    --scroll-thumb: color-mix(in srgb, currentColor 35%, transparent)
+}
+
+.app-sidebar .ant-menu-root::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+    background: transparent
+}
+
+.app-sidebar .ant-menu-root::-webkit-scrollbar-button {
+    display: none
+}
+
+.app-sidebar .ant-menu-root::-webkit-scrollbar-thumb {
+    background: var(--scroll-thumb);
+    border-radius: 8px
+}
+
+@supports not selector(::-webkit-scrollbar) {
+    .app-sidebar .ant-menu-root {
+        scrollbar-width: thin;
+        scrollbar-color: var(--scroll-thumb) transparent
+    }
+}
+
+.app-sidebar .ant-menu-inline .ant-menu-submenu-title, .app-sidebar .ant-menu-inline > .ant-menu-item {
+    padding-inline-start: 14px !important
+}
+
+.app-shell .app-sidebar .ant-menu-sub.ant-menu-inline {
+    background: transparent;
+    padding-left: 33px
+}
+
+.app-sidebar .ant-menu-sub.ant-menu-inline .ant-menu-item {
+    padding-left: 13px !important;
+    height: 37px;
+    line-height: 37px;
+    font-size: calc(var(--ck-font) - 1px)
+}
+
+.app-sidebar .ant-menu-sub .anticon {
+    display: none
+}
+
+.app-sidebar .ant-menu-sub .ant-menu-title-content {
+    margin-inline-start: 0 !important
+}
+
+.app-sidebar .ant-menu-item-selected, .app-sidebar .ant-menu-submenu-selected > .ant-menu-submenu-title {
+    font-weight: 600
+}
+
+.app-shell .app-sidebar .ant-menu-root .ant-menu-item-selected {
+    background: var(--wash);
+    border-radius: 9px
+}
+
+.app-sidebar.ant-layout-sider-collapsed .admin-logo {
+    padding: 0;
+    justify-content: center
+}
+
+.app-sidebar .ant-menu-inline-collapsed {
+    width: 100%
+}
+
+.app-sidebar .ant-menu-inline-collapsed > .ant-menu-item, .app-sidebar .ant-menu-inline-collapsed .ant-menu-submenu-title {
+    padding-inline: 15px
+}
+
+.app-shell .app-header {
+    height: 66px;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    padding-inline: var(--edge);
+    gap: 10px
+}
+
+.app-content-inner, .page-header-desc, .page-header-extra, .page-toolbar-right {
+    min-width: 0;
+    max-width: 100%
+}
+
+.app-header .app-header-right {
+    gap: 12px;
+    margin-inline-start: auto
+}
+
+.app-header .mobile-menu-trigger {
+    display: none
+}
+
+.app-header .app-header-trigger.ant-btn {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: 8px
+}
+
+.app-header .app-header-trigger .anticon {
+    font-size: 18px;
+    color: var(--ck-text)
+}
+
+.app-header .app-header-trigger.ant-btn:hover {
+    background: var(--ck-bg)
+}
+
+.app-header :is(.theme-toggle,.app-header-user):focus-visible {
+    outline: 2px solid var(--ck-primary);
+    outline-offset: 2px
+}
+
+.app-header .global-find {
+    background: var(--ck-bg);
+    color: var(--ck-muted);
+    font-size: 13px;
+    padding-inline: 11px;
+    width: 212px;
+    height: 35px;
+    border-radius: 9px
+}
+
+.global-find kbd {
+    font: 11px "Segoe UI";
+    padding: 1px 5px;
+    background: var(--ck-surface);
+    border: 1px solid var(--ck-border);
+    border-radius: 5px;
+    margin-left: 10px
+}
+
+.app-header .global-find kbd {
+    margin-left: auto
+}
+
+.app-header-user {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    border: 0;
+    border-left: 1px solid var(--ck-border);
+    background: none;
+    color: var(--ck-text);
+    padding: 0 0 0 18px;
+    font: inherit;
+    line-height: 1.5;
+    cursor: pointer
+}
+
+.app-header-user .app-header-username {
+    max-width: clamp(76px, 10vw, 160px);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis
+}
+
+.account-arrow {
+    font-size: 12px;
+    color: var(--ck-muted);
+    transition: transform .18s ease
+}
+
+.app-header-user[aria-expanded=true] .account-arrow {
+    transform: rotate(180deg);
+    color: var(--ck-primary)
+}
+
+.app-header-search-panel {
+    width: 100%;
+    max-height: 52vh;
+    overflow: auto
+}
+
+.app-header-notify-panel {
+    max-width: calc(100vw - 56px)
+}
+
+.theme-wrap {
+    position: relative;
+    line-height: 1.5;
+    color: var(--ck-text)
+}
+
+.theme-wrap button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    padding: 0;
+    cursor: pointer
+}
+
+.theme-wrap .theme-toggle {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    vertical-align: middle
+}
+
+.theme-toggle:hover {
+    background: var(--ck-bg)
+}
+
+.theme-toggle[aria-expanded=true] {
+    background: var(--wash);
+    color: var(--ck-primary)
+}
+
+.theme-panel {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 9px);
+    z-index: 12;
+    box-sizing: border-box;
+    width: min(296px, calc(100vw - 24px));
+    max-height: calc(100dvh - 76px);
+    overflow: auto;
+    padding: 16px;
+    background: var(--ck-surface);
+    border: 1px solid var(--ck-border);
+    border-radius: 14px;
+    box-shadow: 0 12px 38px #07192326;
+    text-align: left;
+    font-size: 14px
+}
+
+.app-header .theme-panel {
+    right: -44px
+}
+
+.theme-heading, .theme-swatches, .theme-custom, .theme-custom label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between
+}
+
+.theme-heading button {
+    color: var(--ck-primary);
+    font-size: 13px
+}
+
+.theme-modes {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    margin: 14px 0 18px;
+    border-radius: 9px;
+    background: var(--ck-bg)
+}
+
+.theme-modes button {
+    flex: 1;
+    gap: 5px;
+    height: 32px;
+    font-size: 13px;
+    border-radius: 7px;
+    color: var(--ck-muted)
+}
+
+.theme-modes .anticon {
+    font-size: 15px
+}
+
+.theme-modes button[aria-pressed=true] {
+    color: var(--ck-primary);
+    background: var(--ck-surface);
+    box-shadow: 0 1px 4px #132b3220;
+    font-weight: 600
+}
+
+.theme-swatches {
+    margin: 12px 2px 16px;
+    gap: 6px
+}
+
+.theme-swatches button {
+    width: 26px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    color: white;
+    font-size: 16px
+}
+
+.theme-swatches button[aria-pressed=true] {
+    outline: 2px solid;
+    outline-offset: 2px
+}
+
+.theme-swatches button:focus-visible {
+    box-shadow: 0 0 0 5px var(--ck-border)
+}
+
+.theme-custom {
+    gap: 9px;
+    flex-wrap: wrap;
+    border-top: 1px solid var(--ck-border);
+    padding-top: 13px
+}
+
+.theme-custom label, .theme-more summary {
+    cursor: pointer;
+    gap: 8px;
+    color: var(--ck-muted);
+    font-size: 13px
+}
+
+.theme-custom input[type=color] {
+    width: 28px;
+    height: 28px;
+    cursor: pointer;
+    background: none;
+    padding: 0;
+    border: none
+}
+
+.theme-custom input::-webkit-color-swatch-wrapper {
+    padding: 1px
+}
+
+.theme-custom input::-webkit-color-swatch {
+    border: 1px solid var(--ck-border);
+    border-radius: 7px
+}
+
+.theme-custom input[type=text] {
+    box-sizing: border-box;
+    width: 94px;
+    height: 32px;
+    padding: 0 9px;
+    font: 13px Consolas, monospace;
+    background: var(--ck-surface);
+    color: inherit;
+    border: 1px solid var(--ck-border);
+    border-radius: 8px
+}
+
+.theme-custom input:invalid {
+    border-color: #db5353
+}
+
+.theme-more {
+    margin-top: 12px
+}
+
+.theme-more[open] summary {
+    margin-bottom: 10px
+}
+
+.theme-more .ant-radio-wrapper {
+    font-size: 13px;
+    margin-inline-end: 3px
+}
+
+@media (max-width: 768px) {
+    .theme-wrap .theme-panel {
+        position: fixed;
+        top: 60px;
+        right: 12px
+    }
+}
+
+.app-shell .workspace-tabs {
+    position: sticky;
+    top: 66px;
+    z-index: 4;
+    padding: 0 var(--edge);
+    background: var(--workspace-top);
+    border-bottom: 1px solid color-mix(in srgb, var(--ck-border) 65%, transparent)
+}
+
+.app-shell .workspace-tabs .ant-tabs-tab {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 9px 12px;
+    font-size: 13px;
+    color: var(--ck-muted)
+}
+
+.workspace-tabs .workspace-tab-label {
+    display: block;
+    margin: -9px -6px -9px -12px;
+    padding: 9px 6px 9px 12px
+}
+
+.app-shell .workspace-tabs .ant-tabs-tab-active {
+    box-shadow: inset 0 -2px var(--ck-primary);
+    font-weight: 550
+}
+
+.app-shell .workspace-tabs .ant-tabs-nav::before {
+    border: none
+}
+
+.app-shell .admin-content {
+    margin: 24px var(--edge) 40px;
+    min-height: calc(100dvh - 173px)
+}
+
+.app-shell .page-header {
+    align-items: center;
+    margin-bottom: var(--ck-gutter)
+}
+
+.app-shell .page-header-desc {
+    font-size: var(--ck-small);
+    color: var(--ck-muted)
+}
+
+.app-shell .ant-card {
+    border: 1px solid var(--ck-border);
+    box-shadow: var(--light-shadow);
+    border-radius: 15px
+}
+
+.app-shell .ant-card-head {
+    padding-inline: 22px;
+    border-bottom: none
+}
+
+.app-shell .ant-card-head-title {
+    font-size: calc(var(--ck-font) + 3px);
+    font-weight: 650
+}
+
+.app-shell .ant-card-body:has(>.ant-table-wrapper), .app-shell .ant-card-body:has(>.list-tools) {
+    padding: 0
+}
+
+.app-shell .ant-card:has(.ant-table-wrapper) {
+    overflow: hidden
+}
+
+.app-shell .ant-table-wrapper .ant-table-pagination {
+    margin: 0;
+    padding: 16px 20px;
+    align-items: center;
+    border-top: 1px solid var(--ck-border)
+}
+
+.ant-pagination .ant-pagination-total-text {
+    margin-right: auto;
+    color: var(--ck-muted)
+}
+
+.app-shell .ant-table-pagination .ant-pagination-total-text {
+    order: -2
+}
+
+.app-shell .ant-table-pagination .ant-pagination-options {
+    order: -1;
+    margin: 0 12px 0 0
+}
+
+.app-shell .ant-table-pagination :is(.ant-pagination-item,.ant-pagination-prev,.ant-pagination-next) {
+    min-width: 32px;
+    height: 32px;
+    line-height: 30px;
+    border: 1px solid var(--ck-border);
+    border-radius: 9px
+}
+
+.app-shell .ant-table-pagination .ant-pagination-item-active {
+    background: var(--wash);
+    border-color: var(--ck-primary);
+    font-weight: 600
+}
+
+.app-shell .ant-table-pagination .ant-pagination-item-active a {
+    color: var(--ck-primary)
+}
+
+.table-column-options {
+    display: grid;
+    gap: 4px;
+    max-height: 50vh;
+    overflow: auto
+}
+
+.table-column-options .ant-checkbox-wrapper {
+    padding: 9px 12px;
+    border-radius: 8px
+}
+
+.table-column-options .ant-checkbox-wrapper:hover {
+    background: var(--wash)
+}
+
+.app-shell .ant-table-thead > tr > th {
+    font-size: calc(var(--ck-font) - 1px);
+    color: var(--ck-muted)
+}
+
+.app-shell .ant-table-tbody .ant-btn-link {
+    padding-inline: 5px
+}
+
+.app-shell .ant-table-cell {
+    overflow-wrap: anywhere
+}
+
+.app-shell .ant-tag {
+    border: 0;
+    border-radius: 20px;
+    padding: 2px 9px
+}
+
+.app-shell .ant-btn-primary, .login-card .ant-btn-primary {
+    font-weight: 550
+}
+
+.app-shell .page-toolbar, .list-toolbar {
+    background: var(--ck-surface);
+    padding: 16px 20px;
+    border: 1px solid var(--ck-border);
+    border-radius: 15px
+}
+
+.app-shell .page-toolbar:has(+.ant-card), .list-toolbar {
+    margin: 0;
+    border-radius: 15px 15px 0 0;
+    border-bottom: 0
+}
+
+.app-shell .page-toolbar + .ant-card, .app-shell .list-toolbar + .ant-card {
+    border-radius: 0 0 15px 15px
+}
+
+.app-shell .ant-card .page-toolbar, .app-shell .ant-card .list-toolbar {
+    border: 0
+}
+
+.list-tools {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 3px;
+    padding: 8px 16px
+}
+
+.list-selection {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 20px;
+    background: var(--wash);
+    color: var(--ck-primary);
+    font-size: 13px
+}
+
+.list-selection .ant-btn-link {
+    font-weight: 600
+}
+
+.app-shell .list-tools-inline {
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 16px 20px
+}
+
+.list-tools .ant-btn-icon-only {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px
+}
+
+.list-tools .ant-btn-icon-only:not(:disabled):hover {
+    background: var(--wash);
+    color: var(--ck-primary)
+}
+
+.list-tools .has-hidden-columns {
+    background: var(--wash);
+    color: var(--ck-primary)
+}
+
+.table-column-options .ant-checkbox-wrapper small {
+    margin-left: 8px;
+    color: var(--ck-muted)
+}
+
+.catalog-filters {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-right: auto;
+    max-width: 100%
+}
+
+.catalog-filters > .ant-input-affix-wrapper {
+    width: 260px;
+    max-width: 100%
+}
+
+.catalog-filters > .ant-select {
+    width: 146px
+}
+
+.catalog-filters .ant-input-prefix {
+    color: var(--ck-muted);
+    margin-right: 8px
+}
+
+.catalog-identity {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    max-width: 100%;
+    text-align: left
+}
+
+.catalog-identity .ant-avatar {
+    flex: none;
+    background: var(--wash);
+    color: var(--ck-primary)
+}
+
+.catalog-identity small {
+    display: block;
+    color: var(--ck-muted);
+    font-size: 12px
+}
+
+.app-shell .ant-card-body:has(>.list-tools) > :is(.ant-space:not(.list-tools),.ant-tabs,p) {
+    margin-inline: 20px
+}
+
+.app-shell .ant-card-body:has(>.list-tools) > .ant-space:first-child:not(.list-tools) {
+    margin-top: 18px
+}
+
+.app-shell .catalog-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0
+}
+
+.app-shell .catalog-list > .page-toolbar {
+    order: 1;
+    padding-block: 10px;
+    flex-wrap: wrap
+}
+
+.app-shell .catalog-list > .page-toolbar .page-toolbar-left {
+    min-width: 0;
+    max-width: 100%
+}
+
+.app-shell .ck-page.catalog-list > .ant-card:has(form) {
+    order: 2;
+    border-block: 0;
+    border-radius: 0;
+    margin-bottom: 0 !important;
+    box-shadow: none
+}
+
+.app-shell .catalog-list > .ant-card:has(form) .ant-card-body {
+    padding: 12px 20px
+}
+
+.app-shell .catalog-list .ant-form-item {
+    margin-bottom: 0
+}
+
+.app-shell .ck-page.catalog-list > .ant-card:has(.ant-table-wrapper) {
+    order: 3;
+    border-radius: 0 0 15px 15px;
+    border-top: 0
+}
+
+.app-shell .catalog-list > .ant-card .ant-form-item-label {
+    display: none
+}
+
+.app-shell .catalog-list > .ant-card .ant-form-item-control {
+    width: 100%
+}
+
+.app-shell .catalog-list .list-tools {
+    padding-top: 0
+}
+
+.app-shell .ant-card:has(.ant-table-wrapper) .ant-table-thead > tr > th {
+    border-radius: 0
+}
+
+@media (min-width: 961px) {
+    .overview-stack .ant-card-body > .list-tools {
+        display: none
+    }
+}
+
+.ant-modal .ant-modal-content {
+    padding: 26px;
+    border-radius: 18px
+}
+
+.ant-modal-root .ant-modal-mask, .ant-drawer-root .ant-drawer-mask, .sidebar-mask {
+    background: #112d2b52;
+    backdrop-filter: blur(2px)
+}
+
+.ant-drawer .ant-drawer-header {
+    padding: 18px 22px
+}
+
+.ant-drawer .ant-drawer-footer {
+    padding: 15px 22px;
+    text-align: right
+}
+
+.ant-drawer .ant-drawer-body {
+    padding: 20px 26px;
+    overflow-wrap: anywhere
+}
+
+.ant-drawer .ant-drawer-title, .ant-modal .ant-modal-title {
+    font-size: 17px
+}
+
+.ant-drawer .ant-drawer-content-wrapper {
+    max-width: 100vw
+}
+
+.ant-drawer .ant-drawer-body > .ant-space-vertical {
+    display: flex;
+    width: 100%
+}
+
+.overview-stack {
+    display: grid;
+    grid-template-columns:minmax(0, 1fr);
+    gap: var(--ck-gutter)
+}
+
+.overview-stack > .page-header {
+    margin-bottom: 0
+}
+
+.overview-metrics, .overview-pair {
+    display: grid;
+    grid-template-columns:repeat(4, minmax(0, 1fr));
+    gap: 18px
+}
+
+.overview-pair {
+    grid-template-columns:minmax(0, 1.8fr) minmax(0, 1fr);
+    gap: 20px
+}
+
+.overview-metric {
+    --tone: var(--ck-primary);
+    position: relative;
+    text-align: left;
+    font: inherit;
+    color: inherit;
+    padding: 20px 22px;
+    border-radius: 15px;
+    border: 1px solid var(--ck-border);
+    box-shadow: var(--light-shadow);
+    background: linear-gradient(125deg, var(--ck-surface) 54%, color-mix(in srgb, var(--tone) 5%, var(--ck-surface)))
+}
+
+.overview-metric:nth-child(2) {
+    --tone: #5188ed
+}
+
+.overview-metric:nth-child(3) {
+    --tone: #ed8e32
+}
+
+.overview-metric:nth-child(4) {
+    --tone: #9371e6
+}
+
+.overview-metric:enabled {
+    cursor: pointer
+}
+
+.overview-metric:enabled:hover {
+    border-color: var(--tone)
+}
+
+.overview-metric > span {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    font-weight: 550
+}
+
+.overview-metric i {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border-radius: 11px;
+    color: var(--tone);
+    font-size: 19px;
+    background: color-mix(in srgb, var(--tone) 11%, transparent)
+}
+
+.overview-metric strong {
+    display: block;
+    font-size: 32px;
+    letter-spacing: -1px;
+    margin: 10px 0 5px
+}
+
+.overview-metric small, .ranking small {
+    color: var(--ck-muted);
+    font-size: 12px
+}
+
+.overview-metric > svg {
+    position: absolute;
+    right: 7%;
+    bottom: 29%;
+    width: 34%;
+    height: 40px;
+    color: var(--tone)
+}
+
+.ranking {
+    width: 100%;
+    display: grid;
+    grid-template-columns:16px 42px 1fr 65px;
+    gap: 12px;
+    align-items: center;
+    padding: 8px 0;
+    text-align: left;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer
+}
+
+.ranking:hover {
+    background: var(--wash)
+}
+
+.ranking img, .food-thumb {
+    width: 42px;
+    height: 42px;
+    border-radius: 9px;
+    object-fit: cover
+}
+
+.ranking span {
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden
+}
+
+.ranking strong {
+    text-align: right
+}
+
+.ranking em {
+    display: block;
+    height: 4px;
+    border-radius: 5px;
+    background: var(--ck-primary);
+    margin-top: 5px
+}
+
+@media (max-width: 1200px) {
+    .overview-metrics {
+        gap: 12px
+    }
+
+    .overview-metric {
+        padding: 16px
+    }
+}
+
+@media (max-width: 960px) {
+    .overview-metrics {
+        grid-template-columns:repeat(2, minmax(0, 1fr))
+    }
+
+    .overview-pair {
+        grid-template-columns:minmax(0, 1fr)
+    }
+}
+
+@media (max-width: 640px) {
+    .overview-metric {
+        padding: 12px
+    }
+
+    .overview-metric strong {
+        font-size: 25px
+    }
+
+    .overview-metric > span {
+        font-size: 12px;
+        gap: 6px
+    }
+
+    .overview-metric i {
+        width: 29px;
+        height: 29px
+    }
+
+    .overview-metric > svg {
+        height: 28px;
+        bottom: 36px
+    }
+}
+
+.iam-code {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 10px;
+    background: var(--ck-bg);
+    border-radius: 8px;
+    margin-top: 7px
+}
+
+.iam-code code, .iam-cell {
+    font: 13px/1.5 Consolas, monospace;
+    color: var(--ck-muted);
+    border: 0;
+    background: none
+}
+
+.iam-fields {
+    display: grid;
+    grid-template-columns:minmax(0, 1fr) 105px;
+    gap: 14px
+}
+
+.iam-fields .ant-input-number {
+    width: 100%
+}
+
+.iam-fields .ant-input, .iam-fields .ant-input-number {
+    margin-top: 7px
+}
+
+.iam-cache::before {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    background: #13956b;
+    border-radius: 50%;
+    margin-right: 6px;
+    vertical-align: middle
+}
+
+.grant-branch {
+    border-bottom: 1px solid var(--ck-border);
+    padding: 10px
+}
+
+.grant-summary {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-weight: 600
+}
+
+.grant-summary small {
+    margin-left: auto;
+    color: var(--ck-primary)
+}
+
+.grant-summary > button {
+    background: none;
+    border: 0;
+    cursor: pointer;
+    color: inherit;
+    text-align: left;
+    flex: 1
+}
+
+.grant-product > .grant-summary {
+    padding: 12px;
+    border-radius: 9px;
+    background: var(--wash)
+}
+
+.grant-options {
+    display: grid;
+    grid-template-columns:repeat(auto-fit, minmax(125px, 1fr));
+    padding: 9px 0 0 24px
+}
+
+.grant-options .ant-checkbox-wrapper {
+    padding: 8px 5px;
+    border-radius: 7px;
+    font-size: 13px;
+    overflow-wrap: anywhere
+}
+
+.grant-options .ant-checkbox-wrapper:hover {
+    background: var(--wash)
+}
+
+@media (max-width: 1200px) {
+    :root {
+        --edge: 20px
+    }
+}
+
+@media (max-width: 960px) {
+    .app-header .mobile-menu-trigger {
+        display: inline-flex
+    }
+
+    .app-header-user .account-arrow {
+        display: none
+    }
+
+    .app-header .app-header-right {
+        gap: 4px
+    }
+
+    .app-shell .admin-sider {
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 11
+    }
+
+    .app-shell .admin-sider.ant-layout-sider-collapsed {
+        display: none;
+        border: 0 !important
+    }
+
+    .sidebar-mask {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        border: none
+    }
+}
+
+@media (max-width: 640px) {
+    .app-shell .list-tools-inline {
+        padding: 12px
+    }
+
+    .catalog-filters {
+        width: 100%;
+        gap: 8px
+    }
+
+    .catalog-filters > .ant-input-affix-wrapper {
+        width: 100%
+    }
+
+    .catalog-filters > .ant-select {
+        flex: 1;
+        min-width: 106px
+    }
+
+    .app-shell .catalog-list .ant-form > .ant-row {
+        row-gap: 10px !important
+    }
+
+    .app-shell .catalog-list .page-toolbar {
+        gap: 8px
+    }
+
+    .responsive-list .ant-table-content > table {
+        display: block;
+        width: 100% !important;
+        min-width: 0 !important
+    }
+
+    .responsive-list .ant-table-content > table > colgroup,
+    .responsive-list .ant-table-content > table > thead > tr > th:not(.ant-table-selection-column,.ant-table-column-has-sorters),
+    .responsive-list .ant-table-measure-row {
+        display: none
+    }
+
+    .responsive-list .ant-table-content > table > thead {
+        display: block
+    }
+
+    .responsive-list .ant-table-thead > tr {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px
+    }
+
+    .responsive-list .ant-table-thead > tr:has(.ant-table-column-has-sorters) {
+        padding: 0 12px 10px;
+        align-items: center
+    }
+
+    .responsive-list .ant-table-thead > tr:has(.ant-table-column-has-sorters)::before {
+        content: '排序';
+        font-size: 12px;
+        color: var(--ck-muted)
+    }
+
+    .app-shell .responsive-list .ant-table-thead > tr > th.ant-table-column-has-sorters {
+        padding: 5px 9px;
+        border: 0;
+        border-radius: 7px;
+        font-size: 12px
+    }
+
+    .app-shell .responsive-list .ant-table-thead > tr > th[aria-sort] {
+        background: var(--wash);
+        color: var(--ck-primary)
+    }
+
+    .responsive-list .ant-table-thead > tr > th.ant-table-selection-column {
+        padding: 6px 12px
+    }
+
+    .responsive-list .ant-table-content > table > tbody {
+        display: grid;
+        gap: 12px;
+        grid-template-columns:minmax(0, 1fr)
+    }
+
+    .responsive-list .ant-table-row {
+        display: block;
+        border: 1px solid var(--ck-border);
+        border-radius: 12px;
+        overflow: hidden
+    }
+
+    .responsive-list .ant-table-tbody > tr.ant-table-row > td.ant-table-cell {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        position: static !important;
+        padding: 9px 12px;
+        text-align: right
+    }
+
+    .responsive-list .ant-table-row > td[data-label]::before {
+        content: attr(data-label);
+        flex: none;
+        opacity: .7
+    }
+
+    .responsive-list .ant-table-row > td.ant-table-cell::after {
+        display: none
+    }
+
+    .responsive-list .ant-table-row > td .ant-space {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        min-width: 0
+    }
+
+    .responsive-list .ant-table-row > td .ant-btn {
+        white-space: normal;
+        height: auto
+    }
+
+    .responsive-list .ant-table-pagination {
+        justify-content: center;
+        flex-wrap: wrap
+    }
+
+    .app-shell .responsive-list .ant-table-pagination {
+        row-gap: 10px;
+        padding: 12px
+    }
+
+    .responsive-list .ant-pagination-total-text {
+        flex: 1 0 50%
+    }
+
+    .app-shell .responsive-list .ant-pagination-options {
+        display: inline-block;
+        margin: 0
+    }
+
+    :root {
+        --edge: 13px;
+        --ck-gutter: 14px
+    }
+
+    .app-shell .app-header-right {
+        gap: 3px;
+        flex-shrink: 0
+    }
+
+    .app-shell .app-header .global-find {
+        padding: 5px;
+        background: none;
+        width: 32px
+    }
+
+    .app-header .global-find > span:not(.ant-btn-icon), .global-find kbd, .app-header .app-header-username, .iam-cache {
+        display: none
+    }
+
+    .app-header-user {
+        padding-left: 8px
+    }
+
+    .app-shell .admin-content {
+        margin-top: 16px
+    }
+
+    .app-shell .page-header, .app-shell .page-toolbar {
+        gap: 10px
+    }
+
+    .app-shell .page-toolbar, .app-shell .list-toolbar, .app-shell .ant-card-body {
+        padding: 12px
+    }
+
+    .app-shell .ant-card-head {
+        padding-inline: 14px
+    }
+
+    .ant-drawer .ant-drawer-body, .ant-drawer .ant-drawer-footer, .ant-drawer .ant-drawer-header {
+        padding: 14px
+    }
+
+    .ant-drawer .ant-drawer-footer .ant-space {
+        flex-wrap: wrap
+    }
+
+    .iam-fields {
+        grid-template-columns:minmax(0, 1fr) 75px
+    }
+
+    .grant-options {
+        grid-template-columns:repeat(2, minmax(0, 1fr));
+        padding-left: 6px
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        transition: none !important;
+        animation-duration: 0s !important
+    }
+}

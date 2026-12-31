@@ -1,5 +1,5 @@
-import {del, get, post, put} from '@/api/request'
-import {asId, asOptionalId} from '@/utils/id'
+import { del, get, post, put } from '@/api/request'
+import { asId, asOptionalId } from '@/utils/id'
 
 export interface HealthSubject {
   id: string
@@ -140,8 +140,7 @@ export async function fetchMyHealthScore(): Promise<HealthScore | null> {
             label: String(raw.firstAlert.label || ''),
             level: String(raw.firstAlert.level || ''),
             message: String(raw.firstAlert.message || ''),
-            latest:
-              raw.firstAlert.latest == null ? undefined : Number(raw.firstAlert.latest),
+            latest: raw.firstAlert.latest == null ? undefined : Number(raw.firstAlert.latest),
             unit: raw.firstAlert.unit ? String(raw.firstAlert.unit) : undefined
           }
         : undefined,
@@ -163,10 +162,7 @@ export async function updateMyHealth(payload: {
   return mapSubject(raw)
 }
 
-export async function fetchMySamples(params?: {
-  metricCode?: string
-  limit?: number
-}): Promise<HealthSample[]> {
+export async function fetchMySamples(params?: { metricCode?: string; limit?: number }): Promise<HealthSample[]> {
   const list = await get<SampleRaw[]>('/api/health/me/samples', params as Record<string, unknown>)
   return (list || []).map(mapSample)
 }
@@ -236,14 +232,10 @@ export interface HealthSyncRun {
 }
 
 /** 查询「我的」华为授权状态（轮询时建议 showError: false） */
-export async function fetchHuaweiOAuthStatus(options?: {
-  showError?: boolean
-}): Promise<HuaweiOAuthStatus> {
-  const raw = await get<Record<string, unknown>>(
-    '/api/health/providers/huawei/oauth/status',
-    undefined,
-    { showError: options?.showError !== false }
-  )
+export async function fetchHuaweiOAuthStatus(options?: { showError?: boolean }): Promise<HuaweiOAuthStatus> {
+  const raw = await get<Record<string, unknown>>('/api/health/providers/huawei/oauth/status', undefined, {
+    showError: options?.showError !== false
+  })
   return {
     subjectId: asId(String(raw.subjectId ?? '')),
     providerCode: String(raw.providerCode ?? 'huawei'),
@@ -257,11 +249,9 @@ export async function fetchHuaweiOAuthStatus(options?: {
 
 /** 获取个人端华为 OAuth 授权 URL */
 export async function fetchHuaweiAuthorizeUrl(): Promise<HuaweiAuthorizeResult> {
-  const raw = await get<Record<string, unknown>>(
-    '/api/health/providers/huawei/authorize-url',
-    undefined,
-    { showLoading: true }
-  )
+  const raw = await get<Record<string, unknown>>('/api/health/providers/huawei/authorize-url', undefined, {
+    showLoading: true
+  })
   return {
     authorizeUrl: String(raw.authorizeUrl ?? ''),
     subjectId: asId(String(raw.subjectId ?? '')),
@@ -351,10 +341,7 @@ export interface MetricAlert {
 }
 
 /** 成人参考区间（按入库单位；睡眠为分钟），超出则在明细中预警 */
-const METRIC_ALERT_RULES: Record<
-  string,
-  { low?: number; high?: number; lowMessage: string; highMessage: string }
-> = {
+const METRIC_ALERT_RULES: Record<string, { low?: number; high?: number; lowMessage: string; highMessage: string }> = {
   WEIGHT: { low: 35, high: 150, lowMessage: '体重偏低', highMessage: '体重偏高' },
   HEART_RATE: { low: 50, high: 100, lowMessage: '心率偏低', highMessage: '心率偏高' },
   BLOOD_PRESSURE_SYS: { low: 90, high: 139, lowMessage: '收缩压偏低', highMessage: '收缩压偏高' },
@@ -391,11 +378,7 @@ function stddev(nums: number[]): number {
 }
 
 /** 参考区间优先；样本足够时再标出偏离近期均值的点（value/series 均为入库单位） */
-export function assessMetricPoint(
-  code: string,
-  value: number,
-  series?: number[]
-): MetricAlert | null {
+export function assessMetricPoint(code: string, value: number, series?: number[]): MetricAlert | null {
   const clinical = assessMetricValue(code, value)
   if (clinical) return clinical
   if (!series || series.length < 6) return null
@@ -454,9 +437,7 @@ export async function fetchProviders(): Promise<HealthProvider[]> {
     displayName: String(row.displayName ?? row.code ?? ''),
     enabled: Boolean(row.enabled),
     supportsRemoteFetch: Boolean(row.supportsRemoteFetch),
-    supportedMetrics: Array.isArray(row.supportedMetrics)
-      ? row.supportedMetrics.map((m) => String(m))
-      : undefined
+    supportedMetrics: Array.isArray(row.supportedMetrics) ? row.supportedMetrics.map((m) => String(m)) : undefined
   }))
 }
 
@@ -467,12 +448,8 @@ export async function fetchMyBindings(): Promise<HealthProviderBinding[]> {
     id: asId(String(row.id ?? '')),
     subjectId: asId(String(row.subjectId ?? '')),
     providerCode: String(row.providerCode ?? ''),
-    providerDisplayName: row.providerDisplayName
-      ? String(row.providerDisplayName)
-      : undefined,
-    externalAccountMasked: row.externalAccountMasked
-      ? String(row.externalAccountMasked)
-      : undefined,
+    providerDisplayName: row.providerDisplayName ? String(row.providerDisplayName) : undefined,
+    externalAccountMasked: row.externalAccountMasked ? String(row.externalAccountMasked) : undefined,
     hasCredential: Boolean(row.hasCredential),
     status: row.status ? String(row.status) : undefined,
     lastSyncTime: row.lastSyncTime ? String(row.lastSyncTime) : undefined

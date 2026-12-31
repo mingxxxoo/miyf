@@ -1,7 +1,7 @@
 import Taro from '@tarojs/taro'
-import {clearToken, getToken, post} from '@/api/request'
-import type {DishTemplateIngredient, DishTemplateStep} from '@/types'
-import {toResourceUrl} from '@/utils/resourceUrl'
+import { clearToken, getToken, post } from '@/api/request'
+import type { DishTemplateIngredient, DishTemplateStep } from '@/types'
+import { toResourceUrl } from '@/utils/resourceUrl'
 
 const BASE_URL = process.env.TARO_APP_API_BASE || 'https://www.miyf.cn'
 
@@ -144,10 +144,7 @@ function assertUploadBody(body: { code?: number; message?: string; data?: DishTe
 }
 
 /** 菜品照片识别；text 为可选补充说明 */
-export async function extractDishTemplateFromImage(
-  filePath: string,
-  text?: string
-): Promise<DishTemplateAiResult> {
+export async function extractDishTemplateFromImage(filePath: string, text?: string): Promise<DishTemplateAiResult> {
   const token = getToken()
   const formData: Record<string, string> = {}
   if (text && text.trim()) {

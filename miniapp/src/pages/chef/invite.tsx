@@ -1,11 +1,11 @@
-import {Button, Text, View} from '@tarojs/components'
-import Taro, {useDidShow} from '@tarojs/taro'
-import {useRef, useState} from 'react'
+import { Button, Text, View } from '@tarojs/components'
+import Taro, { useDidShow } from '@tarojs/taro'
+import { useRef, useState } from 'react'
 import Loading from '@/components/Loading'
 import EmptyState from '@/components/EmptyState'
-import {fetchInvite, type InviteVo, rotateInvite} from '@/api/kitchen'
+import { fetchInvite, type InviteVo, rotateInvite } from '@/api/kitchen'
 import ServiceSwitcher from '@/components/ServiceSwitcher'
-import {useChefWorkbench} from '@/hooks/useChefWorkbench'
+import { useChefWorkbench } from '@/hooks/useChefWorkbench'
 import './chef.scss'
 
 export default function ChefInvitePage() {
@@ -33,29 +33,37 @@ export default function ChefInvitePage() {
       if (current === request.current) setLoading(false)
     }
   }
-  useDidShow(() => { void load() })
+  useDidShow(() => {
+    void load()
+  })
 
   if (loading) return <Loading />
-  if (error === '请先创建厨房') return <EmptyState title={error} actionText='创建厨房'
-    onAction={() => void Taro.navigateTo({url: '/pages/chef/kitchen'})} />
-  if (error) return <EmptyState title={error} actionText='重试' onAction={() => void load()} />
+  if (error === '请先创建厨房')
+    return (
+      <EmptyState
+        title={error}
+        actionText="创建厨房"
+        onAction={() => void Taro.navigateTo({ url: '/pages/chef/kitchen' })}
+      />
+    )
+  if (error) return <EmptyState title={error} actionText="重试" onAction={() => void load()} />
 
   return (
-    <View className='chef-page'>
-      <View className='chef-page__svc-switch'>
-        <ServiceSwitcher compact activeKey='chef' />
+    <View className="chef-page">
+      <View className="chef-page__svc-switch">
+        <ServiceSwitcher compact activeKey="chef" />
       </View>
-      <View className='chef-page__hero'>
-        <Text className='chef-page__title'>邀请食客</Text>
-        <Text className='chef-page__sub'>分享邀请码，确认申请后对方就能看菜单。</Text>
+      <View className="chef-page__hero">
+        <Text className="chef-page__title">邀请食客</Text>
+        <Text className="chef-page__sub">分享邀请码，确认申请后对方就能看菜单。</Text>
       </View>
-      <View className='chef-page__card chef-page__ticket'>
-        <Text className='chef-page__label' style={{ textAlign: 'center' }}>
+      <View className="chef-page__card chef-page__ticket">
+        <Text className="chef-page__label" style={{ textAlign: 'center' }}>
           当前邀请码
         </Text>
-        <Text className='chef-page__code'>{invite?.code || '——'}</Text>
+        <Text className="chef-page__code">{invite?.code || '——'}</Text>
         <Button
-          className='ck-btn-primary chef-page__btn'
+          className="ck-btn-primary chef-page__btn"
           disabled={!invite?.code || rotating}
           onClick={() => {
             if (!invite?.code) return
@@ -65,7 +73,7 @@ export default function ChefInvitePage() {
           复制邀请码
         </Button>
         <Button
-          className='chef-page__btn-ghost'
+          className="chef-page__btn-ghost"
           disabled={!invite?.joinPath || rotating}
           onClick={() => {
             if (!invite?.joinPath) return
@@ -75,7 +83,7 @@ export default function ChefInvitePage() {
           复制邀请链接
         </Button>
         <Button
-          className='chef-page__btn-ghost'
+          className="chef-page__btn-ghost"
           disabled={!invite || rotating}
           loading={rotating}
           onClick={async () => {
@@ -83,7 +91,7 @@ export default function ChefInvitePage() {
             changing.current = true
             setRotating(true)
             try {
-              const {confirm} = await Taro.showModal({
+              const { confirm } = await Taro.showModal({
                 title: '更换邀请码？',
                 content: '旧码将立即失效，请把新码发给还没加入的食客。',
                 confirmText: '确认换码'

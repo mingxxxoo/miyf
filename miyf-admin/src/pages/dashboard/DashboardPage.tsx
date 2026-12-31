@@ -1,316 +1,271 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button, Card, Col, Empty, Row, Segmented, Space, Table, Tag, message } from 'antd';
-import ReactECharts from 'echarts-for-react';
-import { useNavigate } from 'react-router-dom';
-import { dashboardApi, orderApi, notifyError } from '@/api';
-import type { DashboardStats, Order, OrderStatus } from '@/types';
-import { ORDER_STATUS, statusOf } from '@/constants/status';
-import {
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  MetricCard,
-  PageHeader,
-  StatusBadge,
-} from '@/ui';
-import { useAuthStore } from '@/stores/authStore';
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { CalendarOutlined, CoffeeOutlined, CommentOutlined, ReloadOutlined, TeamOutlined } from '@ant-design/icons'
+import { Button, Card, Empty, message, Segmented, Space, Spin, Table, Typography } from '@/ui/controls'
+import { ErrorState, PageHeader, StatusBadge } from '@/ui'
+import { OverviewMetrics, TrendPanel } from '@/ui/Overview'
+import MChart from '@/ui/MChart'
+import { dashboardApi, notifyError, orderApi } from '@/api'
+import type { DashboardStats, Order } from '@/types'
+import { ORDER_STATUS } from '@/constants/status'
+import { useAuthStore } from '@/stores/authStore'
 
-const emptyStats: DashboardStats = {
-  userCount: 0,
-  todayOrders: 0,
-  dishCount: 0,
-  pendingComments: 0,
-  reservationTrend: [],
-  hotDishes: [],
-  ratingDistribution: [],
-  userActivity: [],
-};
-
-type RangeKey = '7d' | '14d' | '30d';
-
-function takeLast<T>(list: T[], n: number): T[] {
-  if (!list.length) return [];
-  return list.slice(Math.max(0, list.length - n));
-}
-
+/** 运营统计与最新预约分别按登录权限加载，期间切换丢弃过期响应。 */
 export default function DashboardPage() {
-  const navigate = useNavigate();
-  const user = useAuthStore((s) => s.user);
-  const [loading, setLoading] = useState(true);
-  const [stats, setStats] = useState<DashboardStats>(emptyStats);
-  const [error, setError] = useState<unknown>(null);
-  const [range, setRange] = useState<RangeKey>('7d');
-  const [pendingOrders, setPendingOrders] = useState<Order[]>([]);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [data, pending] = await Promise.all([
-        dashboardApi.stats(),
-        orderApi.page({ page: 1, pageSize: 5, status: 'PENDING' }),
-      ]);
-      setStats(data);
-      setPendingOrders(pending.records ?? []);
-    } catch (err) {
-      setStats(emptyStats);
-      setPendingOrders([]);
-      setError(err);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
+  const go = useNavigate()
+  const codes = useAuthStore((s) => s.permissions)
+  const can = (code: string) => codes.includes('*') || codes.includes(code)
+  const ordersAllowed = can('kitchen:order:list')
+  const statsAllowed = can('iam:dashboard:view')
+  const [stats, setStats] = useState<DashboardStats>()
+  const [days, setDays] = useState(7)
+  const [revision, setRevision] = useState(0)
+  const [orders, setOrders] = useState<Order[]>([])
+  const [pending, setPending] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<unknown>()
+  const [acting, setActing] = useState('')
+  const refresh = () => setRevision((v) => v + 1)
   useEffect(() => {
-    void load();
-  }, [load]);
-
-  const days = range === '7d' ? 7 : range === '14d' ? 14 : 30;
-  const trend = useMemo(() => takeLast(stats.reservationTrend, days), [stats.reservationTrend, days]);
-  const activity = useMemo(() => takeLast(stats.userActivity, days), [stats.userActivity, days]);
-
-  const greeting = useMemo(() => {
-    const name = user?.nickname || user?.username || '管理员';
-    const hour = new Date().getHours();
-    const hello = hour < 12 ? '早上好' : hour < 18 ? '下午好' : '晚上好';
-    return `${hello}，${name}`;
-  }, [user]);
-
-  const confirmPending = async (order: Order) => {
-    try {
-      await orderApi.updateStatus(order.id, 'CONFIRMED' as OrderStatus);
-      message.success(`已确认预约 ${order.orderNo}`);
-      void load();
-    } catch (err) {
-      notifyError(err, '确认失败');
+    let active = true
+    setError(undefined)
+    setLoading(statsAllowed)
+    if (statsAllowed)
+      dashboardApi
+        .stats(days)
+        .then((result) => {
+          if (active) setStats(result)
+        })
+        .catch((err) => {
+          if (active) setError(err)
+        })
+        .finally(() => {
+          if (active) setLoading(false)
+        })
+    else setStats(undefined)
+    return () => {
+      active = false
     }
-  };
-
-  const reservationTrendOption = {
-    color: ['#FFB36B'],
-    tooltip: { trigger: 'axis' },
-    grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
-    xAxis: {
-      type: 'category',
-      data: trend.length ? trend.map((d) => d.date) : ['暂无'],
-    },
-    yAxis: { type: 'value', minInterval: 1 },
-    series: [
-      {
-        name: '预约数',
-        type: 'line',
-        smooth: true,
-        areaStyle: { color: 'rgba(255, 179, 107, 0.18)' },
-        data: trend.length ? trend.map((d) => d.count) : [0],
-      },
-    ],
-  };
-
-  const hotDishesOption = {
-    color: ['#9DD9C4'],
-    tooltip: { trigger: 'axis' },
-    grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
-    xAxis: { type: 'value', minInterval: 1 },
-    yAxis: {
-      type: 'category',
-      data: stats.hotDishes.length ? stats.hotDishes.map((d) => d.name) : ['暂无数据'],
-    },
-    series: [
-      {
-        name: '预约人次',
-        type: 'bar',
-        data: stats.hotDishes.length ? stats.hotDishes.map((d) => d.count) : [0],
-      },
-    ],
-  };
-
-  const userActivityOption = {
-    color: ['#9DD9C4'],
-    tooltip: { trigger: 'axis' },
-    grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
-    xAxis: {
-      type: 'category',
-      data: activity.length ? activity.map((d) => d.date) : ['暂无'],
-    },
-    yAxis: { type: 'value', minInterval: 1 },
-    series: [
-      {
-        name: '活跃用户',
-        type: 'bar',
-        data: activity.length ? activity.map((d) => d.activeUsers) : [0],
-      },
-    ],
-  };
-
-  if (error && !loading) {
-    return (
-      <div className="ck-page">
-        <PageHeader title="数据概览" description="共享厨房运营一眼看清" />
-        <ErrorState error={error} onRetry={() => void load()} />
-      </div>
-    );
+  }, [days, revision, statsAllowed])
+  useEffect(() => {
+    let active = true
+    setOrders([])
+    if (ordersAllowed)
+      orderApi
+        .page({ page: 1, pageSize: 5, status: pending ? 'PENDING' : undefined })
+        .then((result) => {
+          if (active) setOrders(result.records)
+        })
+        .catch((err) => {
+          if (active) notifyError(err, '加载预约失败')
+        })
+    return () => {
+      active = false
+    }
+  }, [pending, revision, ordersAllowed])
+  const confirm = async (order: Order) => {
+    setActing(order.id)
+    try {
+      await orderApi.updateStatus(order.id, 'CONFIRMED')
+      message.success('预约已确认')
+      refresh()
+    } catch (err) {
+      notifyError(err, '确认失败')
+    } finally {
+      setActing('')
+    }
   }
-
+  const shortcuts = [
+    ['预约管理', 'kitchen:order:list', 'orders'],
+    ['菜品审核', 'kitchen:dish:audit', 'audits'],
+    ['评价管理', 'kitchen:comment:list', 'comments'],
+    ['用户管理', 'user:list', 'users']
+  ].filter(([, code]) => can(code))
+  const viewAll = (
+    <Button type="link" onClick={() => go('/kitchen/orders' + (pending ? '?status=PENDING' : ''))}>
+      查看全部 ›
+    </Button>
+  )
   return (
-    <div className="ck-page">
+    <div className="ck-page overview-stack">
       <PageHeader
-        title="数据概览"
-        description={`${greeting} · 今天厨房还有 ${pendingOrders.length} 单待确认`}
+        title="运营概览"
         extra={
-          <Button type="primary" onClick={() => navigate('/kitchen/orders')}>
-            处理预约
-          </Button>
+          <>
+            <Typography.Text type="secondary">
+              <CalendarOutlined />{' '}
+              {new Date().toLocaleDateString('zh-CN', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                weekday: 'long',
+                timeZone: 'Asia/Shanghai'
+              })}
+            </Typography.Text>
+            <Button icon={<ReloadOutlined />} title="刷新" loading={loading} onClick={refresh} />
+          </>
         }
       />
-
-      <LoadingState spinning={loading}>
-        <Row gutter={[16, 16]} style={{ marginBottom: 20 }}>
-          <Col xs={24} sm={12} lg={6}>
-            <MetricCard
-              label="今日预约"
-              value={stats.todayOrders}
-              hint="含所有状态"
-              onClick={() => navigate('/kitchen/orders')}
-            />
-          </Col>
-          <Col xs={24} sm={12} lg={6}>
-            <MetricCard
-              label="待确认"
-              value={pendingOrders.length || '—'}
-              hint="需尽快处理"
-              onClick={() => navigate('/kitchen/orders')}
-            />
-          </Col>
-          <Col xs={24} sm={12} lg={6}>
-            <MetricCard label="菜品总数" value={stats.dishCount} hint="由厨师自行维护" />
-          </Col>
-          <Col xs={24} sm={12} lg={6}>
-            <MetricCard
-              label="隐藏评论"
-              value={stats.pendingComments}
-              onClick={() => navigate('/kitchen/comments')}
-            />
-          </Col>
-        </Row>
-
-        <Card
-          bordered={false}
-          title="待处理预约"
-          extra={<Button type="link" onClick={() => navigate('/kitchen/orders')}>查看全部</Button>}
-          style={{ marginBottom: 16 }}
-        >
-          {pendingOrders.length === 0 ? (
-            <EmptyState description="暂时没有待确认预约" />
-          ) : (
-            <Table<Order>
-              rowKey="id"
-              size="small"
-              pagination={false}
-              dataSource={pendingOrders}
-              columns={[
-                { title: '单号', dataIndex: 'orderNo' },
-                { title: '用户', dataIndex: 'userNickname', render: (v?: string) => v || '—' },
-                {
-                  title: '菜品',
-                  render: (_, r) => r.items?.map((i) => i.dishName).join('、') || '—',
-                },
-                {
-                  title: '状态',
-                  dataIndex: 'status',
-                  render: (s: string) => <StatusBadge code={s} map={ORDER_STATUS} />,
-                },
-                {
-                  title: '操作',
-                  width: 180,
-                  render: (_, row) => (
-                    <Space>
-                      <Button type="link" size="small" onClick={() => void confirmPending(row)}>
-                        快速确认
-                      </Button>
-                      <Button
-                        type="link"
-                        size="small"
-                        onClick={() => navigate(`/kitchen/orders/${row.id}`)}
-                      >
-                        详情
-                      </Button>
-                    </Space>
-                  ),
-                },
-              ]}
-            />
-          )}
-        </Card>
-
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
-          <Segmented
-            value={range}
-            onChange={(v) => setRange(v as RangeKey)}
-            options={[
-              { label: '近 7 日', value: '7d' },
-              { label: '近 14 日', value: '14d' },
-              { label: '近 30 日', value: '30d' },
+      {error ? (
+        <ErrorState error={error} onRetry={refresh} />
+      ) : stats && statsAllowed ? (
+        <>
+          <OverviewMetrics
+            items={[
+              {
+                label: '今日预约',
+                value: stats.todayOrders,
+                icon: <CalendarOutlined />,
+                history: stats.reservationTrend.map((d) => d.count),
+                path: ordersAllowed ? '/kitchen/orders' : undefined
+              },
+              {
+                label: '用户总数',
+                value: stats.totalUsers,
+                icon: <TeamOutlined />,
+                path: can('user:list') ? '/kitchen/users' : undefined
+              },
+              {
+                label: '菜品总数',
+                value: stats.totalDishes,
+                icon: <CoffeeOutlined />,
+                path: can('kitchen:dish:list') ? '/kitchen/dishes' : undefined
+              },
+              {
+                label: '待处理评价',
+                value: stats.pendingReviews,
+                icon: <CommentOutlined />,
+                path: can('kitchen:comment:list') ? '/kitchen/comments?status=PENDING' : undefined
+              }
             ]}
           />
-        </div>
-
-        {!loading && trend.length === 0 && stats.hotDishes.length === 0 ? (
-          <Empty
-            description="暂无统计数据，厨房还在安静地等待第一批预约"
-            style={{ marginBottom: 24 }}
+          <div className="overview-pair">
+            <TrendPanel
+              title="预约趋势"
+              current={stats.reservationTrend}
+              previous={stats.previousTrend}
+              days={days}
+              onDays={setDays}
+            />
+            <Card
+              title="热门菜品"
+              extra={
+                can('kitchen:dish:list') && (
+                  <Button type="link" onClick={() => go('/kitchen/dishes')}>
+                    全部菜品 ›
+                  </Button>
+                )
+              }
+            >
+              {stats.hotDishes.length ? (
+                stats.hotDishes.map((dish, i) => (
+                  <button
+                    className="ranking"
+                    key={dish.dishId}
+                    disabled={!can('kitchen:dish:list')}
+                    onClick={() => go('/kitchen/dishes?dish=' + dish.dishId)}
+                  >
+                    <b style={{ color: ['#cb8313', '#788b9e', '#bb7450'][i] }}>{i + 1}</b>
+                    {dish.coverImage ? <img alt="" src={dish.coverImage} /> : <CoffeeOutlined />}
+                    <span>
+                      {dish.name}
+                      <br />
+                      <small>★ {dish.rating || '暂无评分'}</small>
+                    </span>
+                    <strong>
+                      {dish.count} <small>次</small>
+                      <em style={{ width: (100 * dish.count) / Math.max(1, stats.hotDishes[0].count) + '%' }} />
+                    </strong>
+                  </button>
+                ))
+              ) : (
+                <Empty description="暂无预约菜品" />
+              )}
+            </Card>
+          </div>
+        </>
+      ) : loading ? (
+        <Spin />
+      ) : null}
+      {ordersAllowed && (
+        <Card
+          title={
+            <Space wrap>
+              最新预约
+              <Segmented
+                value={pending ? '待确认' : '全部'}
+                options={['全部', '待确认']}
+                onChange={(v) => setPending(v === '待确认')}
+              />
+            </Space>
+          }
+          extra={viewAll}
+        >
+          <Table<Order>
+            rowKey="id"
+            dataSource={orders}
+            pagination={false}
+            columns={[
+              { title: '预约编号', dataIndex: 'orderNo' },
+              { title: '预约用户', dataIndex: 'userNickname' },
+              { title: '所属厨房', dataIndex: 'kitchenName', render: (v) => v || '—' },
+              { title: '预约菜品', render: (_, r) => r.items.map((i) => i.dishName).join('、') },
+              { title: '用餐时间', render: (_, r) => r.scheduledTime || '—' },
+              { title: '状态', render: (_, r) => <StatusBadge code={r.status} map={ORDER_STATUS} /> },
+              {
+                title: '操作',
+                render: (_, r) => (
+                  <Space>
+                    {r.status === 'PENDING' && can('kitchen:order:update') && (
+                      <Button type="link" loading={acting === r.id} onClick={() => confirm(r)}>
+                        确认预约
+                      </Button>
+                    )}
+                    {can('kitchen:order:detail') && (
+                      <Button type="link" onClick={() => go('/kitchen/orders/' + r.id)}>
+                        详情
+                      </Button>
+                    )}
+                  </Space>
+                )
+              }
+            ]}
           />
-        ) : null}
-
-        <Row gutter={[16, 16]}>
-          <Col xs={24} lg={12}>
-            <Card title="预约趋势" bordered={false} className="ck-chart-card">
-              <ReactECharts option={reservationTrendOption} style={{ height: 300 }} />
-            </Card>
-          </Col>
-          <Col xs={24} lg={12}>
-            <Card title="热门菜品" bordered={false} className="ck-chart-card">
-              <ReactECharts option={hotDishesOption} style={{ height: 300 }} />
-            </Card>
-          </Col>
-          <Col xs={24} lg={12}>
-            <Card title="用户活跃度" bordered={false} className="ck-chart-card">
-              <ReactECharts option={userActivityOption} style={{ height: 300 }} />
-            </Card>
-          </Col>
-          <Col xs={24} lg={12}>
-            <Card title="快捷入口" bordered={false}>
-              <Space wrap>
-                <Tag
-                  color="orange"
-                  style={{ cursor: 'pointer', padding: '6px 12px' }}
-                  onClick={() => navigate('/kitchen/orders')}
-                >
-                  预约管理 · {statusOf(ORDER_STATUS, 'PENDING').text}
-                </Tag>
-                <Tag
-                  color="blue"
-                  style={{ cursor: 'pointer', padding: '6px 12px' }}
-                  onClick={() => navigate('/kitchen/audits')}
-                >
-                  菜品审核
-                </Tag>
-                <Tag
-                  style={{ cursor: 'pointer', padding: '6px 12px' }}
-                  onClick={() => navigate('/kitchen/comments')}
-                >
-                  评论审核
-                </Tag>
-                <Tag
-                  style={{ cursor: 'pointer', padding: '6px 12px' }}
-                  onClick={() => navigate('/kitchen/users')}
-                >
-                  用户一览
-                </Tag>
-              </Space>
-            </Card>
-          </Col>
-        </Row>
-      </LoadingState>
+        </Card>
+      )}
+      <div className="overview-pair">
+        {statsAllowed && stats && (
+          <Card title="用户活跃度">
+            <MChart
+              style={{ height: 190 }}
+              option={{
+                tooltip: { trigger: 'axis' },
+                grid: { left: 40, right: 12, top: 12, bottom: 28 },
+                yAxis: { type: 'value', minInterval: 1 },
+                xAxis: { type: 'category', data: stats.userActivity.map((d) => d.date) },
+                series: [
+                  {
+                    type: 'bar',
+                    data: stats.userActivity.map((d) => d.activeUsers),
+                    barMaxWidth: 28
+                  }
+                ]
+              }}
+            />
+          </Card>
+        )}
+        {!!shortcuts.length && (
+          <Card title="快捷入口">
+            <Space wrap>
+              {shortcuts.map(([name, , path]) => (
+                <Button key={path} onClick={() => go('/kitchen/' + path)}>
+                  {name}
+                </Button>
+              ))}
+            </Space>
+          </Card>
+        )}
+      </div>
     </div>
-  );
+  )
 }

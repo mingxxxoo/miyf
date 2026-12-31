@@ -1,173 +1,168 @@
-import {useCallback, useEffect, useMemo, useState} from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
-    Button,
-    Form,
-    Input,
-    List,
-    message,
-    Popconfirm,
-    Select,
-    Space,
-    Spin,
-    Table,
-    Tabs,
-    Tag,
-    TreeSelect,
-    Typography,
-} from 'antd';
-import type {ColumnsType} from 'antd/es/table';
+  Button,
+  Form,
+  Input,
+  List,
+  message,
+  Popconfirm,
+  Select,
+  Space,
+  Spin,
+  Table,
+  Tabs,
+  Tag,
+  TreeSelect,
+  Typography
+} from '@/ui/controls'
+import type { ColumnsType } from 'antd/es/table'
 import {
-    type IamPermGroup,
-    iamPermGroupApi,
-    type IamRole,
-    iamRoleApi,
-    type IamRoleUser,
-    type IamUser,
-    iamUserApi,
-} from '@/modules/iam/api';
-import {sysAppApi} from '@/modules/system/api';
-import {notifyError} from '@/api/errors';
-import {useSubmitting} from '@/hooks/useSubmitting';
-import {USER_STATUS} from '@/constants/status';
+  type IamPermGroup,
+  iamPermGroupApi,
+  type IamRole,
+  iamRoleApi,
+  type IamRoleUser,
+  type IamUser,
+  iamUserApi
+} from '@/modules/iam/api'
+import { sysAppApi } from '@/modules/system/api'
+import { notifyError } from '@/api/errors'
+import { useSubmitting } from '@/hooks/useSubmitting'
+import { USER_STATUS } from '@/constants/status'
 import {
-    type ChangeItem,
-    ChangeSummaryModal,
-    EmptyState,
-    FormItem,
-    FormModal,
-    PageHeader,
-    PageToolbar,
-    SettingSection,
-    SplitWorkspace,
-    StatusBadge,
-} from '@/ui';
+  type ChangeItem,
+  ChangeSummaryModal,
+  EmptyState,
+  FormItem,
+  FormModal,
+  PageHeader,
+  PageToolbar,
+  SettingSection,
+  SplitWorkspace,
+  StatusBadge
+} from '@/ui'
 
 const FALLBACK_PRODUCTS = [
   { value: 'basic', label: '基础' },
   { value: 'kitchen', label: '厨房业务' },
-  { value: 'health', label: '健康管理' },
-];
+  { value: 'health', label: '健康管理' }
+]
 
 const DATA_SCOPE_OPTIONS = [
   { value: 'ALL', label: '全部数据' },
-  { value: 'SELF', label: '仅本人' },
-];
+  { value: 'SELF', label: '仅本人' }
+]
 
 const DATA_SCOPE_HINT: Record<string, string> = {
   ALL: '可管理全平台数据',
-  SELF: '仅限本人账号',
-};
+  SELF: '仅限本人账号'
+}
 
 /**
  * 角色管理：左列表 + 右详情（基本信息 / 权限组 / 关联用户 / 变更说明）。
  */
 export default function RolesPage() {
-  const [loading, setLoading] = useState(false);
-  const [roles, setRoles] = useState<IamRole[]>([]);
-  const [groups, setGroups] = useState<IamPermGroup[]>([]);
-  const [productOptions, setProductOptions] = useState(FALLBACK_PRODUCTS);
-  const [keyword, setKeyword] = useState('');
-  const [productFilter, setProductFilter] = useState<string | undefined>();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState('basic');
+  const [loading, setLoading] = useState(false)
+  const [roles, setRoles] = useState<IamRole[]>([])
+  const [groups, setGroups] = useState<IamPermGroup[]>([])
+  const [productOptions, setProductOptions] = useState(FALLBACK_PRODUCTS)
+  const [keyword, setKeyword] = useState('')
+  const [productFilter, setProductFilter] = useState<string | undefined>()
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [activeTab, setActiveTab] = useState('basic')
 
-  const [createOpen, setCreateOpen] = useState(false);
-  const [editOpen, setEditOpen] = useState(false);
-  const [form] = Form.useForm();
-  const [editForm] = Form.useForm();
-  const { submitting, run } = useSubmitting();
+  const [createOpen, setCreateOpen] = useState(false)
+  const [editOpen, setEditOpen] = useState(false)
+  const [form] = Form.useForm()
+  const [editForm] = Form.useForm()
+  const { submitting, run } = useSubmitting()
 
-  const [roleUsers, setRoleUsers] = useState<IamRoleUser[]>([]);
-  const [usersLoading, setUsersLoading] = useState(false);
-  const [allUsers, setAllUsers] = useState<IamUser[]>([]);
-  const [addUserOpen, setAddUserOpen] = useState(false);
-  const [addUserForm] = Form.useForm();
+  const [roleUsers, setRoleUsers] = useState<IamRoleUser[]>([])
+  const [usersLoading, setUsersLoading] = useState(false)
+  const [allUsers, setAllUsers] = useState<IamUser[]>([])
+  const [addUserOpen, setAddUserOpen] = useState(false)
+  const [addUserForm] = Form.useForm()
 
-  const [summaryOpen, setSummaryOpen] = useState(false);
-  const [summaryItems, setSummaryItems] = useState<ChangeItem[]>([]);
+  const [summaryOpen, setSummaryOpen] = useState(false)
+  const [summaryItems, setSummaryItems] = useState<ChangeItem[]>([])
   const [pendingEdit, setPendingEdit] = useState<{
-    code: string;
-    name: string;
-    description?: string;
-    product?: string;
-    dataScope?: string;
-    groupIds?: string[];
-  } | null>(null);
+    code: string
+    name: string
+    description?: string
+    product?: string
+    dataScope?: string
+    groupIds?: string[]
+  } | null>(null)
 
   useEffect(() => {
     sysAppApi
       .list({ status: 'ENABLED' })
       .then((list) => {
         if (list.length) {
-          setProductOptions(list.map((a) => ({ value: a.code, label: a.name })));
+          setProductOptions(list.map((a) => ({ value: a.code, label: a.name })))
         }
       })
       .catch(() => {
         /* keep fallback */
-      });
-  }, []);
+      })
+  }, [])
 
   const fetchData = useCallback(async () => {
-    setLoading(true);
+    setLoading(true)
     try {
-      const [roleList, groupList] = await Promise.all([
-        iamRoleApi.list(productFilter),
-        iamPermGroupApi.list(),
-      ]);
-      setRoles(roleList);
-      setGroups(groupList);
+      const [roleList, groupList] = await Promise.all([iamRoleApi.list(productFilter), iamPermGroupApi.list()])
+      setRoles(roleList)
+      setGroups(groupList)
       setSelectedId((prev) => {
-        if (prev && roleList.some((r) => r.id === prev)) return prev;
-        return roleList[0]?.id ?? null;
-      });
+        if (prev && roleList.some((r) => r.id === prev)) return prev
+        return roleList[0]?.id ?? null
+      })
     } catch (err) {
-      setRoles([]);
-      setGroups([]);
-      notifyError(err, '加载角色失败');
+      setRoles([])
+      setGroups([])
+      notifyError(err, '加载角色失败')
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  }, [productFilter]);
+  }, [productFilter])
 
   useEffect(() => {
-    void fetchData();
-  }, [fetchData]);
+    void fetchData()
+  }, [fetchData])
 
   const filteredRoles = useMemo(() => {
-    const q = keyword.trim().toLowerCase();
-    if (!q) return roles;
+    const q = keyword.trim().toLowerCase()
+    if (!q) return roles
     return roles.filter(
       (r) =>
         r.name.toLowerCase().includes(q) ||
         r.code.toLowerCase().includes(q) ||
-        (r.description || '').toLowerCase().includes(q),
-    );
-  }, [roles, keyword]);
+        (r.description || '').toLowerCase().includes(q)
+    )
+  }, [roles, keyword])
 
   const labelOfProduct = useCallback(
     (code?: string) => productOptions.find((p) => p.value === code)?.label ?? code ?? '—',
-    [productOptions],
-  );
+    [productOptions]
+  )
 
   /** 左侧按产品域分组展示角色 */
   const rolesByProduct = useMemo(() => {
-    const map = new Map<string, IamRole[]>();
+    const map = new Map<string, IamRole[]>()
     for (const r of filteredRoles) {
-      const product = r.product || 'system';
-      if (!map.has(product)) map.set(product, []);
-      map.get(product)!.push(r);
+      const product = r.product || 'system'
+      if (!map.has(product)) map.set(product, [])
+      map.get(product)!.push(r)
     }
-    return [...map.entries()].sort((a, b) =>
-      labelOfProduct(a[0]).localeCompare(labelOfProduct(b[0]), 'zh'),
-    );
-  }, [filteredRoles, labelOfProduct]);
+    return [...map.entries()].sort((a, b) => labelOfProduct(a[0]).localeCompare(labelOfProduct(b[0]), 'zh'))
+  }, [filteredRoles, labelOfProduct])
 
   const groupTreeOptions = useMemo(() => {
-    const byProduct = new Map<string, IamPermGroup[]>();
+    const byProduct = new Map<string, IamPermGroup[]>()
     for (const g of groups) {
-      const product = g.product || 'system';
-      if (!byProduct.has(product)) byProduct.set(product, []);
-      byProduct.get(product)!.push(g);
+      const product = g.product || 'system'
+      if (!byProduct.has(product)) byProduct.set(product, [])
+      byProduct.get(product)!.push(g)
     }
     return [...byProduct.entries()]
       .sort((a, b) => labelOfProduct(a[0]).localeCompare(labelOfProduct(b[0]), 'zh'))
@@ -177,62 +172,56 @@ export default function RolesPage() {
         selectable: false,
         children: list
           .slice()
-          .sort(
-            (a, b) =>
-              (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.name.localeCompare(b.name, 'zh'),
-          )
+          .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.name.localeCompare(b.name, 'zh'))
           .map((g) => ({
             value: g.id,
-            title: `${g.name} (${g.code})`,
-          })),
-      }));
-  }, [groups, labelOfProduct]);
+            title: `${g.name} (${g.code})`
+          }))
+      }))
+  }, [groups, labelOfProduct])
 
-  const selected = useMemo(
-    () => roles.find((r) => r.id === selectedId) ?? null,
-    [roles, selectedId],
-  );
+  const selected = useMemo(() => roles.find((r) => r.id === selectedId) ?? null, [roles, selectedId])
 
   const loadRoleUsers = useCallback(async (roleId: string) => {
-    setUsersLoading(true);
+    setUsersLoading(true)
     try {
-      setRoleUsers(await iamRoleApi.listUsers(roleId));
+      setRoleUsers(await iamRoleApi.listUsers(roleId))
     } catch (err) {
-      setRoleUsers([]);
-      notifyError(err, '加载关联用户失败');
+      setRoleUsers([])
+      notifyError(err, '加载关联用户失败')
     } finally {
-      setUsersLoading(false);
+      setUsersLoading(false)
     }
-  }, []);
+  }, [])
 
   useEffect(() => {
     if (selectedId && activeTab === 'users') {
-      void loadRoleUsers(selectedId);
+      void loadRoleUsers(selectedId)
     }
-  }, [selectedId, activeTab, loadRoleUsers]);
+  }, [selectedId, activeTab, loadRoleUsers])
 
   const openCreate = () => {
-    form.resetFields();
-    form.setFieldsValue({ product: productFilter || 'system', dataScope: 'SELF', groupIds: [] });
-    setCreateOpen(true);
-  };
+    form.resetFields()
+    form.setFieldsValue({ product: productFilter || 'system', dataScope: 'SELF', groupIds: [] })
+    setCreateOpen(true)
+  }
 
   const openEdit = () => {
-    if (!selected) return;
+    if (!selected) return
     editForm.setFieldsValue({
       code: selected.code,
       name: selected.name,
       description: selected.description,
       product: selected.product ?? 'system',
       dataScope: selected.dataScope ?? 'ALL',
-      groupIds: selected.groupIds ?? [],
-    });
-    setEditOpen(true);
-  };
+      groupIds: selected.groupIds ?? []
+    })
+    setEditOpen(true)
+  }
 
   const handleCreate = () =>
     void run(async () => {
-      const values = await form.validateFields();
+      const values = await form.validateFields()
       try {
         const created = await iamRoleApi.create({
           code: values.code as string,
@@ -240,168 +229,168 @@ export default function RolesPage() {
           description: values.description as string | undefined,
           product: values.product as string,
           dataScope: values.dataScope as string,
-          groupIds: (values.groupIds as string[]) ?? [],
-        });
-        message.success('角色已创建');
-        setCreateOpen(false);
-        setSelectedId(created.id);
-        void fetchData();
+          groupIds: (values.groupIds as string[]) ?? []
+        })
+        message.success('角色已创建')
+        setCreateOpen(false)
+        setSelectedId(created.id)
+        void fetchData()
       } catch (err) {
-        notifyError(err, '创建失败');
+        notifyError(err, '创建失败')
       }
-    });
+    })
 
   const prepareEditSave = async () => {
-    if (!selected) return;
-    const values = await editForm.validateFields();
+    if (!selected) return
+    const values = await editForm.validateFields()
     const next = {
       code: values.code as string,
       name: values.name as string,
       description: values.description as string | undefined,
       product: values.product as string,
       dataScope: values.dataScope as string,
-      groupIds: (values.groupIds as string[]) ?? [],
-    };
-    const items: ChangeItem[] = [];
+      groupIds: (values.groupIds as string[]) ?? []
+    }
+    const items: ChangeItem[] = []
     if (next.code !== selected.code) {
-      items.push({ label: '角色码', from: selected.code, to: next.code });
+      items.push({ label: '角色码', from: selected.code, to: next.code })
     }
     if (next.name !== selected.name) {
-      items.push({ label: '名称', from: selected.name, to: next.name });
+      items.push({ label: '名称', from: selected.name, to: next.name })
     }
     if ((next.description || '') !== (selected.description || '')) {
       items.push({
         label: '描述',
         from: selected.description || '—',
-        to: next.description || '—',
-      });
+        to: next.description || '—'
+      })
     }
     if ((next.product || '') !== (selected.product || '')) {
       items.push({
         label: '产品域',
         from: selected.product || '—',
-        to: next.product || '—',
-      });
+        to: next.product || '—'
+      })
     }
     if ((next.dataScope || 'ALL') !== (selected.dataScope || 'ALL')) {
       items.push({
         label: '数据范围',
         from: dataScopeLabel(selected.dataScope),
-        to: dataScopeLabel(next.dataScope),
-      });
+        to: dataScopeLabel(next.dataScope)
+      })
     }
-    const prevGroups = new Set(selected.groupIds ?? []);
-    const nextGroups = new Set(next.groupIds ?? []);
-    const added = (next.groupIds ?? []).filter((id) => !prevGroups.has(id));
-    const removed = (selected.groupIds ?? []).filter((id) => !nextGroups.has(id));
-    const gName = (id: string) => groups.find((g) => g.id === id)?.name ?? id;
+    const prevGroups = new Set(selected.groupIds ?? [])
+    const nextGroups = new Set(next.groupIds ?? [])
+    const added = (next.groupIds ?? []).filter((id) => !prevGroups.has(id))
+    const removed = (selected.groupIds ?? []).filter((id) => !nextGroups.has(id))
+    const gName = (id: string) => groups.find((g) => g.id === id)?.name ?? id
     for (const id of added) {
-      items.push({ label: `权限组「${gName(id)}」`, from: '未绑定', to: '已绑定' });
+      items.push({ label: `权限组「${gName(id)}」`, from: '未绑定', to: '已绑定' })
     }
     for (const id of removed) {
-      items.push({ label: `权限组「${gName(id)}」`, from: '已绑定', to: '未绑定' });
+      items.push({ label: `权限组「${gName(id)}」`, from: '已绑定', to: '未绑定' })
     }
     if (!items.length) {
-      message.info('无变更');
-      return;
+      message.info('无变更')
+      return
     }
-    setPendingEdit(next);
-    setSummaryItems(items);
-    setSummaryOpen(true);
-  };
+    setPendingEdit(next)
+    setSummaryItems(items)
+    setSummaryOpen(true)
+  }
 
   const confirmEdit = () =>
     void run(async () => {
-      if (!selected || !pendingEdit) return;
+      if (!selected || !pendingEdit) return
       try {
-        await iamRoleApi.update(selected.id, pendingEdit);
-        message.success('角色已更新');
-        setSummaryOpen(false);
-        setEditOpen(false);
-        setPendingEdit(null);
-        void fetchData();
+        await iamRoleApi.update(selected.id, pendingEdit)
+        message.success('角色已更新')
+        setSummaryOpen(false)
+        setEditOpen(false)
+        setPendingEdit(null)
+        void fetchData()
       } catch (err) {
-        notifyError(err, '保存失败');
+        notifyError(err, '保存失败')
       }
-    });
+    })
 
   const toggleDefault = () =>
     void run(async () => {
-      if (!selected) return;
+      if (!selected) return
       try {
-        await iamRoleApi.setDefault(selected.id, !selected.isDefault);
-        message.success(selected.isDefault ? '已取消默认角色' : '已设为默认角色');
-        void fetchData();
+        await iamRoleApi.setDefault(selected.id, !selected.isDefault)
+        message.success(selected.isDefault ? '已取消默认角色' : '已设为默认角色')
+        void fetchData()
       } catch (err) {
-        notifyError(err, '操作失败');
+        notifyError(err, '操作失败')
       }
-    });
+    })
 
   const handleDelete = () =>
     void run(async () => {
-      if (!selected) return;
+      if (!selected) return
       try {
-        await iamRoleApi.remove(selected.id);
-        message.success('已删除');
-        setSelectedId(null);
-        void fetchData();
+        await iamRoleApi.remove(selected.id)
+        message.success('已删除')
+        setSelectedId(null)
+        void fetchData()
       } catch (err) {
-        notifyError(err, '删除失败');
+        notifyError(err, '删除失败')
       }
-    });
+    })
 
   const openAddUsers = async () => {
-    if (!selected) return;
+    if (!selected) return
     try {
-      const list = await iamUserApi.list();
-      setAllUsers(list);
-      addUserForm.resetFields();
-      addUserForm.setFieldsValue({ userIds: [] });
-      setAddUserOpen(true);
+      const list = await iamUserApi.list()
+      setAllUsers(list)
+      addUserForm.resetFields()
+      addUserForm.setFieldsValue({ userIds: [] })
+      setAddUserOpen(true)
     } catch (err) {
-      notifyError(err, '加载用户失败');
+      notifyError(err, '加载用户失败')
     }
-  };
+  }
 
   const handleAddUsers = () =>
     void run(async () => {
-      if (!selected) return;
-      const values = await addUserForm.validateFields();
-      const userIds = (values.userIds as string[]) ?? [];
+      if (!selected) return
+      const values = await addUserForm.validateFields()
+      const userIds = (values.userIds as string[]) ?? []
       if (!userIds.length) {
-        message.warning('请选择用户');
-        return;
+        message.warning('请选择用户')
+        return
       }
       try {
-        await iamRoleApi.addUsers(selected.id, userIds);
-        message.success('已添加关联用户');
-        setAddUserOpen(false);
-        void loadRoleUsers(selected.id);
-        void fetchData();
+        await iamRoleApi.addUsers(selected.id, userIds)
+        message.success('已添加关联用户')
+        setAddUserOpen(false)
+        void loadRoleUsers(selected.id)
+        void fetchData()
       } catch (err) {
-        notifyError(err, '添加失败');
+        notifyError(err, '添加失败')
       }
-    });
+    })
 
   const handleRemoveUser = (userId: string) =>
     void run(async () => {
-      if (!selected) return;
+      if (!selected) return
       try {
-        await iamRoleApi.removeUser(selected.id, userId);
-        message.success('已移除');
-        void loadRoleUsers(selected.id);
-        void fetchData();
+        await iamRoleApi.removeUser(selected.id, userId)
+        message.success('已移除')
+        void loadRoleUsers(selected.id)
+        void fetchData()
       } catch (err) {
-        notifyError(err, '移除失败');
+        notifyError(err, '移除失败')
       }
-    });
+    })
 
-  const boundUserIds = useMemo(() => new Set(roleUsers.map((u) => u.id)), [roleUsers]);
+  const boundUserIds = useMemo(() => new Set(roleUsers.map((u) => u.id)), [roleUsers])
 
   const selectedGroups = useMemo(() => {
-    const ids = new Set(selected?.groupIds ?? []);
-    return groups.filter((g) => ids.has(g.id));
-  }, [selected, groups]);
+    const ids = new Set(selected?.groupIds ?? [])
+    return groups.filter((g) => ids.has(g.id))
+  }, [selected, groups])
 
   const userColumns: ColumnsType<IamRoleUser> = [
     { title: '登录名', dataIndex: 'username' },
@@ -410,7 +399,7 @@ export default function RolesPage() {
       title: '状态',
       dataIndex: 'status',
       width: 100,
-      render: (s?: string) => <StatusBadge code={s} map={USER_STATUS} />,
+      render: (s?: string) => <StatusBadge code={s} map={USER_STATUS} />
     },
     {
       title: '操作',
@@ -419,9 +408,9 @@ export default function RolesPage() {
         <Popconfirm title="确认移除此用户？" onConfirm={() => handleRemoveUser(row.id)}>
           <Typography.Link type="danger">移除</Typography.Link>
         </Popconfirm>
-      ),
-    },
-  ];
+      )
+    }
+  ]
 
   const roleFormFields = (
     <>
@@ -459,19 +448,16 @@ export default function RolesPage() {
         />
       </FormItem>
     </>
-  );
+  )
 
-  const productLabel = labelOfProduct;
+  const productLabel = labelOfProduct
 
   const dataScopeLabel = (code?: string) =>
-    DATA_SCOPE_OPTIONS.find((p) => p.value === code)?.label ?? code ?? '全部数据';
+    DATA_SCOPE_OPTIONS.find((p) => p.value === code)?.label ?? code ?? '全部数据'
 
   return (
     <div className="ck-page">
-      <PageHeader
-        title="角色管理"
-        description="定义角色、绑定权限组，并管理角色关联用户"
-      />
+      <PageHeader title="角色管理" description="定义角色、绑定权限组，并管理角色关联用户" />
       <PageToolbar
         left={
           <Space wrap>
@@ -481,7 +467,7 @@ export default function RolesPage() {
               style={{ width: 200 }}
               onSearch={setKeyword}
               onChange={(e) => {
-                if (!e.target.value) setKeyword('');
+                if (!e.target.value) setKeyword('')
               }}
             />
             <Select
@@ -516,7 +502,7 @@ export default function RolesPage() {
                         display: 'block',
                         padding: '8px 16px 4px',
                         fontSize: 12,
-                        fontWeight: 600,
+                        fontWeight: 600
                       }}
                     >
                       {productLabel(product)}
@@ -528,14 +514,13 @@ export default function RolesPage() {
                         <List.Item
                           key={r.id}
                           onClick={() => {
-                            setSelectedId(r.id);
-                            setActiveTab('basic');
+                            setSelectedId(r.id)
+                            setActiveTab('basic')
                           }}
                           style={{
                             cursor: 'pointer',
                             padding: '10px 16px',
-                            background:
-                              r.id === selectedId ? 'rgba(255, 179, 107, 0.12)' : undefined,
+                            background: r.id === selectedId ? 'rgba(255, 179, 107, 0.12)' : undefined
                           }}
                         >
                           <List.Item.Meta
@@ -593,31 +578,22 @@ export default function RolesPage() {
                             <InfoRow label="角色码" value={selected.code} />
                             <InfoRow label="名称" value={selected.name} />
                             <InfoRow label="产品域" value={productLabel(selected.product)} />
-                            <InfoRow
-                              label="默认角色"
-                              value={selected.isDefault ? '是' : '否'}
-                            />
+                            <InfoRow label="默认角色" value={selected.isDefault ? '是' : '否'} />
                             <InfoRow label="关联用户数" value={String(selected.userCount ?? 0)} />
                             <InfoRow label="描述" value={selected.description || '—'} />
                           </Space>
                         </SettingSection>
-                        <SettingSection
-                          title="数据范围"
-                          description={DATA_SCOPE_HINT[selected.dataScope || 'ALL']}
-                        >
+                        <SettingSection title="数据范围" description={DATA_SCOPE_HINT[selected.dataScope || 'ALL']}>
                           <InfoRow label="当前范围" value={dataScopeLabel(selected.dataScope)} />
                         </SettingSection>
                       </Space>
-                    ),
+                    )
                   },
                   {
                     key: 'groups',
                     label: '权限组',
                     children: (
-                      <SettingSection
-                        title="权限组（菜单 + 操作）"
-                        description="角色通过权限组获得菜单与操作权限"
-                      >
+                      <SettingSection title="权限组（菜单 + 操作）" description="角色通过权限组获得菜单与操作权限">
                         {selectedGroups.length ? (
                           <Table
                             size="small"
@@ -630,24 +606,20 @@ export default function RolesPage() {
                               {
                                 title: '产品',
                                 dataIndex: 'product',
-                                render: (v?: string) => productLabel(v),
+                                render: (v?: string) => productLabel(v)
                               },
                               {
                                 title: '说明',
                                 dataIndex: 'description',
-                                render: (v?: string) => v || '—',
-                              },
+                                render: (v?: string) => v || '—'
+                              }
                             ]}
                           />
                         ) : (
-                          <EmptyState
-                            description="尚未绑定权限组"
-                            actionText="去编辑绑定"
-                            onAction={openEdit}
-                          />
+                          <EmptyState description="尚未绑定权限组" actionText="去编辑绑定" onAction={openEdit} />
                         )}
                       </SettingSection>
-                    ),
+                    )
                   },
                   {
                     key: 'users',
@@ -661,18 +633,19 @@ export default function RolesPage() {
                             <Button
                               size="small"
                               onClick={() => {
-                                if (!selected) return;
+                                if (!selected) return
                                 void run(async () => {
                                   try {
-                                    await iamRoleApi.exportUsers(selected.id);
-                                    message.success('已开始下载');
+                                    await iamRoleApi.exportUsers(selected.id)
+                                    message.success('已开始下载')
                                   } catch (err) {
-                                    notifyError(err, '导出失败');
+                                    if (err instanceof DOMException && err.name === 'AbortError') return
+                                    notifyError(err, '导出失败')
                                   }
-                                });
+                                })
                               }}
                             >
-                              导出 CSV
+                              导出 Excel
                             </Button>
                             <Button type="primary" size="small" onClick={() => void openAddUsers()}>
                               添加用户
@@ -690,7 +663,7 @@ export default function RolesPage() {
                           locale={{ emptyText: <EmptyState description="暂无关联用户" /> }}
                         />
                       </SettingSection>
-                    ),
+                    )
                   },
                   {
                     key: 'audit',
@@ -699,8 +672,8 @@ export default function RolesPage() {
                       <SettingSection title="角色授权变更记录">
                         <EmptyState description="需表结构扩展，本期未开放专用变更记录；可在操作日志中按角色筛选查看" />
                       </SettingSection>
-                    ),
-                  },
+                    )
+                  }
                 ]}
               />
             )
@@ -750,7 +723,7 @@ export default function RolesPage() {
               .filter((u) => !boundUserIds.has(u.id))
               .map((u) => ({
                 value: u.id,
-                label: `${u.nickname || u.username} (${u.username})`,
+                label: `${u.nickname || u.username} (${u.username})`
               }))}
           />
         </FormItem>
@@ -763,12 +736,12 @@ export default function RolesPage() {
         confirmLoading={submitting}
         onOk={() => void confirmEdit()}
         onCancel={() => {
-          setSummaryOpen(false);
-          setPendingEdit(null);
+          setSummaryOpen(false)
+          setPendingEdit(null)
         }}
       />
     </div>
-  );
+  )
 }
 
 function InfoRow({ label, value }: { label: string; value: string }) {
@@ -779,5 +752,5 @@ function InfoRow({ label, value }: { label: string; value: string }) {
       </Typography.Text>
       <Typography.Text>{value}</Typography.Text>
     </div>
-  );
+  )
 }

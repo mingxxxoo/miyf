@@ -1,18 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
-import {
-  Button,
-  Form,
-  Input,
-  InputNumber,
-  Modal,
-  Popconfirm,
-  Select,
-  Space,
-  Table,
-  message,
-} from 'antd';
-import { healthApi, type HealthSample, type HealthSubject } from '@/modules/health/api';
-import { PageHeader } from '@/ui';
+import { useCallback, useEffect, useState } from 'react'
+import { useServerPage } from '@/hooks/useServerPage'
+import { useSubmitting } from '@/hooks/useSubmitting'
+import { usePermissionStore } from '@/stores/permissionStore'
+import { Button, Form, Input, InputNumber, message, Modal, Popconfirm, Select } from '@/ui/controls'
+import { healthApi, type HealthSample, type HealthSubject } from '@/modules/health/api'
+import { MPage, MPermissionButton, MSearchForm, PageTable } from '@/ui'
 
 const METRICS = [
   { value: 'WEIGHT', label: '体重 WEIGHT' },
@@ -25,67 +17,46 @@ const METRICS = [
   { value: 'STRESS', label: '压力 STRESS' },
   { value: 'BLOOD_PRESSURE_SYS', label: '收缩压' },
   { value: 'BLOOD_PRESSURE_DIA', label: '舒张压' },
-  { value: 'BLOOD_GLUCOSE', label: '血糖' },
-];
+  { value: 'BLOOD_GLUCOSE', label: '血糖' }
+]
 
 function toLocalInputValue(d = new Date()) {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
 function toIso(local: string) {
-  const t = Date.parse(local);
-  return Number.isNaN(t) ? new Date().toISOString() : new Date(t).toISOString();
+  const t = Date.parse(local)
+  return Number.isNaN(t) ? new Date().toISOString() : new Date(t).toISOString()
 }
 
 /**
  * 健康采样列表与手动录入。
  */
 export default function HealthSamplesPage() {
-  const [loading, setLoading] = useState(false);
-  const [rows, setRows] = useState<HealthSample[]>([]);
-  const [subjects, setSubjects] = useState<HealthSubject[]>([]);
-  const [subjectId, setSubjectId] = useState<string | undefined>();
-  const [metricCode, setMetricCode] = useState<string | undefined>();
-  const [open, setOpen] = useState(false);
-  const [form] = Form.useForm();
+  const { loading, data: rows, search, pagination, fetchData } = useServerPage(healthApi.pageSamples, {})
+  const { submitting, run } = useSubmitting()
+  const canDelete = usePermissionStore((s) => s.hasPermission('health:sample:delete'))
+  const [subjects, setSubjects] = useState<HealthSubject[]>([])
+  const [subjectId, setSubjectId] = useState<string | undefined>()
+  const [open, setOpen] = useState(false)
+  const [form] = Form.useForm()
 
   const fetchSubjects = useCallback(async () => {
     try {
-      setSubjects(await healthApi.listSubjects());
+      setSubjects(await healthApi.listSubjects())
     } catch {
-      setSubjects([]);
+      setSubjects([])
     }
-  }, []);
-
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    try {
-      setRows(
-        await healthApi.listSamples({
-          subjectId,
-          metricCode,
-          limit: 100,
-        }),
-      );
-    } catch (err) {
-      setRows([]);
-      message.error(err instanceof Error ? err.message : '加载失败');
-    } finally {
-      setLoading(false);
-    }
-  }, [subjectId, metricCode]);
+  }, [])
 
   useEffect(() => {
-    void fetchSubjects();
-  }, [fetchSubjects]);
-
-  useEffect(() => {
-    void fetchData();
-  }, [fetchData]);
+    void fetchSubjects()
+  }, [fetchSubjects])
 
   const onSave = async () => {
-    const values = await form.validateFields();
+    const values = await form.validateFields().catch(() => null)
+    if (!values) return
     try {
       await healthApi.createSample({
         subjectId: values.subjectId,
@@ -93,104 +64,115 @@ export default function HealthSamplesPage() {
         valueNum: values.valueNum,
         unit: values.unit,
         measuredTime: toIso(values.measuredTime),
-        quality: values.quality || 'NORMAL',
-      });
-      message.success('已录入');
-      setOpen(false);
-      form.resetFields();
-      await fetchData();
+        quality: values.quality || 'NORMAL'
+      })
+      message.success('已录入')
+      setOpen(false)
+      form.resetFields()
+      await fetchData()
     } catch (err) {
-      message.error(err instanceof Error ? err.message : '录入失败');
+      message.error(err instanceof Error ? err.message : '录入失败')
     }
-  };
+  }
 
   const onRemove = async (id: string) => {
     try {
-      await healthApi.removeSample(id);
-      message.success('已删除');
-      await fetchData();
+      await healthApi.removeSample(id)
+      message.success('已删除')
+      await fetchData()
     } catch (err) {
-      message.error(err instanceof Error ? err.message : '删除失败');
+      message.error(err instanceof Error ? err.message : '删除失败')
     }
-  };
+  }
 
-  const subjectName = (id: string) =>
-    subjects.find((s) => s.id === id)?.displayName || id;
+  const subjectName = (id: string) => subjects.find((s) => s.id === id)?.displayName || id
 
   return (
-    <div className="ck-page">
-      <PageHeader title="健康采样" />
-<Space style={{ marginBottom: 16 }} wrap>
-        <Select
-          allowClear
-          placeholder="主体"
-          style={{ width: 180 }}
-          value={subjectId}
-          onChange={setSubjectId}
-          options={subjects.map((s) => ({ value: s.id, label: s.displayName }))}
-        />
-        <Select
-          allowClear
-          placeholder="指标"
-          style={{ width: 200 }}
-          value={metricCode}
-          onChange={setMetricCode}
-          options={METRICS}
-        />
-        <Button onClick={() => void fetchData()}>查询</Button>
-        <Button
-          type="primary"
-          onClick={() => {
-            form.setFieldsValue({
-              subjectId,
-              measuredTime: toLocalInputValue(),
-              quality: 'NORMAL',
-            });
-            setOpen(true);
-          }}
-        >
-          手动录入
-        </Button>
-      </Space>
-      <Table
+    <MPage title="健康采样">
+      <MSearchForm
+        loading={loading}
+        fields={[
+          {
+            name: 'subjectId',
+            label: '主体',
+            element: <Select allowClear options={subjects.map((s) => ({ value: s.id, label: s.displayName }))} />
+          },
+          { name: 'metricCode', label: '指标', element: <Select allowClear options={METRICS} /> }
+        ]}
+        onSearch={(values) => {
+          const id = values.subjectId as string | undefined
+          setSubjectId(id)
+          search({ subjectId: id, metricCode: values.metricCode as string | undefined })
+        }}
+      />
+      <PageTable<HealthSample>
+        title="健康采样"
+        extra={
+          <>
+            <MPermissionButton
+              permission="health:sample:create"
+              type="primary"
+              onClick={() => {
+                form.setFieldsValue({
+                  subjectId,
+                  measuredTime: toLocalInputValue(),
+                  quality: 'NORMAL'
+                })
+                setOpen(true)
+              }}
+            >
+              手动录入
+            </MPermissionButton>
+            <Button loading={loading} onClick={fetchData}>
+              刷新
+            </Button>
+          </>
+        }
         rowKey="id"
         loading={loading}
         dataSource={rows}
-        pagination={{ pageSize: 10 }}
+        pagination={pagination}
         columns={[
           {
             title: '主体',
             dataIndex: 'subjectId',
-            render: (id: string) => subjectName(id),
+            render: (id: string) => subjectName(id)
           },
           { title: '指标', dataIndex: 'metricCode', width: 160 },
           {
             title: '数值',
             dataIndex: 'valueNum',
             width: 100,
-            render: (v: number, row) => `${v ?? '-'}${row.unit ? ` ${row.unit}` : ''}`,
+            render: (v: number, row) => `${v ?? '-'}${row.unit ? ` ${row.unit}` : ''}`
           },
           { title: '数据源', dataIndex: 'providerCode', width: 100 },
           { title: '质量', dataIndex: 'quality', width: 100 },
-          { title: '测量时间', dataIndex: 'measuredTime', width: 200 },
+          {
+            title: '测量时间',
+            dataIndex: 'measuredTime',
+            width: 200,
+            render: (value: string) => (value ? new Date(value).toLocaleString('zh-CN') : '—')
+          },
           {
             title: '操作',
             width: 90,
-            render: (_, row) => (
-              <Popconfirm title="确认删除？" onConfirm={() => void onRemove(row.id)}>
-                <Button type="link" size="small" danger>
-                  删除
-                </Button>
-              </Popconfirm>
-            ),
-          },
+            render: (_, row) =>
+              canDelete && (
+                <Popconfirm title="确认删除？" onConfirm={() => run(() => onRemove(row.id))}>
+                  <Button type="link" size="small" danger>
+                    删除
+                  </Button>
+                </Popconfirm>
+              )
+          }
         ]}
       />
       <Modal
         title="手动录入采样"
         open={open}
         onCancel={() => setOpen(false)}
-        onOk={() => void onSave()}
+        confirmLoading={submitting}
+        onOk={() => void run(onSave)}
         destroyOnClose
       >
         <Form form={form} layout="vertical">
@@ -214,12 +196,12 @@ export default function HealthSamplesPage() {
               options={[
                 { value: 'NORMAL', label: 'NORMAL' },
                 { value: 'ESTIMATED', label: 'ESTIMATED' },
-                { value: 'SUSPECT', label: 'SUSPECT' },
+                { value: 'SUSPECT', label: 'SUSPECT' }
               ]}
             />
           </Form.Item>
         </Form>
       </Modal>
-    </div>
-  );
+    </MPage>
+  )
 }

@@ -1,14 +1,14 @@
-import {get, post} from '@/api/request'
+import { get, post } from '@/api/request'
 import type {
-    CookingDishSnapshot,
-    CookingTask,
-    CookingTaskStatus,
-    CookingTaskStepState,
-    DishTimerType,
-    PageResult
+  CookingDishSnapshot,
+  CookingTask,
+  CookingTaskStatus,
+  CookingTaskStepState,
+  DishTimerType,
+  PageResult
 } from '@/types'
-import {pageRecords} from '@/types'
-import {asId, asOptionalId} from '@/utils/id'
+import { pageRecords } from '@/types'
+import { asId, asOptionalId } from '@/utils/id'
 
 const TASK_URL = '/api/cooking-tasks'
 
@@ -157,9 +157,7 @@ function mapTask(raw: CookingTaskRaw): CookingTask {
   }
 }
 
-export async function fetchCookingTasks(
-  params?: CookingTaskPageParams
-): Promise<PageResult<CookingTask>> {
+export async function fetchCookingTasks(params?: CookingTaskPageParams): Promise<PageResult<CookingTask>> {
   const page = await get<PageResult<CookingTaskRaw>>(TASK_URL, {
     page: params?.page ?? 1,
     rows: params?.rows ?? 20,
@@ -219,9 +217,7 @@ export async function cancelCookingTask(id: string): Promise<void> {
   await post(`${TASK_URL}/${asId(id)}/cancel`)
 }
 
-const STEP_ACTIONS = ['start', 'pause', 'resume', 'complete', 'undo'] as const
-
-export type CookingStepAction = (typeof STEP_ACTIONS)[number]
+export type CookingStepAction = 'start' | 'pause' | 'resume' | 'complete' | 'undo'
 
 /** 步骤动作：服务端返回最新任务详情，便于流程页一次性刷新 */
 export async function operateCookingStep(
@@ -229,8 +225,6 @@ export async function operateCookingStep(
   stepOrder: number,
   action: CookingStepAction
 ): Promise<CookingTask> {
-  const raw = await post<CookingTaskRaw>(
-    `${TASK_URL}/${asId(id)}/steps/${stepOrder}/${action}`
-  )
+  const raw = await post<CookingTaskRaw>(`${TASK_URL}/${asId(id)}/steps/${stepOrder}/${action}`)
   return mapTask(raw)
 }

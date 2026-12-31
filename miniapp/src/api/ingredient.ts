@@ -1,5 +1,5 @@
-import {del, get, post, put} from '@/api/request'
-import {asId} from '@/utils/id'
+import { del, get, post, put } from '@/api/request'
+import { asId } from '@/utils/id'
 
 export interface IngredientInput {
   name: string
@@ -29,12 +29,12 @@ export function ingredientLoadHint(error: unknown): string {
 }
 
 export async function fetchIngredients(): Promise<Ingredient[]> {
-  const rows = await get<Ingredient[]>(path, undefined, {showError: false})
-  return rows.map(row => ({...row, id: asId(row.id), kitchenId: asId(row.kitchenId)}))
+  const rows = await get<Ingredient[]>(path, undefined, { showError: false })
+  return rows.map((row) => ({ ...row, id: asId(row.id), kitchenId: asId(row.kitchenId) }))
 }
 
 export function saveIngredient(item: IngredientInput, id?: string) {
-  return id ? put<void>(`${path}/${id}`, {...item}) : post<void>(path, {...item})
+  return id ? put<void>(`${path}/${id}`, { ...item }) : post<void>(path, { ...item })
 }
 
 export function deleteIngredient(id: string) {
