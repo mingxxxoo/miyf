@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+    <title>XH · miyf 管理后台</title>
+    <path fill="#AD493A" d="M4 23Q2 2 8 2Q12 1 23 10Q32 8 41 10Q52 1 56 2Q62 2 60 23
+    C70 51 55 62 32 62S-6 51 4 23Z"/>
+    <path fill="#FFACA4" d="M9 16 8 7 17 13ZM55 16 56 7 47 13Z"/>
+    <g fill="none" stroke-linecap="round">
+        <path stroke="#FFF7E6" stroke-width="7" d="M11 21Q18 33 26 40M26 20Q19 28 11 41"/>
+        <path stroke="#FFE09B" stroke-width="7" d="M38 20 37 41M52 21 53 40M38 31Q45 29 52 30"/>
+        <path stroke="#FFA2A6" stroke-width="5" d="M13 49h5M46 49h5"/>
+        <path stroke="#FFF7E6" stroke-width="3" d="M25 49q3 6 7 0 4 6 7 0"/>
+    </g>
+</svg>
