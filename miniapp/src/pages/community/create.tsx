@@ -1,4 +1,4 @@
-import { Image, Input, Text, Textarea, View } from '@tarojs/components'
+import { Image, Input, Switch, Text, Textarea, View } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { useRef, useState } from 'react'
 import { publishPost, uploadPostImage } from '@/api/community'
@@ -12,6 +12,7 @@ export default function CreatePostPage() {
   const [content, setContent] = useState('')
   const [paths, setPaths] = useState<string[]>([])
   const [dish, setDish] = useState<DishTemplate>()
+  const [shareRecipe, setShareRecipe] = useState(false)
   const [picker, setPicker] = useState(false)
   const [keyword, setKeyword] = useState('')
   const [choices, setChoices] = useState<DishTemplate[]>([])
@@ -96,7 +97,7 @@ export default function CreatePostPage() {
         ids.push(id)
         setUploaded(ids.length)
       }
-      await publishPost(content.trim(), ids, dish?.id)
+      await publishPost(content.trim(), ids, dish?.id, !!dish && shareRecipe)
     } catch (err) {
       submitting.current = false
       setSending(false)
@@ -165,9 +166,33 @@ export default function CreatePostPage() {
         >
           {dish ? '已关联 · ' + dish.name : picker ? '收起菜品列表' : '＋ 关联菜品（可选）'}
         </View>
-        {dish && !sending && (
-          <View className="circle__delete" onClick={() => setDish(undefined)}>
-            取消关联
+        {dish && (
+          <View className="circle__comments">
+            <View className="circle__row">
+              <Text className="circle__author circle__name">一起分享做法</Text>
+              <Switch
+                color="#21563f"
+                disabled={sending}
+                checked={shareRecipe}
+                onChange={(e) => setShareRecipe(e.detail.value)}
+              />
+            </View>
+            <View className="circle__date">
+              {shareRecipe
+                ? '圈子里的所有用户都能看到发布时的食材、用量和文字步骤。之后修改菜谱不会更新这条动态。'
+                : '当前只分享菜名。开启后，厨房外的圈子用户也能查看做法。'}
+            </View>
+            {!sending && (
+              <View
+                className="circle__toggle"
+                onClick={() => {
+                  setDish(undefined)
+                  setShareRecipe(false)
+                }}
+              >
+                取消关联
+              </View>
+            )}
           </View>
         )}
         {picker && !sending && (
@@ -195,6 +220,7 @@ export default function CreatePostPage() {
                 key={item.id}
                 onClick={() => {
                   setDish(item)
+                  setShareRecipe(false)
                   setPicker(false)
                 }}
               >

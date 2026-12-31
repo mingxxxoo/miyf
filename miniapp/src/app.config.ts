@@ -26,6 +26,7 @@ export default defineAppConfig({
     'pages/order/index',
     'pages/order/detail',
     'pages/community/index',
+    'pages/community/detail',
     'pages/community/create',
     'pages/comment/create',
     'pages/health/index',

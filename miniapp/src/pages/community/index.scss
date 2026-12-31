@@ -1,3 +1,21 @@
+@keyframes circle-pop {
+  0% { transform: scale(.7); }
+  45% { transform: scale(1.45) rotate(-12deg); }
+  75% { transform: scale(.92) rotate(6deg); }
+  100% { transform: scale(1); }
+}
+
+@keyframes circle-spark {
+  from { opacity: 0; transform: translateY(0) scale(.5); }
+  30% { opacity: 1; }
+  to { opacity: 0; transform: translateY(-70px) scale(1.2) rotate(-10deg); }
+}
+
+@keyframes circle-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 .circle {
   box-sizing: border-box;
   min-height: 100vh;
@@ -101,15 +119,61 @@
     font-weight: 600;
   }
 
+  &__recipe {
+    border-top: 1px solid #efd9bd;
+    padding-top: 18px;
+    color: #493b30;
+    font-weight: 400;
+    line-height: 1.85;
+  }
+
   &__actions {
     justify-content: flex-end;
     margin: 16px 0 -14px;
-    gap: 40px;
+    gap: 18px;
     color: #53635b;
     font-size: 27px;
-    text { padding: 16px 4px; }
   }
 
+  &__pill {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 22px;
+    height: 68px;
+    border-radius: 36px;
+    background: #f5f6f1;
+    transition: background .2s, transform .15s;
+    &:active { transform: scale(.94); }
+    &.is-liked { background: #ffedf1; color: #c63758; }
+    &.is-open { background: #e4efe5; color: #164932; }
+  }
+  &__bubble {
+    font-size: 18px;
+    line-height: 22px;
+    padding: 0 5px;
+    border: 2px solid currentColor;
+    border-radius: 14px 14px 14px 3px;
+  }
+  &__pop { animation: circle-pop .42s ease-out; }
+  &__spark {
+    position: absolute;
+    left: 0;
+    top: 0;
+    pointer-events: none;
+    opacity: 0;
+    animation: circle-spark .7s ease-out;
+  }
+  &__comments, &__thread, &__reply { animation: circle-in .23s ease-out; }
+  &__thread {
+    margin-left: 18px;
+    padding: 16px;
+    border-left: 5px solid #ffcf9a;
+    border-radius: 14px;
+    background: #fff9ef;
+  }
+  &__toggle { display: inline-block; padding: 12px 12px 12px 0; color: #a14327; font-size: 24px; }
   .is-hot { color: #a14327; font-weight: 700; }
   &__comments { background: #f5f6f1; padding: 20px; border-radius: 18px; margin-top: 20px; font-size: 26px; }
   &__reply {
