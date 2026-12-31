@@ -12,6 +12,13 @@
 
     <select id="selectAdminPage" resultType="cn.miyf.kitchen.bean.entity.KitchenEntity">
         SELECT id, owner_user_id, org_unit_id, name, intro, cover_image, status, create_time, last_modify_time
+        /* @pageKeys */
+        <include refid="adminFrom"/>
+        ORDER BY last_modify_time DESC, id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <sql id="adminFrom">
         FROM kitchen
         WHERE 1 = 1
           <if test="keyword != null and keyword != ''">
@@ -20,8 +27,13 @@
           <if test="status != null and status != ''">
               AND status = #{status}
           </if>
-        ORDER BY last_modify_time DESC
-        LIMIT #{limit} OFFSET #{offset}
+    </sql>
+
+    <select id="exportRows" resultType="map" fetchSize="500" resultSetType="FORWARD_ONLY" useCache="false">
+        SELECT name AS "厨房名称", owner_user_id AS "负责人编号", intro AS "简介", status AS "状态", create_time AS "创建时间"
+        <include refid="adminFrom"/>
+        <include refid="cn.miyf.kitchen.repository.OrderRepository.selectedRows"/>
+        ORDER BY last_modify_time DESC, id DESC
     </select>
 
     <select id="countAdminPage" resultType="long">

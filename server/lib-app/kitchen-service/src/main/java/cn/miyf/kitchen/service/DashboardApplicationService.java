@@ -1,7 +1,7 @@
 package cn.miyf.kitchen.service;
 
+import cn.miyf.common.ErrorCode;
 import cn.miyf.kitchen.bean.model.DailyCount;
-import cn.miyf.kitchen.bean.model.NameCount;
 import cn.miyf.kitchen.bean.model.RatingCount;
 import cn.miyf.kitchen.bean.vo.DashboardStatsVo;
 import cn.miyf.kitchen.repository.CommentRepository;
@@ -46,27 +46,41 @@ public class DashboardApplicationService extends BaseApplicationService {
      * @history 1.00 2026-09-05 XieMingJie Created.
      */
     public DashboardStatsVo stats() {
+        return stats(7);
+    }
+
+    /**
+     * 按上海自然日汇总本期及紧邻的上一周期，补齐没有预约的日期。
+     * @param days 周期天数
+     * @return 运营概览
+     */
+    public DashboardStatsVo stats(int days) {
+        requireTrue(days == 7 || days == 14 || days == 30, ErrorCode.BAD_REQUEST, "仅支持7、14、30天");
         LocalDate today = LocalDate.now(ZONE);
         Instant todayStart = today.atStartOfDay(ZONE).toInstant();
-        Instant weekStart = today.minusDays(6).atStartOfDay(ZONE).toInstant();
+        Instant periodStart = today.minusDays(days - 1L).atStartOfDay(ZONE).toInstant();
+        Instant previousStart = today.minusDays(2L * days - 1).atStartOfDay(ZONE).toInstant();
 
-        List<String> last7Days = new ArrayList<>(7);
-        for (int i = 6; i >= 0; i--) {
-            last7Days.add(today.minusDays(i).format(DAY_LABEL));
-        }
-
-        Map<String, Long> trendMap = toCountMap(mapDaily(orderRepository.countDailySince(weekStart)));
-        Map<String, Long> activityMap = toCountMap(mapDaily(orderRepository.countActiveUsersDailySince(weekStart)));
+        Map<String, Long> trendMap = toCountMap(mapDaily(orderRepository.countDailySince(previousStart)));
+        Map<String, Long> activityMap = toCountMap(mapDaily(orderRepository.countActiveUsersDailySince(periodStart)));
+        var totals = orderRepository.dashboardTotals();
+        List<DashboardStatsVo.TrendPoint> previous = new ArrayList<>();
 
         List<DashboardStatsVo.TrendPoint> trend = new ArrayList<>();
         List<DashboardStatsVo.ActivityPoint> activity = new ArrayList<>();
-        for (String day : last7Days) {
+        for (int i = days - 1; i >= 0; i--) {
+            String day = today.minusDays(i).format(DAY_LABEL);
+            String prior = today.minusDays(i + days).format(DAY_LABEL);
+            previous.add(new DashboardStatsVo.TrendPoint(prior, trendMap.getOrDefault(prior, 0L)));
             trend.add(new DashboardStatsVo.TrendPoint(day, trendMap.getOrDefault(day, 0L)));
             activity.add(new DashboardStatsVo.ActivityPoint(day, activityMap.getOrDefault(day, 0L)));
         }
 
-        List<DashboardStatsVo.HotDishPoint> hotDishes = mapNameCount(orderRepository.hotDishesSince(weekStart, 8)).stream()
-                .map(h -> new DashboardStatsVo.HotDishPoint(h.name(), h.count()))
+        List<DashboardStatsVo.HotDishPoint> hotDishes = orderRepository.hotDishesSince(periodStart, 5).stream()
+                .map(h -> new DashboardStatsVo.HotDishPoint().setName((String) h.get("name"))
+                        .setDishId(String.valueOf(h.get("dish_id"))).setCoverImage((String) h.get("cover_image"))
+                        .setRating(h.get("rating") == null ? null : new java.math.BigDecimal(h.get("rating").toString()))
+                        .setCount(((Number) h.get("cnt")).longValue()))
                 .toList();
 
         List<DashboardStatsVo.RatingPoint> ratings = ratingDistribution().stream()
@@ -74,6 +88,10 @@ public class DashboardApplicationService extends BaseApplicationService {
                 .toList();
 
         return new DashboardStatsVo()
+                .setTotalUsers(totals.get("users"))
+                .setTotalDishes(totals.get("dishes"))
+                .setPendingReviews(totals.get("pending"))
+                .setPreviousTrend(previous)
                 .setUserCount(userRepository.countActive())
                 .setTodayOrders(orderRepository.countSince(todayStart))
                 .setDishCount(dishRepository.countOnSale())
@@ -107,18 +125,6 @@ public class DashboardApplicationService extends BaseApplicationService {
             Object cnt = row.get("cnt");
             if (label != null && cnt instanceof Number number) {
                 list.add(new DailyCount(String.valueOf(label), number.longValue()));
-            }
-        }
-        return list;
-    }
-
-    private static List<NameCount> mapNameCount(List<Map<String, Object>> rows) {
-        List<NameCount> list = new ArrayList<>();
-        for (Map<String, Object> row : rows) {
-            Object name = row.get("name");
-            Object cnt = row.get("cnt");
-            if (name != null && cnt instanceof Number number) {
-                list.add(new NameCount(String.valueOf(name), number.longValue()));
             }
         }
         return list;

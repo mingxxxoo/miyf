@@ -3,6 +3,13 @@
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <!-- IAM 用户 SQL @author XieMingJie @since 2026-09-05 -->
 <mapper namespace="cn.miyf.auth.repository.mapper.SysUserMapper">
+    <select id="scanRoleUsers" resultType="cn.miyf.auth.bean.entity.SysUserEntity"
+            fetchSize="500" resultSetType="FORWARD_ONLY" useCache="false">
+        SELECT u.id, u.org_unit_id, u.username, u.nickname, u.status
+        FROM sys_user u
+        WHERE EXISTS (SELECT 1 FROM sys_user_role r WHERE r.user_id=u.id AND r.role_id=#{roleId})
+        ORDER BY u.id
+    </select>
 
     <select id="selectByUsername" resultType="cn.miyf.auth.bean.entity.SysUserEntity">
         SELECT id, org_unit_id, username, password_hash, nickname, status,

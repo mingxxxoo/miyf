@@ -31,5 +31,7 @@ public class HealthOverviewVo {
     private boolean enabled;
     private long subjectCount;
     private long sampleCount;
+    @Schema(description = "近60天按上海自然日聚合的可见采样数")
+    private List<java.util.Map<String, Object>> dailySamples;
     private List<HealthProviderVo> providers;
 }

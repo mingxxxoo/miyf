@@ -2,7 +2,6 @@ package cn.miyf.permission.security;
 
 import cn.miyf.auth.security.AppUserAuthAuthorityLoader;
 import cn.miyf.auth.security.DataScope;
-import cn.miyf.permission.bean.entity.SysPermissionEntity;
 import cn.miyf.permission.bean.entity.SysRoleEntity;
 import cn.miyf.permission.repository.mapper.SysPermissionMapper;
 import cn.miyf.permission.repository.mapper.SysRoleMapper;
@@ -43,18 +42,7 @@ public class AppUserAuthAuthorityLoaderImpl implements AppUserAuthAuthorityLoade
 
     @Override
     public List<String> loadDefaultPermissionCodes() {
-        Set<String> codes = new LinkedHashSet<>();
-        for (SysRoleEntity role : listDefaultRoles()) {
-            if (role.getId() == null) {
-                continue;
-            }
-            for (SysPermissionEntity perm : sysPermissionMapper.findByRoleId(role.getId())) {
-                if (perm.getCode() != null && !perm.getCode().isBlank()) {
-                    codes.add(perm.getCode());
-                }
-            }
-        }
-        return new ArrayList<>(codes);
+        return sysPermissionMapper.findDefaultPermissionCodes();
     }
 
     @Override

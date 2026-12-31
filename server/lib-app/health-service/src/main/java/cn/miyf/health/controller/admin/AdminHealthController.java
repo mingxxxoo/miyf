@@ -2,6 +2,7 @@ package cn.miyf.health.controller.admin;
 
 import cn.miyf.auth.security.MiyfPermission;
 import cn.miyf.common.ApiResult;
+import cn.miyf.common.PageResult;
 import cn.miyf.health.bean.dto.HealthProviderBindingSaveDto;
 import cn.miyf.health.bean.dto.HealthSampleSaveDto;
 import cn.miyf.health.bean.dto.HealthSubjectSaveDto;
@@ -125,6 +126,22 @@ public class AdminHealthController {
     }
 
     /**
+     * 分页查询管理员可维护的健康主体，选择器仍使用原列表接口。
+     *
+     * @param keyword 姓名或备注
+     * @param page 页码
+     * @param rows 每页条数
+     * @return 主体分页
+     */
+    @Operation(summary = "分页查询健康主体")
+    @MiyfPermission(code = "health:subject:list")
+    @GetMapping("/subjects/page")
+    public ApiResult<PageResult<HealthSubjectVo>> pageSubjects(@RequestParam(required = false) String keyword,
+            @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "10") int rows) {
+        return ApiResult.ok(healthCrudApplicationService.pageSubjects(keyword, page, rows));
+    }
+
+    /**
      * 创建健康主体。
      *
      * @param dto 主体保存请求
@@ -239,6 +256,24 @@ public class AdminHealthController {
             @RequestParam(required = false) String metricCode,
             @RequestParam(required = false) Integer limit) {
         return ApiResult.ok(healthCrudApplicationService.listSamples(subjectId, metricCode, limit));
+    }
+
+    /**
+     * 分页浏览可访问的采样记录，避免维护列表受最近采样条数上限截断。
+     *
+     * @param subjectId 可选主体
+     * @param metricCode 可选指标
+     * @param page 页码
+     * @param rows 每页条数
+     * @return 采样分页
+     */
+    @Operation(summary = "分页查询健康采样")
+    @MiyfPermission(code = "health:sample:list")
+    @GetMapping("/samples/page")
+    public ApiResult<PageResult<HealthSampleVo>> pageSamples(@RequestParam(required = false) Long subjectId,
+            @RequestParam(required = false) String metricCode, @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int rows) {
+        return ApiResult.ok(healthCrudApplicationService.pageSamples(subjectId, metricCode, page, rows));
     }
 
     /**

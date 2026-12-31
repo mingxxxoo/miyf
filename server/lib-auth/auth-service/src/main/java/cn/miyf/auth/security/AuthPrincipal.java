@@ -20,6 +20,7 @@ public class AuthPrincipal implements UserDetails {
     private final String username;
     private final PrincipalType type;
     private final List<String> permissions;
+    private final List<String> roleCodes;
     private final boolean enabled;
     private final Long orgUnitId;
     private final DataScope dataScope;
@@ -50,6 +51,13 @@ public class AuthPrincipal implements UserDetails {
                          boolean enabled,
                          Long orgUnitId,
                          DataScope dataScope) {
+        this(id, username, type, permissions, enabled, orgUnitId, dataScope, List.of());
+    }
+
+    /** 请求级身份包含实时角色，避免查询当前管理员时再次读取授权。 */
+    public AuthPrincipal(Long id, String username, PrincipalType type, List<String> permissions,
+                         boolean enabled, Long orgUnitId, DataScope dataScope, List<String> roleCodes) {
+        this.roleCodes = List.copyOf(roleCodes);
         this.id = id;
         this.username = username;
         this.type = type;
@@ -69,6 +77,10 @@ public class AuthPrincipal implements UserDetails {
 
     public List<String> getPermissions() {
         return permissions;
+    }
+
+    public List<String> getRoleCodes() {
+        return roleCodes;
     }
 
     public Long getOrgUnitId() {

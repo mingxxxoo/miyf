@@ -71,6 +71,8 @@ public interface OrderRepository extends BaseMapper<OrderEntity> {
      * @history 1.00 2026-09-04 XieMingJie Created.
      */
     List<OrderEntity> selectAdminPage(@Param("status") String status,
+                                      @Param("keyword") String keyword,
+                                      @Param("kitchenId") Long kitchenId,
                                       @Param("orderNo") String orderNo,
                                       @Param("userId") Long userId,
                                       @Param("offset") long offset,
@@ -86,6 +88,8 @@ public interface OrderRepository extends BaseMapper<OrderEntity> {
      * @history 1.00 2026-09-04 XieMingJie Created.
      */
     long countAdminPage(@Param("status") String status,
+                        @Param("keyword") String keyword,
+                        @Param("kitchenId") Long kitchenId,
                         @Param("orderNo") String orderNo,
                         @Param("userId") Long userId);
 
@@ -143,6 +147,9 @@ public interface OrderRepository extends BaseMapper<OrderEntity> {
      * @history 1.00 2026-09-05 XieMingJie Created.
      */
     List<Map<String, Object>> hotDishesSince(@Param("since") Instant since, @Param("limit") int limit);
+
+    /** 汇总全量用户、菜品与等待审核的评价，保留原启用和在售统计。 */
+    Map<String, Long> dashboardTotals();
 
     long countOpenByKitchenAndUser(@Param("kitchenId") Long kitchenId, @Param("userId") Long userId);
 

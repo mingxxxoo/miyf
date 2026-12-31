@@ -17,7 +17,7 @@
         UPDATE kitchen_comment
         SET status = #{status},
             last_modify_time = NOW()
-        WHERE id = #{id}
+        WHERE id = #{id} AND status = #{expected}
     </update>
 
     <select id="selectByDishPage" resultType="cn.miyf.kitchen.bean.entity.CommentEntity">
@@ -54,19 +54,32 @@ WHERE dish_id = #{dishId}
 
     <select id="selectAdminPage" resultType="cn.miyf.kitchen.bean.entity.CommentEntity">
         SELECT id, user_id, dish_id, order_id, rating, content, status, create_time, last_modify_time
+        /* @pageKeys */
+        <include refid="adminFrom"/>
+        /* @conditionSql */
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <sql id="adminFrom">
         FROM kitchen_comment
         WHERE 1 = 1
           <if test="dishId != null">
               AND dish_id = #{dishId}
           </if>
           <if test="status != null and status != ''">
-              AND status = #{status}
+              AND (status = #{status} OR (#{status} = 'PROCESSED' AND status IN ('NORMAL', 'HIDDEN')))
           </if>
           <if test="rating != null">
               AND rating = #{rating}
           </if>
-        /* @conditionSql */
-        LIMIT #{limit} OFFSET #{offset}
+    </sql>
+
+    <select id="exportRows" resultType="map" fetchSize="500" resultSetType="FORWARD_ONLY" useCache="false">
+        SELECT coalesce((SELECT name FROM dish WHERE id=kitchen_comment.dish_id),dish_id::text) AS "菜品",
+               rating AS "评分", status AS "状态", create_time AS "时间"
+        <include refid="adminFrom"/>
+        <include refid="cn.miyf.kitchen.repository.OrderRepository.selectedRows"/>
+        ORDER BY create_time DESC, id DESC
     </select>
 
     <select id="countAdminPage" resultType="long">
@@ -77,7 +90,7 @@ WHERE dish_id = #{dishId}
               AND dish_id = #{dishId}
           </if>
           <if test="status != null and status != ''">
-              AND status = #{status}
+              AND (status = #{status} OR (#{status} = 'PROCESSED' AND status IN ('NORMAL', 'HIDDEN')))
           </if>
           <if test="rating != null">
               AND rating = #{rating}

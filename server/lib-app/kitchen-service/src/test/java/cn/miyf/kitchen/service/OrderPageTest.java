@@ -57,7 +57,7 @@ class OrderPageTest {
         DishEntity dish = new DishEntity();
         dish.setId(3L);
         dish.setCoverImage("cover");
-        when(orders.selectAdminPage(any(), any(), any(), anyLong(), anyLong())).thenReturn(List.of(first, second));
+        when(orders.selectAdminPage(any(), any(), any(), any(), any(), anyLong(), anyLong())).thenReturn(List.of(first, second));
         when(items.selectList(any())).thenReturn(List.of(
                 new OrderItemEntity().setOrderId(1L).setDishId(3L).setQuantity(1),
                 new OrderItemEntity().setOrderId(2L).setDishId(3L).setQuantity(2)));

@@ -55,6 +55,9 @@ public class CommentVo extends BaseVo {
     @Schema(description = "菜品 ID", type = "string")
     private Long dishId;
 
+    @Schema(description = "管理端评价列表菜品名称")
+    private String dishName;
+
     @JsonSerialize(using = ToStringSerializer.class)
     @Schema(description = "预约单 ID", type = "string")
     private Long orderId;

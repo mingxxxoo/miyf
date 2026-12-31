@@ -23,6 +23,33 @@ public final class ConditionSqlRewriter {
      */
     public static final String ORDER_MARKER = "/* @conditionSql */";
 
+    /** 仅供按单表主键分页的 Mapper 在 FROM 前显式声明。 */
+    public static final String PAGE_KEYS = "/* @pageKeys */";
+    private static final Pattern PAGE_SOURCE = Pattern.compile(
+            "(?is)^\\s*(FROM\\s+\\w+(?:\\.\\w+)?(?:\\s+\\w+)?)\\s+(WHERE\\s+.+)\\s+"
+                    + "(ORDER\\s+BY\\s+[\\w.,\\s]+?)\\s+(LIMIT\\s+\\?\\s+OFFSET\\s+\\?)\\s*$");
+
+    /**
+     * 深页先在有序索引上定位主键，再读取本页明细。保留原占位符顺序和外层排序。
+     * 仅适用于主键为 id、投影与排序均无绑定参数的单表查询，其他语句保持原样。
+     */
+    public static String pageKeys(String sql, Object parameters) {
+        int marker = sql.indexOf(PAGE_KEYS);
+        if (marker < 0 || !(parameters instanceof java.util.Map<?, ?> args)
+                || !args.containsKey("offset") || !(args.get("offset") instanceof Number offset)
+                || offset.longValue() < 10000) {
+            return sql;
+        }
+        String projection = sql.substring(0, marker);
+        Matcher match = PAGE_SOURCE.matcher(sql.substring(marker + PAGE_KEYS.length()));
+        if (projection.contains("?") || !match.matches()) return sql;
+        String source = match.group(1);
+        String order = match.group(3);
+        return "WITH page_ids AS MATERIALIZED (SELECT id " + source + " " + match.group(2)
+                + " " + order + " " + match.group(4) + ") " + projection + " " + source
+                + " WHERE id IN (SELECT id FROM page_ids) " + order;
+    }
+
     /**
      * Mapper XML 中放置动态聚合 SELECT 片段的标记（可选）
      */

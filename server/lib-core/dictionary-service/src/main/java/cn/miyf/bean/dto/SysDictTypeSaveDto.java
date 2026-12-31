@@ -26,6 +26,9 @@ import lombok.experimental.Accessors;
 @Schema(name = "SysDictTypeSaveDto", description = "数据字典类型保存")
 public class SysDictTypeSaveDto {
 
+    @Schema(description = "所属应用，旧客户端省略时创建全局字典")
+    private String application;
+
     @NotBlank
     @Schema(description = "字典编码")
     private String code;

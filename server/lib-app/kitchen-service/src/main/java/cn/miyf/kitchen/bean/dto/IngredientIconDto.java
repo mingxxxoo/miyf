@@ -13,7 +13,7 @@ import lombok.Setter;
 import lombok.ToString;
 import lombok.experimental.Accessors;
 
-/** 系统图标配置，图片仅引用本站上传资源，标识由服务端生成。 */
+/** 食材图标配置。新设计图提交 SVG 源码，旧客户端仍可引用已校验的本站文件。 */
 @Setter
 @Getter
 @ToString
@@ -32,4 +32,12 @@ public class IngredientIconDto {
     private Integer sortOrder;
     @NotNull
     private Boolean enabled;
+    @ToString.Exclude
+    @Size(max = 262144)
+    private String svg;
+
+    /** 兼容原有文件引用方式。 */
+    public IngredientIconDto(String iconKey, String name, String imagePath, Integer sortOrder, Boolean enabled) {
+        this(iconKey, name, imagePath, sortOrder, enabled, null);
+    }
 }

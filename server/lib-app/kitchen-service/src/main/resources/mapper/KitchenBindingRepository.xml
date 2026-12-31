@@ -78,6 +78,13 @@
 
     <select id="selectAdminPage" resultType="cn.miyf.kitchen.bean.entity.KitchenBindingEntity">
         SELECT <include refid="Cols"/>
+        /* @pageKeys */
+        <include refid="adminFrom"/>
+        ORDER BY applied_at DESC, id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <sql id="adminFrom">
         FROM kitchen_binding
         WHERE 1 = 1
           <if test="kitchenId != null">
@@ -86,8 +93,15 @@
           <if test="status != null and status != ''">
               AND status = #{status}
           </if>
-        ORDER BY applied_at DESC
-        LIMIT #{limit} OFFSET #{offset}
+    </sql>
+
+    <select id="exportRows" resultType="map" fetchSize="500" resultSetType="FORWARD_ONLY" useCache="false">
+        SELECT (SELECT nickname FROM kitchen_user WHERE id=kitchen_binding.diner_user_id) AS "用户",
+               (SELECT name FROM kitchen WHERE id=kitchen_binding.kitchen_id) AS "厨房",
+               applied_at AS "申请时间", status AS "状态"
+        <include refid="adminFrom"/>
+        <include refid="cn.miyf.kitchen.repository.OrderRepository.selectedRows"/>
+        ORDER BY applied_at DESC, id DESC
     </select>
 
     <select id="countAdminPage" resultType="long">

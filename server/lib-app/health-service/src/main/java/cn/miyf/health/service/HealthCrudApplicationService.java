@@ -6,6 +6,7 @@ import cn.miyf.auth.security.PrincipalType;
 import cn.miyf.auth.security.SecurityUtils;
 import cn.miyf.common.BusinessException;
 import cn.miyf.common.ErrorCode;
+import cn.miyf.common.PageResult;
 import cn.miyf.common.id.SnowflakeIdGenerator;
 import cn.miyf.health.bean.dto.HealthMySampleSaveDto;
 import cn.miyf.health.bean.dto.HealthProviderBindingSaveDto;
@@ -34,6 +35,7 @@ import cn.miyf.health.spi.HealthDataProviderRegistry;
 import cn.miyf.organization.service.DataScopeService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -105,7 +107,16 @@ public class HealthCrudApplicationService {
                     .in(HealthSampleEntity::getSubjectId, subjectIds));
             sampleCount = sm == null ? 0L : sm;
         }
+        // 只聚合当前可见主体，空授权不能退化为无条件查询。
+        boolean unrestricted = isUnrestricted(principal);
+        var daily = Wrappers.<HealthSampleEntity>query()
+                .select("to_char(measured_time AT TIME ZONE 'Asia/Shanghai', 'YYYY-MM-DD') AS day", "count(*) AS count")
+                .ge("measured_time", java.time.LocalDate.now(java.time.ZoneId.of("Asia/Shanghai"))
+                        .minusDays(59).atStartOfDay(java.time.ZoneId.of("Asia/Shanghai")).toInstant())
+                .in(!unrestricted && !subjectIds.isEmpty(), "subject_id", subjectIds)
+                .groupBy("day").orderByAsc("day");
         return new HealthOverviewVo()
+                .setDailySamples(!unrestricted && subjectIds.isEmpty() ? List.of() : sampleRepository.selectMaps(daily))
                 .setEnabled(healthProperties.isEnabled())
                 .setSubjectCount(subjectCount)
                 .setSampleCount(sampleCount)
@@ -130,16 +141,41 @@ public class HealthCrudApplicationService {
      * @history 1.00 2026-09-08 XieMingJie Created.
      */
     public List<HealthSubjectVo> listSubjects(String keyword) {
+        return subjectRepository.selectList(subjectQuery(keyword).last("LIMIT " + SUBJECT_LIST_MAX))
+                .stream().map(this::toSubjectVo).toList();
+    }
+
+    /**
+     * 在管理员数据范围内统计并分页，使用主键保证相同修改时间的顺序稳定。
+     *
+     * @param keyword 姓名或备注
+     * @param page 页码
+     * @param rows 每页条数
+     * @return 主体分页
+     */
+    public PageResult<HealthSubjectVo> pageSubjects(String keyword, int page, int rows) {
+        checkPage(page, rows);
+        Page<HealthSubjectEntity> result = subjectRepository.selectPage(new Page<>(page, rows),
+                subjectQuery(keyword).orderByDesc(HealthSubjectEntity::getId));
+        return PageResult.of(result.getRecords().stream().map(this::toSubjectVo).toList(), result.getTotal(), page, rows);
+    }
+
+    private void checkPage(int page, int rows) {
+        if (page < 1 || rows < 1 || rows > 100) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST);
+        }
+    }
+
+    private LambdaQueryWrapper<HealthSubjectEntity> subjectQuery(String keyword) {
         AuthPrincipal principal = dataScopeService.requireAdmin();
         LambdaQueryWrapper<HealthSubjectEntity> query = Wrappers.<HealthSubjectEntity>lambdaQuery()
                 .and(StringUtils.hasText(keyword), w -> w
                         .like(HealthSubjectEntity::getDisplayName, keyword)
                         .or()
                         .like(HealthSubjectEntity::getRemark, keyword))
-                .orderByDesc(HealthSubjectEntity::getLastModifyTime)
-                .last("LIMIT " + SUBJECT_LIST_MAX);
+                .orderByDesc(HealthSubjectEntity::getLastModifyTime);
         applySubjectDataScope(query, principal);
-        return subjectRepository.selectList(query).stream().map(this::toSubjectVo).toList();
+        return query;
     }
 
     /**
@@ -207,8 +243,29 @@ public class HealthCrudApplicationService {
      * @history 1.00 2026-09-08 XieMingJie Created.
      */
     public List<HealthSampleVo> listSamples(Long subjectId, String metricCode, Integer limit) {
-        AuthPrincipal principal = dataScopeService.requireAdmin();
         int rows = limit == null || limit < 1 ? 100 : Math.min(limit, 500);
+        return sampleRepository.selectList(sampleQuery(subjectId, metricCode).last("LIMIT " + rows))
+                .stream().map(this::toSampleVo).toList();
+    }
+
+    /**
+     * 按原有主体权限和指标条件查询采样页。
+     *
+     * @param subjectId 可选主体
+     * @param metricCode 可选指标
+     * @param page 页码
+     * @param rows 每页条数
+     * @return 采样分页
+     */
+    public PageResult<HealthSampleVo> pageSamples(Long subjectId, String metricCode, int page, int rows) {
+        checkPage(page, rows);
+        Page<HealthSampleEntity> result = sampleRepository.selectPage(new Page<>(page, rows),
+                sampleQuery(subjectId, metricCode).orderByDesc(HealthSampleEntity::getId));
+        return PageResult.of(result.getRecords().stream().map(this::toSampleVo).toList(), result.getTotal(), page, rows);
+    }
+
+    private LambdaQueryWrapper<HealthSampleEntity> sampleQuery(Long subjectId, String metricCode) {
+        AuthPrincipal principal = dataScopeService.requireAdmin();
         if (subjectId != null) {
             requireAccessibleSubject(subjectId, principal);
         }
@@ -216,16 +273,16 @@ public class HealthCrudApplicationService {
                 .eq(subjectId != null, HealthSampleEntity::getSubjectId, subjectId)
                 .eq(StringUtils.hasText(metricCode), HealthSampleEntity::getMetricCode,
                         StringUtils.hasText(metricCode) ? HealthMetricCodes.normalize(metricCode) : metricCode)
-                .orderByDesc(HealthSampleEntity::getMeasuredTime)
-                .last("LIMIT " + rows);
+                .orderByDesc(HealthSampleEntity::getMeasuredTime);
         if (subjectId == null && !isUnrestricted(principal)) {
             List<Long> allowed = listAccessibleSubjectIds(principal);
             if (allowed.isEmpty()) {
-                return List.of();
+                // 空集合不能跳过 IN 过滤，否则会泄露其他组织的记录和总数。
+                return query.apply("1 = 0");
             }
             query.in(HealthSampleEntity::getSubjectId, allowed);
         }
-        return sampleRepository.selectList(query).stream().map(this::toSampleVo).toList();
+        return query;
     }
 
     /**

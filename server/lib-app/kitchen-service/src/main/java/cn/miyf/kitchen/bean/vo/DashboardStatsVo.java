@@ -45,7 +45,16 @@ public class DashboardStatsVo extends BaseVo {
     @Schema(description = "隐藏评价数（字段名历史兼容，语义为已隐藏条数）")
     private long pendingComments;
 
-    @Schema(description = "近 7 日预约趋势")
+    @Schema(description = "全部用户数")
+    private long totalUsers;
+    @Schema(description = "全部菜品数")
+    private long totalDishes;
+    @Schema(description = "未审核评价数")
+    private long pendingReviews;
+    @Schema(description = "上一等长周期预约趋势")
+    private List<TrendPoint> previousTrend = new ArrayList<>();
+
+    @Schema(description = "本期预约趋势")
     private List<TrendPoint> reservationTrend = new ArrayList<>();
 
     @Schema(description = "热门菜品")
@@ -54,7 +63,7 @@ public class DashboardStatsVo extends BaseVo {
     @Schema(description = "评分分布")
     private List<RatingPoint> ratingDistribution = new ArrayList<>();
 
-    @Schema(description = "近 7 日活跃用户")
+    @Schema(description = "本期活跃用户")
     private List<ActivityPoint> userActivity = new ArrayList<>();
 
     /**
@@ -89,8 +98,11 @@ public class DashboardStatsVo extends BaseVo {
     public static class HotDishPoint {
         @Schema(description = "菜品名")
         private String name;
-        @Schema(description = "份数")
+        @Schema(description = "预约次数")
         private long count;
+        private String dishId;
+        private String coverImage;
+        private java.math.BigDecimal rating;
     }
 
     /**

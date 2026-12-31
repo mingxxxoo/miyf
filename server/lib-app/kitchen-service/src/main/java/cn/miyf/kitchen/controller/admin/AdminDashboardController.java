@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -37,7 +38,7 @@ public class AdminDashboardController {
     @Operation(summary = "仪表盘统计")
     @MiyfPermission(code = "iam:dashboard:view")
     @GetMapping("/stats")
-    public ApiResult<DashboardStatsVo> stats() {
-        return ApiResult.ok(dashboardApplicationService.stats());
+    public ApiResult<DashboardStatsVo> stats(@RequestParam(defaultValue = "7") int days) {
+        return ApiResult.ok(dashboardApplicationService.stats(days));
     }
 }

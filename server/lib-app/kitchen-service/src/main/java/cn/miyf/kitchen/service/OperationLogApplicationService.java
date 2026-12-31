@@ -21,6 +21,11 @@ public class OperationLogApplicationService extends BaseApplicationService {
 
     private final OperationLogRepository operationLogRepository;
 
+    /** 获取系统概览本期和上期操作趋势所需的每日计数。 */
+    public java.util.List<java.util.Map<String, Object>> dailyCounts() {
+        return operationLogRepository.dailyCounts();
+    }
+
     /**
      * 管理端分页。
      *

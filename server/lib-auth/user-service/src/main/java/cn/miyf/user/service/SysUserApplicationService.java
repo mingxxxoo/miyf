@@ -10,6 +10,7 @@ import cn.miyf.auth.security.PrincipalType;
 import cn.miyf.auth.security.TokenVersionService;
 import cn.miyf.common.BusinessException;
 import cn.miyf.common.ErrorCode;
+import cn.miyf.common.PageResult;
 import cn.miyf.common.id.SnowflakeIdGenerator;
 import cn.miyf.organization.service.DataScopeService;
 import cn.miyf.permission.bean.entity.SysRoleEntity;
@@ -17,7 +18,9 @@ import cn.miyf.permission.repository.mapper.SysRoleMapper;
 import cn.miyf.service.BaseApplicationService;
 import cn.miyf.user.bean.dto.SysUserSaveDto;
 import cn.miyf.user.bean.vo.SysUserVo;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -65,10 +68,32 @@ public class SysUserApplicationService extends BaseApplicationService {
      * @history 1.00 2026-09-08 XieMingJie Created.
      */
     public List<SysUserVo> listUsers() {
-        AuthPrincipal principal = dataScopeService.requireAdmin();
-        List<SysUserEntity> users = userMapper.selectList(Wrappers.<SysUserEntity>lambdaQuery()
-                .orderByDesc(SysUserEntity::getCreateTime));
-        users = filterByDataScope(principal, users);
+        return withRoles(userMapper.selectList(visibleUsers()));
+    }
+
+    /**
+     * 先限定数据范围再统计和分页，仅批量加载本页用户的角色。
+     *
+     * @param page 从一开始的页码
+     * @param rows 每页记录数，最多一百条
+     * @param keyword 用户名或昵称的字面子串
+     * @return 用户分页结果
+     */
+    public PageResult<SysUserVo> pageUsers(int page, int rows, String keyword) {
+        if (page < 1 || rows < 1 || rows > 100) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST);
+        }
+        LambdaQueryWrapper<SysUserEntity> query = visibleUsers();
+        if (StringUtils.hasText(keyword)) {
+            // 与原客户端 contains 一致，百分号和下划线也作为普通字符匹配。
+            query.apply("(strpos(lower(username), lower({0})) > 0 or strpos(lower(nickname), lower({1})) > 0)",
+                    keyword.strip(), keyword.strip());
+        }
+        Page<SysUserEntity> result = userMapper.selectPage(new Page<>(page, rows), query);
+        return PageResult.of(withRoles(result.getRecords()), result.getTotal(), page, rows);
+    }
+
+    private List<SysUserVo> withRoles(List<SysUserEntity> users) {
         if (users.isEmpty()) {
             return List.of();
         }
@@ -218,12 +243,13 @@ public class SysUserApplicationService extends BaseApplicationService {
         }
     }
 
-    private List<SysUserEntity> filterByDataScope(AuthPrincipal principal, List<SysUserEntity> users) {
+    /** 非全量范围仅允许查看本人，分页总数也必须遵守此限制。 */
+    private LambdaQueryWrapper<SysUserEntity> visibleUsers() {
+        AuthPrincipal principal = dataScopeService.requireAdmin();
         DataScope scope = principal.getDataScope() == null ? DataScope.ALL : principal.getDataScope();
-        if (scope == DataScope.ALL) {
-            return users;
-        }
-        return users.stream().filter(u -> Objects.equals(u.getId(), principal.getId())).toList();
+        return Wrappers.<SysUserEntity>lambdaQuery()
+                .eq(scope != DataScope.ALL, SysUserEntity::getId, principal.getId())
+                .orderByDesc(SysUserEntity::getCreateTime, SysUserEntity::getId);
     }
 
     private SysUserVo toUserVo(SysUserEntity entity) {

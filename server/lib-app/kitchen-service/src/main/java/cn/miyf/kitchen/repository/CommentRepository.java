@@ -33,14 +33,15 @@ public interface CommentRepository extends BaseMapper<CommentEntity> {
                      @Param("userId") Long userId);
 
     /**
-     * 更新评论状态（NORMAL / HIDDEN）。
+     * 按当前状态更新评论，防止并发覆盖。
      *
      * @param id     评论 ID
      * @param status 目标状态
+     * @param expected 预期当前状态
      * @return 影响行数
      * @history 1.00 2026-09-04 XieMingJie Created.
      */
-    int updateStatus(@Param("id") Long id, @Param("status") String status);
+    int updateStatus(@Param("id") Long id, @Param("status") String status, @Param("expected") String expected);
 
     /**
      * 菜品维度评价分页（通常仅 NORMAL），支持星级与排序。

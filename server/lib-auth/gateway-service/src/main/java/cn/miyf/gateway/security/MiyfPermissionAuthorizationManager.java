@@ -26,8 +26,7 @@ import java.util.function.Supplier;
  *   <li>管理员：必须持有对应权限码</li>
  *   <li>普通用户可访问个人和厨房接口，厨房归属由业务服务逐次校验。</li>
  * </ul>
- * 注意：{@link AuthPrincipal#getAuthorities()} 始终含 {@code ROLE_USER}/{@code ROLE_ADMIN}，
- * 判断「是否已挂权限码」必须看 {@link AuthPrincipal#getPermissions()}，不能用 authorities 是否为空。
+ * 登录用户的实时授权为空时，禁止访问受权限码保护的接口。
  *
  * @author XieMingJie
  * @since 2026-09-05
@@ -71,10 +70,6 @@ public class MiyfPermissionAuthorizationManager implements AuthorizationManager<
             if (popedom == null || (popedom.scope() != PopedomScope.PERSONAL
                     && popedom.scope() != PopedomScope.KITCHEN)) {
                 return new AuthorizationDecision(false);
-            }
-            // 未挂 API 权限码（兼容旧 token / 默认角色尚未就绪）：个人接口登录即可
-            if (principal.getPermissions() == null || principal.getPermissions().isEmpty()) {
-                return new AuthorizationDecision(true);
             }
             return new AuthorizationDecision(principal.hasPermission(annotation.code()));
         }

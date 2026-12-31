@@ -9,6 +9,7 @@ import cn.miyf.infrastructure.redis.RedisDistributedLock;
 import cn.miyf.kitchen.bean.dto.CommentCreateDto;
 import cn.miyf.kitchen.bean.entity.CommentEntity;
 import cn.miyf.kitchen.bean.entity.CommentImageEntity;
+import cn.miyf.kitchen.bean.entity.DishEntity;
 import cn.miyf.kitchen.bean.entity.OrderEntity;
 import cn.miyf.kitchen.bean.entity.UserEntity;
 import cn.miyf.kitchen.bean.model.Comment;
@@ -104,7 +105,7 @@ public class CommentApplicationService extends BaseApplicationService {
     }
 
     /**
-     * 用户发表评价。
+     * 用户提交评价，待审核期间不公开、不参与评分。
      *
      * @param dto 请求
      * @return 评价 VO
@@ -133,7 +134,7 @@ public class CommentApplicationService extends BaseApplicationService {
         comment.setDishId(dto.getDishId());
         comment.setRating(rating);
         comment.setContent(dto.getContent());
-        comment.setStatus("NORMAL");
+        comment.setStatus("PENDING");
         comment.setImages(dto.getImages());
 
         Comment saved;
@@ -142,7 +143,6 @@ public class CommentApplicationService extends BaseApplicationService {
         } catch (DataIntegrityViolationException ex) {
             throw new BusinessException(ErrorCode.DUPLICATE_COMMENT);
         }
-        rebuildDishRating(dto.getDishId());
         return toVo(saved);
     }
 
@@ -182,23 +182,51 @@ public class CommentApplicationService extends BaseApplicationService {
     public PageResult<CommentVo> pageAdmin(CommentPageQo qo) {
         if (qo.getStatus() != null && !qo.getStatus().isBlank()) {
             String status = qo.getStatus().trim().toUpperCase(Locale.ROOT);
-            requireTrue("NORMAL".equals(status) || "HIDDEN".equals(status),
+            requireTrue(List.of("NORMAL", "HIDDEN", "PENDING", "PROCESSED").contains(status),
                     ErrorCode.BAD_REQUEST, "评价状态无效");
             qo.setStatus(status);
         }
         if (qo.getRating() != null) {
             requireTrue(qo.getRating() >= 1 && qo.getRating() <= 5, ErrorCode.BAD_REQUEST, "星级筛选无效");
         }
-        return QueryConditionHolder.run(qo, "create_time DESC", () -> {
+        return QueryConditionHolder.run(qo, "create_time DESC, id DESC", () -> {
             long page = pageOf(qo);
             long pageSize = pageSizeOf(qo);
             long off = offset(page, pageSize);
             List<CommentVo> records = commentRepository.selectAdminPage(
                             qo.getDishId(), qo.getStatus(), qo.getRating(), off, pageSize)
                     .stream().map(e -> toVo(enrich(EntityConverters.toComment(e)))).toList();
+            // 仅查询当前页对应的菜品，历史菜品已删除时仍保留评价。
+            List<Long> dishIds = records.stream().map(CommentVo::getDishId).distinct().toList();
+            if (!dishIds.isEmpty()) {
+                Map<Long, String> names = dishRepository.selectBatchIds(dishIds).stream()
+                        .collect(Collectors.toMap(DishEntity::getId, DishEntity::getName));
+                records.forEach(row -> row.setDishName(names.get(row.getDishId())));
+            }
             long total = commentRepository.countAdminPage(qo.getDishId(), qo.getStatus(), qo.getRating());
             return PageResult.of(records, total, page, pageSize);
         });
+    }
+
+    /**
+     * 通过待处理评价，防止并发审核覆盖已处理结果。
+     * @param id 评价编号
+     * @return 已公开评价
+     */
+    @Transactional
+    public CommentVo approve(Long id) {
+        Comment comment = requireComment(id);
+        transition(comment, "PENDING", "NORMAL");
+        return toVo(requireComment(id));
+    }
+
+    /** 在同一事务中校验旧状态；仅涉及可见性的变化才需重算评分。 */
+    private void transition(Comment comment, String expected, String target) {
+        requireTrue(commentRepository.updateStatus(comment.getId(), target, expected) == 1,
+                ErrorCode.INVALID_STATUS, "评价状态已变化，请刷新后重试");
+        if ("NORMAL".equals(expected) || "NORMAL".equals(target)) {
+            rebuildDishRating(comment.getDishId());
+        }
     }
 
     /**
@@ -212,8 +240,7 @@ public class CommentApplicationService extends BaseApplicationService {
     public CommentVo hide(Long id) {
         Comment comment = requireComment(id);
         requireTrue(!"HIDDEN".equals(comment.getStatus()), ErrorCode.INVALID_STATUS, "评价已隐藏");
-        commentRepository.updateStatus(id, "HIDDEN");
-        rebuildDishRating(comment.getDishId());
+        transition(comment, comment.getStatus(), "HIDDEN");
         return toVo(requireComment(id));
     }
 
@@ -227,9 +254,7 @@ public class CommentApplicationService extends BaseApplicationService {
     @Transactional
     public CommentVo restore(Long id) {
         Comment comment = requireComment(id);
-        requireTrue(!"NORMAL".equals(comment.getStatus()), ErrorCode.INVALID_STATUS, "评价已是可见状态");
-        commentRepository.updateStatus(id, "NORMAL");
-        rebuildDishRating(comment.getDishId());
+        transition(comment, "HIDDEN", "NORMAL");
         return toVo(requireComment(id));
     }
 

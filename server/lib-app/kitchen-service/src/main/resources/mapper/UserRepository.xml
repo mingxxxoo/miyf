@@ -38,6 +38,13 @@
                avatar_url, status,
                active_role, is_chef AS chef, is_diner AS diner, role_chosen_at,
                create_time, last_modify_time
+        /* @pageKeys */
+        <include refid="adminFrom"/>
+        ORDER BY create_time DESC, id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <sql id="adminFrom">
         FROM kitchen_user
         WHERE 1 = 1
           <if test="status != null and status != ''">
@@ -51,8 +58,13 @@
                   OR wechat_id ILIKE CONCAT('%', #{keyword}, '%')
               )
           </if>
-        ORDER BY create_time DESC
-        LIMIT #{limit} OFFSET #{offset}
+    </sql>
+
+    <select id="exportRows" resultType="map" fetchSize="500" resultSetType="FORWARD_ONLY" useCache="false">
+        SELECT nickname AS "昵称", id AS "用户编号", create_time::date AS "加入日期", status AS "状态"
+        <include refid="adminFrom"/>
+        <include refid="cn.miyf.kitchen.repository.OrderRepository.selectedRows"/>
+        ORDER BY create_time DESC, id DESC
     </select>
 
     <select id="countAdminPage" resultType="long">

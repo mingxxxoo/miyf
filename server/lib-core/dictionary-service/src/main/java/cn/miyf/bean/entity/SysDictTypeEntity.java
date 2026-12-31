@@ -30,6 +30,10 @@ import java.io.Serial;
 @Schema(name = "SysDictTypeEntity", description = "数据字典类型")
 public class SysDictTypeEntity extends BaseEntity {
 
+    @TableField("application")
+    @Schema(description = "所属应用：globe、kitchen、health")
+    private String application;
+
     @Serial
     private static final long serialVersionUID = 1L;
 

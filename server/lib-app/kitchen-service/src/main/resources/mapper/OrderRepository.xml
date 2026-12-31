@@ -34,29 +34,31 @@
           </if>
     </select>
 
+    <sql id="adminSearch">
+        <if test="kitchenId != null">AND kitchen_id = #{kitchenId}</if>
+        <if test="keyword != null and keyword != ''">
+            AND (order_no ILIKE CONCAT('%', #{keyword}, '%')
+                OR EXISTS (SELECT 1 FROM kitchen_user u WHERE u.id = kitchen_order.user_id
+                    AND (u.nickname ILIKE CONCAT('%', #{keyword}, '%') OR u.username ILIKE CONCAT('%', #{keyword}, '%')))
+                OR EXISTS (SELECT 1 FROM kitchen_order_item oi WHERE oi.order_id = kitchen_order.id
+                    AND oi.dish_name ILIKE CONCAT('%', #{keyword}, '%')))
+        </if>
+    </sql>
+
     <select id="selectAdminPage" resultType="cn.miyf.kitchen.bean.entity.OrderEntity">
         SELECT id, order_no, user_id, kitchen_id, status, remark,
                meal_date, meal_type, meal_time, guest_count,
                create_time, last_modify_time
-        FROM kitchen_order
-        WHERE 1 = 1
-          <if test="status != null and status != ''">
-              AND status = #{status}
-          </if>
-          <if test="orderNo != null and orderNo != ''">
-              AND order_no ILIKE CONCAT('%', #{orderNo}, '%')
-          </if>
-          <if test="userId != null">
-              AND user_id = #{userId}
-          </if>
-        ORDER BY create_time DESC
+        /* @pageKeys */
+        <include refid="adminFrom"/>
+        ORDER BY create_time DESC, id DESC
         LIMIT #{limit} OFFSET #{offset}
     </select>
 
-    <select id="countAdminPage" resultType="long">
-        SELECT COUNT(1)
+    <sql id="adminFrom">
         FROM kitchen_order
         WHERE 1 = 1
+        <include refid="adminSearch"/>
           <if test="status != null and status != ''">
               AND status = #{status}
           </if>
@@ -66,7 +68,30 @@
           <if test="userId != null">
               AND user_id = #{userId}
           </if>
+    </sql>
+
+    <select id="countAdminPage" resultType="long">
+        SELECT COUNT(1)
+        <include refid="adminFrom"/>
     </select>
+
+    <select id="exportRows" resultType="map" fetchSize="500" resultSetType="FORWARD_ONLY" useCache="false">
+        SELECT order_no AS "预约单号",
+          (SELECT name FROM kitchen WHERE id = kitchen_order.kitchen_id) AS "所属厨房",
+          concat_ws(' ',meal_date,coalesce(nullif(meal_time,''),meal_type)) AS "用餐时间",
+          (SELECT string_agg(dish_name,'、' ORDER BY id) FROM kitchen_order_item WHERE order_id=kitchen_order.id) AS "菜品",
+          status AS "状态", create_time AS "创建时间"
+        <include refid="adminFrom"/>
+        <include refid="selectedRows"/>
+        ORDER BY create_time DESC, id DESC
+    </select>
+
+    <sql id="selectedRows">
+        <if test="selectedIds != null and !selectedIds.isEmpty()">
+            AND id IN
+            <foreach collection="selectedIds" item="key" open="(" close=")" separator=",">#{key}</foreach>
+        </if>
+    </sql>
 
     <select id="countByStatusSince" resultType="long">
         SELECT COUNT(1)
@@ -112,14 +137,21 @@
         ORDER BY day_key
     </select>
 
+    <select id="dashboardTotals" resultType="map">
+        SELECT (SELECT COUNT(*) FROM kitchen_user) AS users,
+               (SELECT COUNT(*) FROM dish) AS dishes,
+               (SELECT COUNT(*) FROM kitchen_comment WHERE status = 'PENDING') AS pending
+    </select>
+
     <select id="hotDishesSince" resultType="map">
-        SELECT oi.dish_name AS name,
-               SUM(oi.quantity) AS cnt
+        SELECT oi.dish_id, COALESCE(d.name, MAX(oi.dish_name)) AS name,
+               d.cover_image, d.rating, COUNT(DISTINCT o.id) AS cnt
         FROM kitchen_order_item oi
                  INNER JOIN kitchen_order o ON o.id = oi.order_id
+                 LEFT JOIN dish d ON d.id = oi.dish_id
         WHERE o.create_time &gt;= #{since}
-        GROUP BY oi.dish_name
-        ORDER BY cnt DESC
+        GROUP BY oi.dish_id, d.id
+        ORDER BY cnt DESC, oi.dish_id
         LIMIT #{limit}
     </select>
 

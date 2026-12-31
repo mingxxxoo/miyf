@@ -54,7 +54,11 @@ public class IngredientCatalogController {
     public ApiResult<Void> icon(@Valid @RequestBody IngredientIconDto icon) {
         SecurityUtils.requireAdmin();
         icon.setName(icon.getName().strip());
-        if (icon.getImagePath() != null) {
+        if (icon.getSvg() != null) {
+            icon.setSvg(IngredientSvg.validate(icon.getSvg()));
+            // 每次换图都分配独立资源地址，食材引用的 iconKey 保持不变。
+            icon.setImagePath("/r/ingredient-icons/v1/" + IdWorker.getId() + ".svg");
+        } else if (icon.getImagePath() != null) {
             validateImage(icon.getImagePath());
         }
         if (icon.getIconKey() == null) {

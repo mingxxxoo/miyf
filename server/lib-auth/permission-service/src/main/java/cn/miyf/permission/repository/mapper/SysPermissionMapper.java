@@ -1,5 +1,6 @@
 package cn.miyf.permission.repository.mapper;
 
+import cn.miyf.permission.bean.dto.PermissionDisplayDto;
 import cn.miyf.permission.bean.entity.SysPermissionEntity;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
@@ -15,6 +16,15 @@ import java.util.List;
  */
 @Mapper
 public interface SysPermissionMapper extends BaseMapper<SysPermissionEntity> {
+
+    /** 按稳定的权限标识保存人工配置。 */
+    void saveDisplay(PermissionDisplayDto dto);
+
+    /** 将展示配置应用到指定接口，启动重建时传空以同步全部有效接口。 */
+    int applyDisplay(@Param("code") String code);
+
+    /** 一次加载所有默认角色授权的应用端接口。 */
+    List<String> findDefaultPermissionCodes();
 
     /**
      * 按权限码查询。

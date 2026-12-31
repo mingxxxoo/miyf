@@ -186,7 +186,7 @@ public class DishApplicationService extends BaseApplicationService {
             requireTrue(ADMIN_STATUS.contains(status), ErrorCode.BAD_REQUEST, "菜品状态无效");
             qo.setStatus(status);
         }
-        return QueryConditionHolder.run(qo, "d.sort_order ASC, d.last_modify_time DESC", () -> {
+        return QueryConditionHolder.run(qo, "d.sort_order ASC, d.last_modify_time DESC, d.id DESC", () -> {
             long page = pageOf(qo);
             long pageSize = pageSizeOf(qo);
             long off = offset(page, pageSize);

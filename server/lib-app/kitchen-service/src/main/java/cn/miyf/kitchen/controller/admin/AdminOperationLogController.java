@@ -29,6 +29,14 @@ public class AdminOperationLogController {
 
     private final OperationLogApplicationService operationLogApplicationService;
 
+    /** 以日志查看权限限制系统操作趋势查询。 */
+    @Operation(summary = "操作日志趋势")
+    @MiyfPermission(code = "operation-log:list")
+    @GetMapping("/daily")
+    public ApiResult<java.util.List<java.util.Map<String, Object>>> daily() {
+        return ApiResult.ok(operationLogApplicationService.dailyCounts());
+    }
+
     
     /**
      * 操作日志分页。

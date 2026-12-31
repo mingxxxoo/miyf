@@ -17,6 +17,15 @@ import java.util.List;
 @Mapper
 public interface OperationLogRepository extends BaseMapper<OperationLogEntity> {
 
+    /** 按上海自然日统计近 60 天日志量，覆盖两个 30 天比较周期。 */
+    @org.apache.ibatis.annotations.Select("""
+            SELECT to_char(create_time AT TIME ZONE 'Asia/Shanghai', 'YYYY-MM-DD') AS day, count(*) AS count
+            FROM operation_logs
+            WHERE create_time >= ((now() AT TIME ZONE 'Asia/Shanghai')::date - 59) AT TIME ZONE 'Asia/Shanghai'
+            GROUP BY day ORDER BY day
+            """)
+    java.util.List<java.util.Map<String, Object>> dailyCounts();
+
     /**
      * 操作日志分页列表，可按操作类型与关键词筛选。
      *

@@ -18,6 +18,20 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class ConditionSqlRewriterTest {
 
+    @Test
+    void deepPageUsesNarrowProjectionAndStableOrdering() {
+        String sql = "SELECT d.id,d.description /* @pageKeys */ FROM dish d WHERE d.status=? "
+                + "ORDER BY d.sort_order ASC, d.id DESC LIMIT ? OFFSET ?";
+        assertEquals(sql, ConditionSqlRewriter.pageKeys(sql, java.util.Map.of("offset", 9999)));
+        String result = ConditionSqlRewriter.pageKeys(sql, java.util.Map.of("offset", 10000L));
+        assertTrue(result.contains("SELECT id FROM dish d WHERE d.status=?"));
+        assertTrue(result.endsWith("ORDER BY d.sort_order ASC, d.id DESC"));
+        assertEquals(3, result.chars().filter(ch -> ch == '?').count());
+        TestQo query = new TestQo();
+        query.setPage(Integer.MAX_VALUE);
+        assertThrows(BusinessException.class, query::offset);
+    }
+
     @AfterEach
     void tearDown() {
         QueryConditionHolder.clear();

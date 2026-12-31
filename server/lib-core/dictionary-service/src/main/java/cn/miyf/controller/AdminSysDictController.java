@@ -127,6 +127,14 @@ public class AdminSysDictController {
         return ApiResult.ok(systemDictApplicationService.listItemsByTypeId(typeId));
     }
 
+    /** 管理端字典列表按类型分组显示全部条目，包括已停用项。 */
+    @Operation(summary = "查询字典项维护列表")
+    @MiyfPermission(code = "sys:dict:list")
+    @GetMapping("/dict-items")
+    public ApiResult<List<SysDictItemEntity>> listItems() {
+        return ApiResult.ok(systemDictApplicationService.listItems());
+    }
+
     /**
      * 按类型编码查询字典项，可仅返回启用项。
      *
@@ -140,8 +148,9 @@ public class AdminSysDictController {
     @GetMapping("/dicts/{typeCode}/items")
     public ApiResult<List<SysDictItemEntity>> listItemsByTypeCode(
             @PathVariable String typeCode,
+            @RequestParam(defaultValue = "globe") String application,
             @RequestParam(required = false, defaultValue = "false") boolean enabledOnly) {
-        return ApiResult.ok(systemDictApplicationService.listItemsByTypeCode(typeCode, enabledOnly));
+        return ApiResult.ok(systemDictApplicationService.listItemsByTypeCode(typeCode, enabledOnly, application));
     }
 
     /**

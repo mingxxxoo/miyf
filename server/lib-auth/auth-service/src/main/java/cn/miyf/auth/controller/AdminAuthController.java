@@ -91,6 +91,7 @@ public class AdminAuthController {
                 .setDisplayName(principal.getUsername())
                 .setUsername(principal.getUsername())
                 .setPrincipalType(principal.getType().name())
+                .setRoles(principal.getRoleCodes())
                 .setPermissions(principal.getPermissions());
         return ApiResult.ok(vo);
     }

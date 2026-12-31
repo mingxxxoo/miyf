@@ -12,11 +12,9 @@ import cn.miyf.permission.bean.vo.SysRoleVo;
 import cn.miyf.permission.service.PermissionApplicationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -27,12 +25,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.nio.charset.StandardCharsets;
+import java.io.IOException;
 import java.util.List;
 
 /**
  * 角色管理与人员授权接口。
- * 支持按产品域过滤、默认角色切换、角色下用户维护及 CSV 导出。
+ * 支持按产品域过滤、默认角色切换、角色下用户维护及 Excel 流式导出。
  *
  * @author XieMingJie
  * @since 2026-09-05
@@ -181,20 +179,16 @@ public class IamRoleController {
     }
 
     /**
-     * 导出角色下用户授权明细为 CSV 文件。
+     * 导出角色下用户授权明细为 XLSX 文件。
      *
      * @param id 角色 ID
-     * @return CSV 字节响应
+     * @param response 下载响应
      * @history 1.00 2026-09-08 XieMingJie Created.
      */
-    @Operation(summary = "导出角色授权 CSV")
+    @Operation(summary = "导出角色授权 Excel")
     @MiyfPermission(code = "iam:role:list")
     @GetMapping("/{id}/users/export")
-    public ResponseEntity<byte[]> exportUsers(@PathVariable Long id) {
-        byte[] body = permissionApplicationService.exportRoleUsersCsv(id);
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"role-" + id + "-users.csv\"")
-                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
-                .body(body);
+    public void exportUsers(@PathVariable Long id, HttpServletResponse response) throws IOException {
+        permissionApplicationService.exportRoleUsers(id, response);
     }
 }

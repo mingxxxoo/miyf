@@ -16,6 +16,10 @@ import cn.miyf.service.BaseApplicationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
 /**
  * 胡闹厨房身份与绑定门控。
  * 食客浏览/下单须已 BOUND 且厨房 OPEN；封禁/停业厨房不可用。
@@ -31,6 +35,12 @@ public class KitchenAccessService extends BaseApplicationService {
     private final KitchenRepository kitchenRepository;
     private final KitchenBindingRepository bindingRepository;
     private final OrderRepository orderRepository;
+
+    /** 按管理端当前页的预约批量解析厨房名称，停业厨房仍需在历史预约中展示。 */
+    Map<Long, String> kitchenNames(List<Long> ids) {
+        return kitchenRepository.selectBatchIds(ids).stream()
+                .collect(Collectors.toMap(KitchenEntity::getId, KitchenEntity::getName));
+    }
 
     /**
      * 当前登录厨房用户。

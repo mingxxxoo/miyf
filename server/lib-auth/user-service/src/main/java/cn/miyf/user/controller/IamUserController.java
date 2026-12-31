@@ -3,6 +3,7 @@ package cn.miyf.user.controller;
 import cn.miyf.auth.security.IamAdminPopedom;
 import cn.miyf.auth.security.MiyfPermission;
 import cn.miyf.common.ApiResult;
+import cn.miyf.common.PageResult;
 import cn.miyf.user.bean.dto.SysUserSaveDto;
 import cn.miyf.user.bean.dto.SysUserStatusUpdateDto;
 import cn.miyf.user.bean.vo.SysUserVo;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -50,6 +52,23 @@ public class IamUserController {
     @GetMapping
     public ApiResult<List<SysUserVo>> list() {
         return ApiResult.ok(sysUserApplicationService.listUsers());
+    }
+
+    /**
+     * 维护列表分页查询，保留原列表供账号选择等调用方使用。
+     *
+     * @param page 从一开始的页码
+     * @param rows 每页条数
+     * @param keyword 用户名或昵称关键字
+     * @return 当前管理员可见的用户页
+     */
+    @Operation(summary = "分页查询系统用户")
+    @MiyfPermission(code = "iam:user:list")
+    @GetMapping("/page")
+    public ApiResult<PageResult<SysUserVo>> page(@RequestParam(defaultValue = "1") int page,
+                                                @RequestParam(defaultValue = "10") int rows,
+                                                @RequestParam(required = false) String keyword) {
+        return ApiResult.ok(sysUserApplicationService.pageUsers(page, rows, keyword));
     }
 
     /**

@@ -101,6 +101,7 @@ public class PermissionBootstrap implements ApplicationRunner {
         permGroupItemMapper.delete(Wrappers.lambdaQuery());
         permissionMapper.delete(Wrappers.lambdaQuery());
         rebuildPermissions(apiSpecs, groupIdByCode, customGroups, now);
+        permissionMapper.applyDisplay(null);
         bindRolesToGroups(groupsByCode, roleIdByCode, groupIdByCode, now);
         bindAllGroupsToSuperAdmin(roleIdByCode, groupIdByCode.values(), now);
         rebindSeedAdmin(roleIdByCode, now);

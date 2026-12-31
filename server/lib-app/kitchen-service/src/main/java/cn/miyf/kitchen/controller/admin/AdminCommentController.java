@@ -50,6 +50,18 @@ public class AdminCommentController {
     }
 
     /**
+     * 审核通过后评价才对外可见并计入菜品评分。
+     * @param id 评价编号
+     * @return 已审核评价
+     */
+    @Operation(summary = "通过评价审核")
+    @MiyfPermission(code = "kitchen:comment:approve")
+    @PostMapping("/{id}/approve")
+    public ApiResult<CommentVo> approve(@PathVariable Long id) {
+        return ApiResult.ok(commentApplicationService.approve(id));
+    }
+
+    /**
      * 隐藏评价。
      *
      * @param id 评价 ID

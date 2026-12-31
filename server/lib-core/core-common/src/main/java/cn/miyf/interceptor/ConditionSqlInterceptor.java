@@ -58,13 +58,15 @@ public class ConditionSqlInterceptor implements Interceptor {
         QueryConditionHolder.Context context = resolveContext(parameter);
         BoundSql boundSql = args.length == 6 ? (BoundSql) args[5] : ms.getBoundSql(parameter);
         String original = boundSql.getSql();
-        if (context == null || original == null
-                || (!original.contains(ConditionSqlRewriter.ORDER_MARKER)
+        if (original == null
+                || (!original.contains(ConditionSqlRewriter.PAGE_KEYS)
+                && !original.contains(ConditionSqlRewriter.ORDER_MARKER)
                 && !original.contains(ConditionSqlRewriter.AGGREGATE_MARKER))) {
             return invocation.proceed();
         }
 
         String rewritten = ConditionSqlRewriter.rewrite(original, context);
+        rewritten = ConditionSqlRewriter.pageKeys(rewritten, parameter);
         if (rewritten.equals(original)) {
             return invocation.proceed();
         }
@@ -75,6 +77,7 @@ public class ConditionSqlInterceptor implements Interceptor {
         args[0] = newMs;
         if (args.length == 6) {
             args[5] = boundSql;
+            args[4] = ((Executor) invocation.getTarget()).createCacheKey(newMs, parameter, (RowBounds) args[2], boundSql);
         }
         return invocation.proceed();
     }

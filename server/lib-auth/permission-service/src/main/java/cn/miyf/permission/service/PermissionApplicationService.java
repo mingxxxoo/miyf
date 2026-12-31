@@ -9,9 +9,11 @@ import cn.miyf.auth.security.SecurityUtils;
 import cn.miyf.common.BusinessException;
 import cn.miyf.common.ErrorCode;
 import cn.miyf.common.id.SnowflakeIdGenerator;
+import cn.miyf.common.query.ExcelDownload;
 import cn.miyf.common.tree.TreeUtils;
 import cn.miyf.organization.service.DataScopeService;
 import cn.miyf.permission.bean.dto.PermGroupSaveDto;
+import cn.miyf.permission.bean.dto.PermissionDisplayDto;
 import cn.miyf.permission.bean.dto.RoleDefaultDto;
 import cn.miyf.permission.bean.dto.RoleUsersAddDto;
 import cn.miyf.permission.bean.dto.SysMenuSaveDto;
@@ -36,12 +38,13 @@ import cn.miyf.permission.repository.mapper.SysRoleMapper;
 import cn.miyf.permission.repository.mapper.SysRolePermGroupMapper;
 import cn.miyf.service.BaseApplicationService;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
-import java.nio.charset.StandardCharsets;
+import java.io.IOException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -184,6 +187,26 @@ public class PermissionApplicationService extends BaseApplicationService {
     public List<SysPermissionEntity> listPermissions() {
         return permissionMapper.selectList(Wrappers.<SysPermissionEntity>lambdaQuery()
                 .orderByAsc(SysPermissionEntity::getCode));
+    }
+
+    /**
+     * 按标识保存展示信息，防止重建后旧页面的编号指向其他接口。
+     *
+     * @param id 当前节点编号
+     * @param dto 接口展示配置
+     */
+    @Transactional
+    public void updatePermission(Long id, PermissionDisplayDto dto) {
+        SysPermissionEntity node = permissionMapper.selectById(id);
+        if (node == null || !"API".equals(node.getNodeType()) || !dto.getCode().equals(node.getCode())) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "接口权限无效，请刷新后重试");
+        }
+        dto.setName(dto.getName().strip());
+        dto.setDescription(StringUtils.hasText(dto.getDescription()) ? dto.getDescription().strip() : null);
+        permissionMapper.saveDisplay(dto);
+        if (permissionMapper.applyDisplay(node.getCode()) != 1) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "权限层级已变化，请刷新后重试");
+        }
     }
 
     private List<SysMenuTreeVo> buildMenuTree(List<SysMenuEntity> menus) {
@@ -436,28 +459,22 @@ public class PermissionApplicationService extends BaseApplicationService {
     }
 
     /**
-     * 导出角色用户 CSV（UTF-8 BOM）。
+     * 通过只读游标导出角色成员，每行沿用成员列表的数据范围判断。
      *
      * @param roleId 角色 ID
-     * @return CSV 字节
+     * @param response 下载响应
      * @history 1.00 2026-09-08 XieMingJie Created.
      */
-    public byte[] exportRoleUsersCsv(Long roleId) {
+    @Transactional(readOnly = true)
+    public void exportRoleUsers(Long roleId, HttpServletResponse response) throws IOException {
         SysRoleEntity role = requireRole(roleId);
-        List<RoleUserVo> users = listRoleUsers(roleId);
-        StringBuilder sb = new StringBuilder();
-        sb.append('\uFEFF');
-        sb.append("roleId,roleCode,roleName,userId,username,nickname,status\n");
-        for (RoleUserVo u : users) {
-            sb.append(csv(role.getId())).append(',')
-                    .append(csv(role.getCode())).append(',')
-                    .append(csv(role.getName())).append(',')
-                    .append(csv(u.getId())).append(',')
-                    .append(csv(u.getUsername())).append(',')
-                    .append(csv(u.getNickname())).append(',')
-                    .append(csv(u.getStatus())).append('\n');
+        AuthPrincipal principal = dataScopeService.requireAdmin();
+        try (var users = userMapper.scanRoleUsers(roleId)) {
+            ExcelDownload.write(response, "角色成员", List.of("角色编号", "角色编码", "角色名称", "用户编号", "用户名", "昵称", "状态"),
+                    users, user -> dataScopeService.canAccessUser(principal, user.getId(), user.getOrgUnitId())
+                            ? List.of(roleId.toString(), role.getCode(), role.getName(), user.getId().toString(),
+                            user.getUsername(), Objects.toString(user.getNickname(), ""), user.getStatus()) : null);
         }
-        return sb.toString().getBytes(StandardCharsets.UTF_8);
     }
 
     private SysRoleVo toRoleVo(SysRoleEntity entity) {
@@ -499,16 +516,6 @@ public class PermissionApplicationService extends BaseApplicationService {
         return "ALL".equalsIgnoreCase(dataScope) ? "ALL" : "SELF";
     }
 
-    private static String csv(Object value) {
-        if (value == null) {
-            return "";
-        }
-        String s = String.valueOf(value);
-        if (s.contains(",") || s.contains("\"") || s.contains("\n")) {
-            return '"' + s.replace("\"", "\"\"") + '"';
-        }
-        return s;
-    }
 
     /**
      * 权限组列表。
@@ -532,6 +539,10 @@ public class PermissionApplicationService extends BaseApplicationService {
      */
     @Transactional
     public SysPermGroupVo createPermGroup(PermGroupSaveDto dto) {
+        dto.setCode(dto.getCode().strip());
+        if (permGroupMapper.selectByCode(dto.getCode()) != null) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "权限组编码已存在");
+        }
         Instant now = Instant.now();
         SysPermGroupEntity entity = new SysPermGroupEntity()
                 .setCode(dto.getCode())
@@ -542,8 +553,9 @@ public class PermissionApplicationService extends BaseApplicationService {
         entity.setId(snowflakeIdGenerator.nextId());
         entity.setCreateTime(now);
         entity.setLastModifyTime(now);
+        domain(entity.getProduct());
         permGroupMapper.insert(entity);
-        bindGroupPermissions(entity.getId(), parseIds(dto.getPermissionIds()));
+        bindGroupPermissions(entity, dto);
         return toPermGroupVo(entity);
     }
 
@@ -557,20 +569,26 @@ public class PermissionApplicationService extends BaseApplicationService {
      */
     @Transactional
     public SysPermGroupVo updatePermGroup(Long id, PermGroupSaveDto dto) {
-        SysPermGroupEntity entity = requirePermGroup(id);
-        entity.setCode(dto.getCode());
+        SysPermGroupEntity entity = requireEditableGroup(id);
+        if (!entity.getCode().equals(dto.getCode())) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "权限组编码不可修改");
+        }
         entity.setName(dto.getName());
         entity.setDescription(dto.getDescription());
         if (dto.getSortOrder() != null) {
             entity.setSortOrder(dto.getSortOrder());
         }
         if (dto.getProduct() != null) {
-            entity.setProduct(StringUtils.hasText(dto.getProduct()) ? dto.getProduct().trim() : "system");
+            if (!domain(entity.getProduct()).equals(domain(dto.getProduct()))
+                    && !permGroupItemMapper.selectPermissionIdsByGroupId(id).isEmpty()) {
+                throw new BusinessException(ErrorCode.BAD_REQUEST, "请先清空并保存原产品域的权限");
+            }
+            entity.setProduct(dto.getProduct().trim());
         }
         entity.setLastModifyTime(Instant.now());
         permGroupMapper.updateById(entity);
         if (dto.getPermissionIds() != null) {
-            bindGroupPermissions(id, parseIds(dto.getPermissionIds()));
+            bindGroupPermissions(entity, dto);
         }
         return toPermGroupVo(entity);
     }
@@ -583,7 +601,7 @@ public class PermissionApplicationService extends BaseApplicationService {
      */
     @Transactional
     public void deletePermGroup(Long id) {
-        requirePermGroup(id);
+        requireEditableGroup(id);
         rolePermGroupMapper.deleteByGroupId(id);
         permGroupItemMapper.deleteByGroupId(id);
         permGroupMapper.deleteById(id);
@@ -724,19 +742,53 @@ public class PermissionApplicationService extends BaseApplicationService {
         }
     }
 
-    private SysPermGroupEntity requirePermGroup(Long id) {
-        SysPermGroupEntity entity = permGroupMapper.selectById(id);
-        if (entity == null) {
+    /** 内置组由启动扫描维护，锁定手工组以串行处理切换域和授权。 */
+    private SysPermGroupEntity requireEditableGroup(Long id) {
+        SysPermGroupEntity group = permGroupMapper.selectForUpdate(id);
+        if (group == null) {
             throw new BusinessException(ErrorCode.NOT_FOUND, "权限组不存在");
         }
-        return entity;
+        if (group.getScope() != null) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "内置权限组只读");
+        }
+        return group;
     }
 
-    private void bindGroupPermissions(Long groupId, List<Long> permissionIds) {
-        permGroupItemMapper.deleteByGroupId(groupId);
-        if (permissionIds == null) {
-            return;
+    /** 历史 IAM 和系统设置与基础权限共享产品域。 */
+    private String domain(String product) {
+        return switch (product == null ? "basic" : product.trim().toLowerCase(Locale.ROOT)) {
+            case "iam", "system", "basic" -> "basic";
+            case "kitchen" -> "kitchen";
+            case "health" -> "health";
+            default -> throw new BusinessException(ErrorCode.BAD_REQUEST, "无效产品域");
+        };
+    }
+
+    private void bindGroupPermissions(SysPermGroupEntity group, PermGroupSaveDto dto) {
+        List<String> ids = dto.getPermissionIds();
+        if (ids == null) return;
+        List<Long> permissionIds = parseIds(ids).stream().distinct().toList();
+        if (permissionIds.size() != ids.size()) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "权限编号为空或重复");
         }
+        if (!permissionIds.isEmpty()) {
+            List<SysPermissionEntity> nodes = permissionMapper.selectByIds(permissionIds);
+            String target = domain(group.getProduct());
+            if (nodes.size() != permissionIds.size() || nodes.stream().anyMatch(node ->
+                    !"API".equals(node.getNodeType()) || !target.equals(domain(node.getProduct())))) {
+                throw new BusinessException(ErrorCode.BAD_REQUEST, "仅可分配当前产品域的有效接口权限");
+            }
+            // 兼容只传 ID 的旧客户端。新页面同时提交标识，以识别重启扫描后被复用的 ID。
+            if (dto.getPermissionCodes() != null) {
+                Map<Long, String> codes = new HashMap<>();
+                nodes.forEach(node -> codes.put(node.getId(), node.getCode()));
+                if (!permissionIds.stream().map(codes::get).toList().equals(dto.getPermissionCodes())) {
+                    throw new BusinessException(ErrorCode.BAD_REQUEST, "权限编号已变化，请刷新列表后重新分配");
+                }
+            }
+        }
+        Long groupId = group.getId();
+        permGroupItemMapper.deleteByGroupId(groupId);
         Instant now = Instant.now();
         for (Long permissionId : permissionIds) {
             SysPermGroupItemEntity item = new SysPermGroupItemEntity()

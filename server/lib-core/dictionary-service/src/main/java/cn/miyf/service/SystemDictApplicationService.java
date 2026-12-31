@@ -62,9 +62,10 @@ public class SystemDictApplicationService {
      */
     @Transactional
     public SysDictTypeEntity createType(SysDictTypeSaveDto dto) {
-        assertTypeCodeUnique(dto.getCode(), null);
+        String application = applicationOf(dto.getApplication());
+        assertTypeCodeUnique(dto.getCode().trim(), application);
         Instant now = Instant.now();
-        SysDictTypeEntity entity = mapType(new SysDictTypeEntity(), dto);
+        SysDictTypeEntity entity = mapType(new SysDictTypeEntity(), dto).setApplication(application);
         entity.setId(snowflakeIdGenerator.nextId());
         entity.setCreateTime(now);
         entity.setLastModifyTime(now);
@@ -83,7 +84,10 @@ public class SystemDictApplicationService {
     @Transactional
     public SysDictTypeEntity updateType(Long id, SysDictTypeSaveDto dto) {
         SysDictTypeEntity entity = requireType(id);
-        assertTypeCodeUnique(dto.getCode(), id);
+        if (!entity.getCode().equals(dto.getCode().trim()) || (dto.getApplication() != null
+                && !entity.getApplication().equals(applicationOf(dto.getApplication())))) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "字典编码和所属应用不可修改");
+        }
         mapType(entity, dto);
         entity.setLastModifyTime(Instant.now());
         dictTypeMapper.updateById(entity);
@@ -112,9 +116,23 @@ public class SystemDictApplicationService {
      * @history 1.00 2026-09-06 XieMingJie Created.
      */
     public List<SysDictItemEntity> listItemsByTypeId(Long typeId) {
-        requireType(typeId);
+        SysDictTypeEntity type = requireType(typeId);
+        return queryItems(type, false);
+    }
+
+    /** 批量加载字典维护页的条目，避免按类型逐一查询。 */
+    public List<SysDictItemEntity> listItems() {
         return dictItemMapper.selectList(Wrappers.<SysDictItemEntity>lambdaQuery()
-                .eq(SysDictItemEntity::getTypeId, typeId)
+                .orderByAsc(SysDictItemEntity::getTypeId)
+                .orderByAsc(SysDictItemEntity::getSortOrder)
+                .orderByAsc(SysDictItemEntity::getItemValue));
+    }
+
+    /** 按字典类型查询原始条目，维护页面可同时查看停用项。 */
+    private List<SysDictItemEntity> queryItems(SysDictTypeEntity type, boolean enabledOnly) {
+        return dictItemMapper.selectList(Wrappers.<SysDictItemEntity>lambdaQuery()
+                .eq(SysDictItemEntity::getTypeId, type.getId())
+                .eq(enabledOnly, SysDictItemEntity::getStatus, "ENABLED")
                 .orderByAsc(SysDictItemEntity::getSortOrder)
                 .orderByAsc(SysDictItemEntity::getItemValue));
     }
@@ -128,17 +146,19 @@ public class SystemDictApplicationService {
      * @history 1.00 2026-09-06 XieMingJie Created.
      */
     public List<SysDictItemEntity> listItemsByTypeCode(String typeCode, boolean enabledOnly) {
+        return listItemsByTypeCode(typeCode, enabledOnly, "globe");
+    }
+
+    /** 严格匹配所属应用，避免同编码字典跨应用读取。 */
+    public List<SysDictItemEntity> listItemsByTypeCode(String typeCode, boolean enabledOnly, String application) {
         SysDictTypeEntity type = dictTypeMapper.selectOne(Wrappers.<SysDictTypeEntity>lambdaQuery()
+                .eq(SysDictTypeEntity::getApplication, applicationOf(application))
                 .eq(SysDictTypeEntity::getCode, typeCode)
                 .last("LIMIT 1"));
         if (type == null) {
             throw new BusinessException(ErrorCode.NOT_FOUND, "字典类型不存在");
         }
-        return dictItemMapper.selectList(Wrappers.<SysDictItemEntity>lambdaQuery()
-                .eq(SysDictItemEntity::getTypeId, type.getId())
-                .eq(enabledOnly, SysDictItemEntity::getStatus, "ENABLED")
-                .orderByAsc(SysDictItemEntity::getSortOrder)
-                .orderByAsc(SysDictItemEntity::getItemValue));
+        return queryItems(type, enabledOnly);
     }
 
     /**
@@ -213,10 +233,18 @@ public class SystemDictApplicationService {
         return entity;
     }
 
-    private void assertTypeCodeUnique(String code, Long excludeId) {
+    private String applicationOf(String value) {
+        if (value == null) return "globe";
+        if (!List.of("globe", "kitchen", "health").contains(value)) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "无效的字典应用");
+        }
+        return value;
+    }
+
+    private void assertTypeCodeUnique(String code, String application) {
         Long cnt = dictTypeMapper.selectCount(Wrappers.<SysDictTypeEntity>lambdaQuery()
                 .eq(SysDictTypeEntity::getCode, code)
-                .ne(excludeId != null, SysDictTypeEntity::getId, excludeId));
+                .eq(SysDictTypeEntity::getApplication, application));
         if (cnt != null && cnt > 0) {
             throw new BusinessException(ErrorCode.CONFLICT, "字典编码已存在");
         }

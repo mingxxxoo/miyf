@@ -4,6 +4,7 @@ import cn.miyf.permission.bean.entity.SysPermGroupEntity;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 
 import java.util.List;
 
@@ -15,6 +16,10 @@ import java.util.List;
  */
 @Mapper
 public interface SysPermGroupMapper extends BaseMapper<SysPermGroupEntity> {
+
+    /** 在授权事务内锁定当前组，避免并发切换产品域。 */
+    @Select("SELECT * FROM sys_perm_group WHERE id = #{id} FOR UPDATE")
+    SysPermGroupEntity selectForUpdate(@Param("id") Long id);
 
     /**
      * 按编码查询。

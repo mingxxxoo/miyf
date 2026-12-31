@@ -10,6 +10,7 @@ import org.apache.ibatis.annotations.Update;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /** 系统食材目录。图标标识永久不变，停用后仍供历史记录解析。 */
 @Mapper
@@ -20,6 +21,10 @@ public interface IngredientCatalogRepository {
         """)
     List<Map<String,Object>> icons();
 
+    /** 仅读取食材目录中的静态矢量图，其他资源沿用文件服务的访问校验。 */
+    @Select("SELECT image_svg FROM ingredient_icon WHERE image_path=#{path} AND image_svg IS NOT NULL")
+    Optional<String> imageSvg(@Param("path") String path);
+
     @Select("""
         SELECT id, name, category, unit, processing, icon_key AS "iconKey", enabled
         FROM ingredient_default ORDER BY id DESC
@@ -27,14 +32,15 @@ public interface IngredientCatalogRepository {
     List<Map<String,Object>> defaults();
 
     @Insert("""
-        INSERT INTO ingredient_icon(icon_key,name,category,image_path,sort_order,enabled)
-        VALUES(#{iconKey},#{name},'自定义',#{imagePath},#{sortOrder},#{enabled})
+        INSERT INTO ingredient_icon(icon_key,name,category,image_path,sort_order,enabled,image_svg)
+        VALUES(#{iconKey},#{name},'自定义',#{imagePath},#{sortOrder},#{enabled},#{svg})
         """)
     void addIcon(IngredientIconDto icon);
 
     @Update("""
         UPDATE ingredient_icon SET name=#{name},sort_order=#{sortOrder},enabled=#{enabled},
-            image_path=CASE WHEN image_path IS NULL THEN NULL ELSE COALESCE(#{imagePath},image_path) END,
+            image_path=COALESCE(#{imagePath},image_path),
+            image_svg=CASE WHEN CAST(#{imagePath} AS varchar) IS NULL THEN image_svg ELSE #{svg} END,
             last_modify_time=now() WHERE icon_key=#{iconKey}
         """)
     int updateIcon(IngredientIconDto icon);

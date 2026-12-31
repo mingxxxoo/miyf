@@ -55,6 +55,10 @@ public abstract class AbstractCondition implements Serializable {
     @Schema(description = "每页数量")
     private int rows = 10;
 
+    @Schema(description = "导出选中的记录 ID，留空按筛选条件导出全部")
+    @ToString.Exclude
+    private List<Long> selectedIds;
+
     @Schema(description = "是否查询总数", hidden = true)
     private boolean queryTotal = true;
 
@@ -338,6 +342,10 @@ public abstract class AbstractCondition implements Serializable {
      */
     @Schema(hidden = true)
     public int offset() {
-        return (normalizePage() - 1) * normalizeRows();
+        long offset = (long) (normalizePage() - 1) * normalizeRows();
+        if (offset > Integer.MAX_VALUE) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "分页偏移超出范围，请缩小查询范围");
+        }
+        return (int) offset;
     }
 }

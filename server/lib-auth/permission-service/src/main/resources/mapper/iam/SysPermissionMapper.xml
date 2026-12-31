@@ -4,6 +4,33 @@
 <!-- IAM 权限解析 SQL @author XieMingJie @since 2026-09-05 -->
 <mapper namespace="cn.miyf.permission.repository.mapper.SysPermissionMapper">
 
+    <insert id="saveDisplay">
+        INSERT INTO sys_permission_display(code, name, description, sort_order, create_time, last_modify_time)
+        VALUES (#{code}, #{name}, #{description}, #{sortOrder}, NOW(), NOW())
+        ON CONFLICT (code) DO UPDATE SET name = EXCLUDED.name,
+            description = EXCLUDED.description, sort_order = EXCLUDED.sort_order, last_modify_time = NOW()
+    </insert>
+
+    <update id="applyDisplay">
+        UPDATE sys_permission p
+        SET name = d.name, description = d.description, sort_order = d.sort_order,
+            tree_name = left(concat_ws('-', parent.tree_name, d.name), 256),
+            last_modify_time = CURRENT_TIMESTAMP
+        FROM sys_permission_display d, sys_permission parent
+        WHERE p.code = d.code AND p.node_type = 'API' AND parent.id = p.parent_id
+        <if test="code != null">AND p.code = #{code}</if>
+    </update>
+
+    <select id="findDefaultPermissionCodes" resultType="string">
+        SELECT DISTINCT p.code
+        FROM sys_role r
+        JOIN sys_role_perm_group rg ON rg.role_id = r.id
+        JOIN sys_perm_group_item gi ON gi.group_id = rg.group_id
+        JOIN sys_permission p ON p.id = gi.permission_id
+        WHERE r.is_default = TRUE AND (p.node_type = 'API' OR p.node_type IS NULL)
+        ORDER BY p.code
+    </select>
+
     <sql id="PermColumns">
         id, code, name, description, group_code, perm_no, parent_id, product, tree_name, node_type, sort_order,
         create_time, last_modify_time

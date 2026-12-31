@@ -54,6 +54,9 @@ public class OrderVo extends BaseVo {
     @Schema(description = "厨房 ID", type = "string")
     private Long kitchenId;
 
+    @Schema(description = "管理端预约列表所属厨房名称")
+    private String kitchenName;
+
     @Schema(description = "状态")
     private String status;
 

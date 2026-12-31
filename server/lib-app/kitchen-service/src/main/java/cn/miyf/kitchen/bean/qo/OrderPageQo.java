@@ -39,4 +39,7 @@ public class OrderPageQo extends AbstractCondition {
 
     @Schema(description = "用户 ID")
     private Long userId;
+
+    @Schema(description = "所属厨房")
+    private Long kitchenId;
 }

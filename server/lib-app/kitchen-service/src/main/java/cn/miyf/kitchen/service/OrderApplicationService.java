@@ -315,8 +315,13 @@ public class OrderApplicationService extends BaseApplicationService {
             long pageSize = pageSizeOf(qo);
             long off = offset(page, pageSize);
             List<OrderVo> records = toVoList(orderRepository.selectAdminPage(
-                    status, qo.getOrderNo(), qo.getUserId(), off, pageSize));
-            long total = orderRepository.countAdminPage(status, qo.getOrderNo(), qo.getUserId());
+                    status, qo.getKeyword(), qo.getKitchenId(), qo.getOrderNo(), qo.getUserId(), off, pageSize));
+            List<Long> ids = records.stream().map(OrderVo::getKitchenId).filter(Objects::nonNull).distinct().toList();
+            if (!ids.isEmpty()) {
+                Map<Long, String> names = kitchenAccessService.kitchenNames(ids);
+                records.forEach(row -> row.setKitchenName(names.get(row.getKitchenId())));
+            }
+            long total = orderRepository.countAdminPage(status, qo.getKeyword(), qo.getKitchenId(), qo.getOrderNo(), qo.getUserId());
             return PageResult.of(records, total, page, pageSize);
         });
     }

@@ -42,6 +42,25 @@ class IngredientCatalogControllerTest {
     }
 
     @Test
+    void svgUploadKeepsPathsAndRejectsActiveContent() {
+        LoginUserContext.set(new AuthPrincipal(2L, "admin", PrincipalType.ADMIN,
+                List.of("kitchen:admin:ingredient:manage"), true));
+        String start = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 32 32\">";
+        String svg = start + "<path d=\"M0 0L3 4\" fill=\"#abc\"/></svg>";
+        var icon = new IngredientIconDto(null, "香菜", null, 10, true, svg);
+        controller.icon(icon);
+        verify(repository).addIcon(icon);
+        assertTrue(icon.getImagePath().matches("/r/ingredient-icons/v1/[0-9]+[.]svg"));
+        for (String invalid : List.of("<script/>", "<image href='data:image/png;base64,AA'/>",
+                "<path onclick='x'/>", "<path fill='url(https://example.org)'/>", "<foreignObject/>")) {
+            assertThrows(BusinessException.class, () -> IngredientSvg.validate(start + invalid + "</svg>"));
+        }
+        assertThrows(BusinessException.class, () -> IngredientSvg.validate("<!DOCTYPE svg>" + svg));
+        assertThrows(BusinessException.class, () -> IngredientSvg.validate("<?xml-stylesheet href='other'?>" + svg));
+        verifyNoInteractions(files);
+    }
+
+    @Test
     void onlyPublicPermanentKitchenImagesCanBeRegistered() {
         LoginUserContext.set(new AuthPrincipal(2L, "admin", PrincipalType.ADMIN,
                 List.of("kitchen:admin:ingredient:manage"), true));
