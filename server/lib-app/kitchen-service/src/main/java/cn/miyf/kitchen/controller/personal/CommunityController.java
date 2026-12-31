@@ -4,6 +4,7 @@ import cn.miyf.auth.security.MiyfPermission;
 import cn.miyf.common.ApiResult;
 import cn.miyf.kitchen.bean.dto.CommunityPostDto;
 import cn.miyf.kitchen.bean.vo.CommunityCommentVo;
+import cn.miyf.kitchen.bean.vo.CommunityCountsVo;
 import cn.miyf.kitchen.bean.vo.CommunityPostVo;
 import cn.miyf.kitchen.security.KitchenPersonalPopedom;
 import cn.miyf.kitchen.service.CommunityApplicationService;
@@ -79,30 +80,30 @@ public class CommunityController {
         return ApiResult.ok();
     }
 
-    /** 分页查看动态评论。 */
+    /** 未指定 parentId 时查看主评论，否则分页查看该评论下的一级回复。 */
     @Operation(summary = "查看评论")
     @MiyfPermission(code = "kitchen:user:community:comments")
     @GetMapping("/{id}/comments")
     public ApiResult<List<CommunityCommentVo>> comments(@PathVariable Long id,
+            @RequestParam(required = false) Long parentId,
             @RequestParam(defaultValue = "9223372036854775807") long before) {
-        return ApiResult.ok(service.comments(id, before));
+        return ApiResult.ok(service.comments(id, before, parentId));
     }
 
-    /** 发表评论。 */
+    /** 发表评论，指定 parentId 时回复同一动态下的主评论。 */
     @Operation(summary = "发表评论")
     @MiyfPermission(code = "kitchen:user:community:comment")
     @PostMapping("/{id}/comments")
-    public ApiResult<Void> comment(@PathVariable Long id, @RequestBody Map<String, String> body) {
-        service.comment(id, body.get("content"));
-        return ApiResult.ok();
+    public ApiResult<CommunityCountsVo> comment(@PathVariable Long id, @RequestParam(required = false) Long parentId,
+            @RequestBody Map<String, String> body) {
+        return ApiResult.ok(service.comment(id, body.get("content"), parentId));
     }
 
-    /** 删除本人评论。 */
+    /** 删除本人评论及下属回复，返回操作后的计数。 */
     @Operation(summary = "删除自己的评论")
     @MiyfPermission(code = "kitchen:user:community:remove-comment")
     @DeleteMapping("/comments/{id}")
-    public ApiResult<Void> deleteComment(@PathVariable Long id) {
-        service.deleteComment(id);
-        return ApiResult.ok();
+    public ApiResult<CommunityCountsVo> deleteComment(@PathVariable Long id) {
+        return ApiResult.ok(service.deleteComment(id));
     }
 }

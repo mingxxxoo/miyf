@@ -13,7 +13,7 @@ import lombok.experimental.Accessors;
 
 import java.util.List;
 
-/** 发布动态。作者由登录态确定，客户端只提交已上传的图片编号和可选菜品。 */
+/** 发布动态。客户端仅声明是否公开做法，菜谱内容由服务端读取。 */
 @Setter
 @Getter
 @ToString
@@ -29,4 +29,6 @@ public class CommunityPostDto {
     private List<@NotNull @Positive Long> imageIds;
     @Positive
     private Long dishId;
+    /** 未选择分享时仍只展示菜名，兼容旧客户端。 */
+    private boolean shareRecipe;
 }

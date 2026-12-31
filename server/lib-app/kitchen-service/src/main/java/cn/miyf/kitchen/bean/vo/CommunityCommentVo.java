@@ -19,6 +19,10 @@ import lombok.experimental.Accessors;
 @Accessors(chain = true)
 public class CommunityCommentVo {
     private String id;
+    private String parentId;
+    private Integer replyCount;
+    /** 仅本页末条标记是否还有更早的同层评论，保持列表响应兼容。 */
+    private Boolean hasMore;
     private String nickname;
     @FileAccess
     private String avatarUrl;

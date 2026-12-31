@@ -33,6 +33,8 @@ public class CommunityPostVo {
     @FileAccess
     private List<String> images;
     private String dishName;
+    /** 发布时明确公开的食材用量和文字步骤。 */
+    private String recipeSnapshot;
     private Boolean liked;
     private Integer likeCount;
     private Integer commentCount;
